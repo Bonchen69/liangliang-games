@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#125a47">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="猜數字">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<title>幾A幾B・猜數字</title>
+<style>
+:root{font-family:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Noto Sans CJK TC",sans-serif;color:#183830;background:#edf3ef;font-size:16px}
+*{box-sizing:border-box}
+html,body,button{touch-action:manipulation}
+body{margin:0;-webkit-tap-highlight-color:transparent;padding-bottom:env(safe-area-inset-bottom)}
+main{max-width:680px;margin:auto;padding:12px 12px 60px}
+h1{font-size:25px;margin:0}
+h2{font-size:19px;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+p{line-height:1.55;margin:8px 0}
+.muted,small{color:#526c62;font-size:13px}
+.card{background:#fff;border:1px solid #d7e2dc;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 5px 18px #153f3607}
+button,input,select{font:inherit}
+button{min-height:46px;border:1px solid #bdcec5;border-radius:12px;padding:10px 14px;background:#f6f9f7;color:#183830;cursor:pointer;font-weight:650;user-select:none;-webkit-user-select:none}
+button:active{transform:translateY(1px)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:#125a47;color:#fff;border-color:#125a47;width:100%;font-size:18px;margin-top:10px}
+.gold{background:#f6c445;border-color:#d9a520;color:#3a2a00}
+.danger{color:#b43530}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1;min-width:0}
+label{display:block;margin-bottom:10px;font-weight:600}
+input{width:100%;min-height:50px;border:1px solid #bdcec5;border-radius:12px;padding:10px 12px;background:#fff;color:#183830;font-size:20px;margin-top:5px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 2px 12px}
+.sound{min-height:38px;padding:6px 12px;font-size:14px;border-radius:99px}
+.sound.off{background:#fff0ce;border-color:#d28622;color:#8a3000;animation:pulse 1.4s infinite}
+#err{color:#a52f28;font-weight:650;min-height:20px;margin-top:6px}
+.code{font-size:56px;font-weight:850;letter-spacing:8px;text-align:center;color:#125a47;font-variant-numeric:tabular-nums;line-height:1}
+.qr{display:flex;justify-content:center;margin:10px 0}
+.qr img{width:190px;height:190px;image-rendering:pixelated;border-radius:10px;border:6px solid #fff;box-shadow:0 0 0 1px #d7e2dc}
+.plist{list-style:none;padding:0;margin:0}
+.plist li{display:flex;align-items:center;gap:8px;padding:10px 2px;border-bottom:1px solid #e3ebe6;font-size:18px}
+.plist li .nm{flex:1;font-weight:650}
+.dot{width:10px;height:10px;border-radius:50%;background:#bbb;flex:none}
+.dot.on{background:#2fb36b}
+.kick{min-height:36px;padding:4px 10px;font-size:14px}
+.seg{display:flex;border:1px solid #bdcec5;border-radius:12px;overflow:hidden;margin-top:5px}
+.seg button{flex:1;border:0;border-radius:0;background:#f6f9f7;min-height:44px;font-size:15px}
+.seg button.on{background:#125a47;color:#fff}
+.stepper{display:flex;align-items:center;gap:10px;margin-top:5px}
+.stepper b{font-size:24px;min-width:70px;text-align:center}
+.stepper button{width:56px}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;font-size:13px;font-weight:700;background:#e4eee8;color:#125a47;margin:2px}
+.chip.main{background:#be433c;color:#fff}
+.chip.assist{background:#2f6fb3;color:#fff}
+.chip.now{outline:3px solid #f6c445}
+.chip.done{opacity:.55}
+/* turn */
+.turn{text-align:center}
+.turn .who{font-size:26px;font-weight:850;margin:4px 0}
+.turn.mine{background:#fff7dd;border-color:#f0c64a;padding:10px 14px}
+.turn.mine .timer{font-size:50px}
+.turn.mine .who{font-size:23px;margin:0 0 4px}
+.turn.mine #orderChips{display:none}
+.hint{font-size:14px;color:#6a4b00;background:#fff0ce;border-radius:10px;padding:6px 10px;display:inline-block}
+.timer{font-size:64px;font-weight:850;font-variant-numeric:tabular-nums;line-height:1;color:#125a47;letter-spacing:-2px}
+.timer.hurry{color:#be433c;animation:pulse .6s ease-in-out infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.timebar{height:9px;background:#e4eee8;border-radius:99px;overflow:hidden;margin:8px auto 0;max-width:300px}
+.timebar>i{display:block;height:100%;background:#125a47;border-radius:99px;transition:width .25s linear}
+.timebar.hurry>i{background:#be433c}
+/* pad */
+.slots{display:flex;justify-content:center;gap:10px;margin:6px 0 10px}
+.slots span{width:62px;height:72px;border-radius:14px;border:2px solid #bdcec5;background:#fff;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:850;color:#183830}
+.slots span.dup{border-color:#be433c;color:#be433c}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pad button{min-height:62px;font-size:30px;font-weight:800;border-radius:16px;background:#fff}
+.pad button.fn{font-size:18px;background:#eef3f0}
+.send{min-height:60px;font-size:22px}
+.warn{color:#be433c;font-weight:700;text-align:center;min-height:22px;font-size:14px}
+/* history */
+.team h3 .chip{vertical-align:middle}
+.log{list-style:none;margin:0;padding:0}
+.log li{display:flex;align-items:center;gap:8px;padding:7px 2px;border-bottom:1px dashed #e0e8e3;font-size:16px}
+.log .r{color:#7a8f86;font-size:12px;width:30px;flex:none}
+.log .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.log .g{font-size:22px;font-weight:800;letter-spacing:3px;font-variant-numeric:tabular-nums}
+.log .ab{font-weight:850;min-width:58px;text-align:right;color:#125a47}
+.log .ab.win{color:#be433c}
+.log li.claim{background:#fbf6e6}
+.log li.to{color:#9a6b6b}
+.reveal{display:flex;gap:8px;justify-content:center;margin:4px 0}
+.reveal span{width:44px;height:50px;border-radius:10px;border:2px dashed #bdcec5;display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:850;color:#125a47;background:#fff}
+.reveal span.k{border-style:solid;border-color:#125a47;background:#e4f3ea}
+/* overlay */
+.ov{position:fixed;inset:0;background:#0b241fcc;z-index:50;display:flex;align-items:center;justify-content:center;padding:14px;overflow:auto}
+.pcard{background:#fff;border-radius:24px;max-width:460px;width:100%;padding:20px 18px;text-align:center;box-shadow:0 20px 50px #0007;border:6px solid #f6c445;max-height:94vh;overflow:auto}
+.pcard.red{border-color:#be433c}
+.pcard .big{font-size:34px;font-weight:900;margin:2px 0 6px}
+.pcard .me{font-size:28px;font-weight:900;color:#fff;background:#be433c;border-radius:14px;padding:8px;margin:8px 0;animation:pulse 1s infinite}
+.pen{list-style:none;padding:0;margin:10px 0;text-align:left}
+.pen li{border:2px solid #f0d58a;background:#fffaf0;border-radius:14px;padding:10px 12px;margin-bottom:8px}
+.pen li.mine{border-color:#be433c;background:#fff0ef}
+.pen .pn{font-size:22px;font-weight:850}
+.pen .act{font-size:21px;font-weight:800;color:#be433c;margin-top:2px}
+.pen .why{font-size:13px;color:#6a5a3a}
+.water{font-size:14px;color:#2f6fb3;font-weight:700}
+.secret{font-size:48px;font-weight:900;letter-spacing:10px;color:#be433c}
+.board{display:flex;flex-wrap:wrap;gap:6px}
+.board span{background:#f3f6f4;border-radius:10px;padding:4px 10px;font-size:14px}
+details summary{cursor:pointer;font-weight:700;min-height:34px}
+.toast{pointer-events:none;position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#183830;color:#fff;padding:10px 16px;border-radius:12px;z-index:60;font-weight:700;max-width:90vw}
+</style>
+</head>
+<body>
+<main>
+  <div class="top">
+    <h1>🔢 幾A幾B</h1>
+    <button id="soundBtn" class="sound off">🔈 點我開聲音</button>
+  </div>
+
+  <!-- HOME -->
+  <section id="home" hidden>
+    <div class="card">
+      <h2>來猜數字！</h2>
+      <p class="muted">每個人用自己的手機玩。一個人開房間，其他人輸入房號或掃 QR Code 加入。</p>
+      <label>你的名字<input id="nameIn" maxlength="12" placeholder="例如：亮亮" autocomplete="nickname"></label>
+      <button id="createBtn" class="primary">🏠 開新房間</button>
+      <div class="row" style="margin-top:14px;align-items:flex-end">
+        <label style="margin:0">房號<input id="codeIn" inputmode="numeric" maxlength="4" placeholder="4 位數"></label>
+        <button id="joinBtn" class="gold" style="flex:none;min-height:50px">加入房間</button>
+      </div>
+      <div id="err" role="alert"></div>
+    </div>
+    <div class="card">
+      <h3>怎麼玩</h3>
+      <p>電腦想一組數字不重複的數字，大家一起猜。數字對、位置也對是 <b>A</b>，數字對但位置不對是 <b>B</b>。先猜到全部 A 的人贏！</p>
+      <p class="muted">iPhone：用 Safari 開這頁 → 分享按鈕 → 「加入主畫面」，就會像 App 一樣。</p>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section id="lobby" hidden>
+    <div class="card" style="text-align:center">
+      <div class="muted">房號</div>
+      <div class="code" id="lobbyCode">----</div>
+      <div class="qr" id="qr"></div>
+      <div class="row"><button id="shareBtn">📤 分享連結</button><button id="copyBtn">📋 複製房號</button></div>
+    </div>
+    <div class="card">
+      <h2>玩家 <span id="pcount" class="chip"></span></h2>
+      <ul class="plist" id="plist"></ul>
+      <p class="muted" id="lobbyHint"></p>
+    </div>
+    <div class="card" id="settingsCard">
+      <h2>遊戲設定 <small id="hostOnly"></small></h2>
+      <label>遊戲模式<div class="seg" id="segMode"><button data-v="team">🤝 合作對抗（主攻＋助攻）</button><button data-v="duel">⚔️ 對戰（各猜各的）</button></div></label>
+      <p class="muted" id="modeDesc"></p>
+      <label>幾位數<div class="seg" id="segDigits"><button data-v="4">4 位數</button><button data-v="3">3 位數（簡單）</button></div></label>
+      <label>每人每回合秒數<div class="stepper"><button id="tMinus">－</button><b id="tVal">45 秒</b><button id="tPlus">＋</button></div></label>
+      <label>懲罰版本<div class="seg" id="segPen"><button data-v="kid">🧒 親子版</button><button data-v="adult">🍺 大人版</button></div></label>
+      <button id="startBtn" class="primary">🚀 開始遊戲</button>
+    </div>
+    <button id="leaveBtn" class="danger" style="width:100%">離開房間</button>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" hidden>
+    <div class="row" style="align-items:center;margin-bottom:8px">
+      <div><span class="chip">房號 <b id="gCode"></b></span> <span class="chip" id="gRound"></span> <span class="chip" id="gMode"></span></div>
+    </div>
+    <div class="card turn" id="turnCard">
+      <div id="turnWho"></div>
+      <div class="timer" id="timer">45</div>
+      <div class="timebar" id="timebar"><i id="timefill"></i></div>
+      <div id="orderChips" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card" id="inputCard" hidden>
+      <div class="slots" id="slots"></div>
+      <div class="warn" id="padWarn"></div>
+      <div class="pad" id="pad"></div>
+      <button id="sendBtn" class="primary send">送出猜測</button>
+      <div id="claimBox" style="margin-top:10px">
+        <button id="claimBtn" class="gold" style="width:100%">🎯 指認：第幾位是多少？</button>
+        <div class="muted" id="claimWhy" style="text-align:center"></div>
+        <div id="claimPanel" hidden style="margin-top:8px">
+          <div class="muted">選位置</div>
+          <div class="seg" id="claimPos"></div>
+          <div class="muted" style="margin-top:8px">選數字</div>
+          <div class="pad" id="claimPad" style="grid-template-columns:repeat(5,1fr)"></div>
+          <div class="row" style="margin-top:8px"><button id="claimCancel">取消</button><button id="claimGo" class="primary" style="margin:0">確定指認</button></div>
+          <p class="muted">指認對了：對手全部罰，而且公開這個數字。指認錯了：你們自己隊罰。不會占用猜測。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" id="revealCard" hidden>
+      <h3>🎯 指認公開的線索</h3>
+      <div class="reveal" id="reveal"></div>
+      <div class="muted" id="nots" style="text-align:center"></div>
+    </div>
+
+    <div id="teams"></div>
+
+    <div class="card">
+      <h3>😵 被罰次數</h3>
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="card" id="hostCard" hidden>
+      <details>
+        <summary>👑 房主控制</summary>
+        <div class="row" style="margin-top:8px"><button id="skipBtn">⏭ 跳過這個人</button><button id="endBtn" class="danger">⛔ 結束遊戲</button></div>
+        <ul class="plist" id="gplist" style="margin-top:8px"></ul>
+      </details>
+    </div>
+  </section>
+</main>
+
+<div class="ov" id="penOv" hidden><div class="pcard" id="penCard"></div></div>
+<div class="ov" id="flashOv" hidden><div class="pcard red" id="flashCard"></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="qrcode.js"></script>
+<script type="module" src="app.js"></script>
+<script>
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+</script>
+</body>
+</html>
