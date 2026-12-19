@@ -633,13 +633,17 @@ $('rollBtn').onclick = async () => {
   await endPlayerTurn();
 };
 
-// mode: 'land' 骰子停下（答對可 +1）｜'bonus' 獎勵前進停下（只處理金錢，不再出題、不再 +1）
+// mode: 'land' 骰子停下（答對可 +1）｜'bonus' 獎勵前進停下（機器人的地照付過路費；機會／命運照樣抽卡；學習格不再出題、不再 +1）
 async function resolvePlayerTile(i, mode){
   const t = TILES[i], st = S.tiles[i];
   const el = tileEl(i); el.classList.remove('landed'); void el.offsetWidth; el.classList.add('landed');
   if(mode === 'bonus'){
     if(t.t === 'prop' && st.owner === 'A'){
       await payRent('P', i, '獎勵前進停在機器人的地', true);
+    } else if(t.t === 'chance' || t.t === 'fate'){
+      // 獎勵前進踩到機會／命運：一樣要抽卡（卡片裡答對不會再給 +1，不會循環）
+      log('🏀 亮亮獎勵前進到「' + tileName(i) + '」，抽卡！');
+      await drawCard(t.t);
     } else {
       log('🏀 亮亮獎勵前進到「' + tileName(i) + '」');
       await sleep(400);
@@ -1031,7 +1035,7 @@ function showList(){
   openModal('<h2>📋 學習進度清單</h2><p class="note">第 1 課 Describing People'+(S.cleared?' · ⭐⭐⭐ 已過關':'')+'</p>' + sec('v','📙 單字') + sec('g','📘 文法（現在式被動）') + sec('r','📗 課文理解') + '<button class="primary" data-close>關閉</button>');
 }
 function showHelp(){
-  openModal('<h2>📖 玩法說明</h2><div style="font-size:15px;line-height:1.7">🎲 按「擲骰子」前進，亮亮 🏀 和機器人小智 🤖 輪流。<br>✅ <b>答對問題：掌握這題＋額外前進 1 格！</b>買地和過路費照常付錢，管好你的金幣！<br>🏠 空地答對可付錢買地；自己的地答對可付錢蓋房子。<br>💸 踩到機器人的地一定要付過路費，然後回答這格的題目。<br>🎁 獎勵前進停下來的格子只處理金錢，不會再出題。<br>❓⚡ 機會卡／命運卡：翻卡抽事件。<br>🎯 弱點特訓格：出你還沒學會或答錯過的題目。<br>👑 全部 ✅ 已掌握後挑戰魔王測驗 3 題，全對過關！</div><button class="primary" data-close>知道了</button>');
+  openModal('<h2>📖 玩法說明</h2><div style="font-size:15px;line-height:1.7">🎲 按「擲骰子」前進，亮亮 🏀 和機器人小智 🤖 輪流。<br>✅ <b>答對問題：掌握這題＋額外前進 1 格！</b>買地和過路費照常付錢，管好你的金幣！<br>🏠 空地答對可付錢買地；自己的地答對可付錢蓋房子。<br>💸 踩到機器人的地一定要付過路費，然後回答這格的題目。<br>🎁 獎勵前進停在機會／命運格一樣會抽卡；停在學習格不會再出題。<br>❓⚡ 機會卡／命運卡：翻卡抽事件。<br>🎯 弱點特訓格：出你還沒學會或答錯過的題目。<br>👑 全部 ✅ 已掌握後挑戰魔王測驗 3 題，全對過關！</div><button class="primary" data-close>知道了</button>');
 }
 function showMap(){
   $('gameScreen').classList.add('hidden');
