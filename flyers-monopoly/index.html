@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffb703">
 <title>亮亮 Flyers 11 課英文大富翁</title>
@@ -170,6 +170,147 @@ button{font-family:inherit;cursor:pointer;border:none}
 .floatTxt{position:absolute;font-weight:900;font-size:16px;color:#e76f51;pointer-events:none;animation:floatUp 1.2s forwards;z-index:5;text-shadow:0 1px 0 #fff;white-space:nowrap}
 @keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}
 @media (max-height:700px){.log{height:44px}.board{width:min(100vw - 16px, calc(100dvh - 290px), 500px)}}
+
+/* ================= 滿版大字版 + 禁止縮放 ================= */
+html,body{touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.tile,.stageCard,.stage,.choice,.letters button{touch-action:manipulation}
+input,textarea{ -webkit-user-select:text; user-select:text}
+
+/* 地圖 */
+#mapScreen{max-width:560px;padding:6px 5px 24px}
+.mapHead{border-radius:18px;padding:14px 8px}
+.mapHead h1{font-size:28px}
+.mapHead p{font-size:16px;font-weight:700}
+.stageCard{width:calc(50% - 18px);padding:12px 12px;border-radius:18px}
+.stageNum{flex-basis:44px;height:44px;font-size:20px}
+.sIcon{font-size:36px;line-height:1.1}
+.sTitle{font-size:19px;margin-top:4px}
+.sSub{font-size:15px;color:#555}
+.sBtn{font-size:16px;padding:7px 14px;border-radius:12px}
+.sLock{font-size:15px}
+.sStars{font-size:17px}
+.rulesBox{font-size:17px;padding:14px}
+.rulesBox h3{font-size:20px}
+
+/* 遊戲畫面：滿版、撐滿高度 */
+#gameScreen{max-width:560px;height:100vh;height:100dvh;padding:4px 4px 4px;gap:4px;overflow:hidden}
+.topbar .back{font-size:16px;padding:6px 10px}
+.topbar .ttl{font-size:19px}
+.topbar .mute{font-size:18px;padding:5px 9px}
+.mastery{padding:5px 8px 4px;gap:8px;border-radius:12px}
+.mItem{font-size:14px}
+.mItem .ml{font-weight:800}
+.bar{height:11px;margin-top:3px}
+.mHint{font-size:11px}
+.hud{gap:4px}
+.pCard{padding:4px 8px;border-radius:12px;gap:8px}
+.pCard .face{font-size:32px;line-height:1}
+.pCard .nm{font-size:16px}
+.pCard .info{font-size:16px;font-weight:700}
+.pCard .money{font-size:18px}
+
+.boardWrap{flex:1 1 auto;min-height:0;display:flex;justify-content:center;align-items:stretch}
+.board{width:100%;height:100%;aspect-ratio:auto;max-width:none;padding:3px;gap:3px;border-radius:12px;
+  grid-template-columns:1.18fr repeat(3,1fr) 1.18fr;grid-template-rows:1.12fr repeat(3,1fr) 1.12fr}
+.tile{font-size:12px;padding:7px 1px 3px;border-radius:7px;justify-content:center}
+.tile .cbar{height:6px}
+.tile .ic{font-size:26px;line-height:1.05}
+.tile .lb{font-size:12.5px;font-weight:900;margin-top:2px;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.08;word-break:break-word;padding:0 1px}
+.tile .zh{font-size:11px;color:#555;font-weight:700;line-height:1.1;margin-top:1px}
+.tile .own{font-size:15px;bottom:1px;left:2px}
+.tile .hs{font-size:11px;bottom:2px;right:2px}
+.tile .pr{font-size:10px;top:7px;right:2px;font-weight:800}
+.tile.corner .ic{font-size:32px}
+.tile.corner .lb{font-size:13px}
+.tile.corner .zh{font-size:12px}
+.tile[data-i="0"]{padding-top:4px}
+.tile[data-i="0"] .ic{font-size:22px}
+.center{padding:6px;border-radius:10px}
+.banner{font-size:16px;padding:4px 8px;border-radius:10px;line-height:1.25}
+.diceArea{flex-direction:column;gap:8px}
+.dice{width:64px;height:64px;border-radius:14px;padding:9px;gap:3px}
+.rollBtn{font-size:24px;padding:12px 22px;border-radius:18px;box-shadow:0 5px 0 #c85f00;min-width:150px}
+.log{font-size:13px;line-height:1.35;height:72px;padding:4px 7px}
+.legend{font-size:12px;font-weight:700}
+.legend i{width:11px;height:11px}
+.token{width:30px;height:30px;font-size:25px;line-height:30px}
+.belowBtns{gap:6px}
+.smallBtn{font-size:15px;padding:7px 12px}
+.dadBtn{font-size:12px;padding:2px 8px}
+
+/* 彈窗：接近滿版、大字 */
+.overlay{padding:8px}
+.modal{max-width:560px;width:100%;padding:16px 14px;border-radius:20px}
+.modal h2{font-size:24px}
+.qTag{font-size:14px;padding:3px 9px}
+.qCtx{font-size:14px}
+.passage{font-size:18px;line-height:1.55}
+.prompt{font-size:23px;font-weight:800}
+.prompt.spot{font-size:21px;background:#eef4ff;border-radius:12px;padding:8px 10px;color:#1d3f8f}
+.speakBtn{font-size:18px;padding:9px 14px}
+.choices{gap:10px}
+.choice{font-size:21px;padding:13px 10px;border-radius:14px;line-height:1.3}
+.choice.long{font-size:19px;text-align:left;padding:12px 12px;display:flex;gap:8px;align-items:flex-start}
+.choice .ol{flex:0 0 auto;color:#c85f00}
+.spellAns{min-height:50px}
+.spellAns span{width:32px;height:42px;font-size:26px}
+.letters{gap:7px}
+.letters button{width:46px;height:50px;font-size:25px;border-radius:10px}
+.spellTools button{font-size:18px;padding:10px 18px}
+.feedback{font-size:18px}
+.feedback .en{font-size:20px}
+.primary{font-size:21px;padding:14px}
+.secondary{font-size:19px;padding:12px}
+.note{font-size:15px}
+.modal p{font-size:18px}
+
+/* 卡片 */
+.flipCard{width:min(270px, 72vw);height:min(340px, 46dvh)}
+.front{font-size:80px}
+.back .ci{font-size:64px}
+.back .ct{font-size:23px}
+
+/* 清單 */
+.mRow{font-size:18px;padding:8px 10px}
+.mRow .st,.st{font-size:15px}
+.modal h3{font-size:18px}
+.bossTop{font-size:56px}
+.bossProg span{width:36px;height:36px;font-size:18px}
+.toast{font-size:17px}
+
+@media (max-height:700px){
+  .board{width:100%}
+  .log{height:52px;font-size:12px}
+  .tile .ic{font-size:22px}
+  .tile .lb{font-size:11.5px}
+  .tile .zh{font-size:10px}
+  .tile.corner .ic{font-size:26px}
+  .dice{width:52px;height:52px}
+  .rollBtn{font-size:21px;padding:9px 18px}
+  .diceArea{gap:5px}
+  .banner{font-size:14px}
+  .mHint{display:none}
+  .pCard .face{font-size:28px}
+}
+@media (max-width:360px){
+  .tile .lb{font-size:11px}
+  .mItem{font-size:12px}
+}
+
+.stageCard{width:calc(100% - 62px)}
+.orderPrompt{font-size:20px}
+.zhHint{font-size:18px;font-weight:800;color:#7b4b00;background:#fff6dc;border-radius:10px;padding:6px 10px;margin-bottom:8px;text-align:center}
+.orderAns{min-height:62px;display:flex;flex-wrap:wrap;gap:7px;align-items:center;justify-content:center;border:3px dashed #fb8500;border-radius:14px;padding:8px;margin-bottom:12px;background:#fffaf0}
+.orderAns.ok{border-color:#2a9d8f;background:#e6f9e0}
+.orderAns.bad{border-color:#e63946;background:#fff0f0}
+.orderAns .ph{color:#aaa;font-size:15px}
+.wordBank{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:6px}
+.chip{background:#fff;border:2px solid #ffd28a;border-radius:12px;padding:9px 13px;font-size:21px;font-weight:800;box-shadow:0 3px 0 #f0c98a;color:#2b2b2b}
+.chip.placed{background:#ffe8b0;border-color:#fb8500}
+.chip:disabled{opacity:.25;box-shadow:none}
+.qHead{flex-wrap:wrap;gap:4px}
+.qHead>span{white-space:nowrap}
+.topbar .ttl{white-space:nowrap;font-size:18px}
 </style>
 </head>
 <body>
@@ -202,8 +343,8 @@ button{font-family:inherit;cursor:pointer;border:none}
     <button class="mute" id="muteBtn">🔊</button>
   </div>
   <div class="mastery" id="masteryBox">
-    <div class="mItem v"><div class="ml"><span>📙 單字掌握</span><span id="mv">0/6</span></div><div class="bar"><i id="bv"></i></div></div>
-    <div class="mItem g"><div class="ml"><span>📘 文法掌握</span><span id="mg">0/3</span></div><div class="bar"><i id="bg"></i></div></div>
+    <div class="mItem v"><div class="ml"><span>📙 單字掌握</span><span id="mv">0/5</span></div><div class="bar"><i id="bv"></i></div></div>
+    <div class="mItem g"><div class="ml"><span>📘 文法掌握</span><span id="mg">0/5</span></div><div class="bar"><i id="bg"></i></div></div>
     <div class="mItem r"><div class="ml"><span>📗 課文理解</span><span id="mr">0/2</span></div><div class="bar"><i id="br"></i></div></div>
     <div class="mHint">👆 點這裡看學習進度清單</div>
   </div>
@@ -253,10 +394,9 @@ const UNITS = [
 
 const STORY = 'It is Friday, and the school play starts tonight. Ben and Lucy are behind the stage. "Every costume is made by the art club," says Lucy. "Mine is made from old clothes!" Ben laughs. He is dressed as a king, so a long beard is put on his face by Miss Lin. Her hair is brushed by Anna, and her crown is cleaned. On the wall, all the actors\' names are written in gold. Ben\'s name is spelt wrong.';
 
-// 掌握項目：6 單字 + 3 文法 + 2 課文
+// 掌握項目：5 單字 + 5 文法 + 2 課文
 const ITEMS = {
-  beard:    {cat:'v', label:'beard', zh:'鬍子', icon:'🧔'},
-  moustache:{cat:'v', label:'moustache', zh:'八字鬍', icon:'👨'},
+  beard:    {cat:'v', label:'beard / moustache', zh:'鬍子／八字鬍', icon:'🧔'},
   glasses:  {cat:'v', label:'glasses', zh:'眼鏡', icon:'👓'},
   costume:  {cat:'v', label:'costume / uniform', zh:'服裝／制服', icon:'🎭'},
   brave:    {cat:'v', label:'brave / clever', zh:'勇敢的／聰明的', icon:'🦁'},
@@ -264,6 +404,8 @@ const ITEMS = {
   g_form:   {cat:'g', label:'is / are + p.p.', zh:'被動式：過去分詞', icon:'🧩'},
   g_pp:     {cat:'g', label:'made, written…', zh:'不規則過去分詞', icon:'✍️'},
   g_by:     {cat:'g', label:'by + 動作者', zh:'被…做的', icon:'👉'},
+  g_made:   {cat:'g', label:'made of / called', zh:'用…做的／名叫', icon:'🏷️'},
+  g_order:  {cat:'g', label:'句子重組', zh:'排出正確句子', icon:'🧩'},
   r_costume:{cat:'r', label:'Story ①', zh:'課文：服裝是誰做的', icon:'📖'},
   r_hair:   {cat:'r', label:'Story ②', zh:'課文：頭髮與名字', icon:'📚'},
 };
@@ -272,12 +414,10 @@ const Q = {
   beard:[
     {type:'listen', say:'beard', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['beard','bird','bread','board'], ans:'beard', explain:'beard 是「鬍子」，長在嘴巴和下巴周圍的毛。', sentence:'He has a long beard.'},
     {type:'spell', say:'beard', prompt:'🧔 鬍子：b _ _ r d', choices:[], ans:'beard', explain:'beard 的拼法是 b-e-a-r-d。', sentence:'A long beard is put on his face.'},
-    {type:'choice', prompt:'🧔 Hair on a man\'s face is a <u>　　</u>.', say:'Hair on a man\'s face is a beard.', choices:['beard','glasses','uniform','costume'], ans:'beard', explain:'beard＝鬍子（下巴和臉頰的）。', sentence:'Hair on a man\'s face is a beard.'},
-  ],
-  moustache:[
+    {type:'choice', prompt:'🧔 Hair on a man\'s face is a <u>　　</u>.', say:'Hair on a man\'s face is a beard.', choices:['beard','glasses','uniform','costume'], ans:'beard', explain:'beard＝鬍子（下巴和臉頰的）。', sentence:'Hair on a man\'s face is a beard.'},,
     {type:'listen', say:'moustache', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['moustache','mushroom','monster','moustaches'], ans:'moustache', explain:'moustache 是「八字鬍」，字尾 -che 不另外發音。', sentence:'The actor has a big moustache.'},
     {type:'spell', say:'moustache', prompt:'👨 八字鬍：m _ _ s t _ c h e', choices:[], ans:'moustache', explain:'moustache 拼作 m-o-u-s-t-a-c-h-e，ou 容易拼錯喔！', sentence:'The king has a moustache.'},
-    {type:'choice', prompt:'👨 Hair between the nose and the mouth is a <u>　　</u>.', say:'Hair between the nose and the mouth is a moustache.', choices:['moustache','beard','glasses','blonde'], ans:'moustache', explain:'moustache＝八字鬍（鼻子和嘴巴中間）；beard＝下巴的鬍子。', sentence:'Hair between the nose and the mouth is a moustache.'},
+    {type:'choice', prompt:'👨 Hair between the nose and the mouth is a <u>　　</u>.', say:'Hair between the nose and the mouth is a moustache.', choices:['moustache','beard','glasses','blonde'], ans:'moustache', explain:'moustache＝八字鬍（鼻子和嘴巴中間）；beard＝下巴的鬍子。', sentence:'Hair between the nose and the mouth is a moustache.'}
   ],
   glasses:[
     {type:'listen', say:'glasses', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['glasses','dresses','classes','grasses'], ans:'glasses', explain:'glasses 是「眼鏡」，通常用複數。', sentence:'She wears glasses.'},
@@ -302,19 +442,32 @@ const Q = {
   ],
   g_form:[
     {type:'choice', prompt:'The costumes <u>　　</u> made by the art club.', say:'The costumes are made by the art club.', choices:['are','is','am','be'], ans:'are', explain:'被動式＝be 動詞＋過去分詞。costumes 是複數，所以用 are。', sentence:'The costumes are made by the art club.'},
-    {type:'choice', prompt:'His face <u>　　</u> painted by Anna.', say:'His face is painted by Anna.', choices:['is','are','do','was'], ans:'is', explain:'face 是單數，所以用 is ＋過去分詞 painted。', sentence:'His face is painted by Anna.'},
-    {type:'choice', prompt:'These uniforms <u>　　</u> washed at home.', say:'These uniforms are washed at home.', choices:['are','is','wash','be'], ans:'are', explain:'uniforms 是複數，用 are ＋過去分詞 washed。', sentence:'These uniforms are washed at home.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['The superhero costume are made of silk.', 'The superhero costume is made of silk.', 'The superhero costume made of silk.', 'The superhero costume is make of silk.'], ans:'The superhero costume is made of silk.', explain:'costume 是單數主詞，要配 is ＋ 過去分詞 made。A 用了複數的 are；C 少了 be 動詞 is；D 的 make 沒有變成過去分詞 made。', sentence:'The superhero costume is made of silk.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['These uniforms is worn by all students.', 'These uniforms are wear by all students.', 'These uniforms are worn by all students.', 'These uniforms worn by all students.'], ans:'These uniforms are worn by all students.', explain:'uniforms 是複數主詞，要配 are ＋ 過去分詞 worn。A 用了單數的 is；B 的 wear 沒有變成過去分詞；D 少了 be 動詞 are。', sentence:'These uniforms are worn by all students.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['His face are painted by Anna.', 'His face is paint by Anna.', 'His face painted by Anna.', 'His face is painted by Anna.'], ans:'His face is painted by Anna.', explain:'face 是單數，用 is ＋ 過去分詞 painted。A 用了 are；B 的 paint 沒有變成過去分詞 painted；C 少了 is。', sentence:'His face is painted by Anna.'},
   ],
   g_pp:[
-    {type:'choice', prompt:'write 的過去分詞是？', say:'write, written', choices:['written','wrote','writed','writing'], ans:'written', explain:'write → wrote → written（不規則變化）。被動式要用過去分詞 written。', sentence:'All the actors\' names are written in gold.'},
-    {type:'choice', prompt:'The photos are <u>　　</u> by my uncle.（take）', say:'The photos are taken by my uncle.', choices:['taken','took','taked','take'], ans:'taken', explain:'take → took → taken。are 後面要接過去分詞 taken。', sentence:'The photos are taken by my uncle.'},
-    {type:'choice', prompt:'make 的過去分詞是？', say:'make, made', choices:['made','maked','making','makes'], ans:'made', explain:'make → made → made。', sentence:'Every costume is made by the art club.'},
     {type:'spell', say:'written', prompt:'✍️ write 的過去分詞：w r _ t t _ n', choices:[], ans:'written', explain:'written 拼作 w-r-i-t-t-e-n，有兩個 t。', sentence:'All the actors\' names are written in gold.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['All the actors\' names are wrote in gold.', 'All the actors\' names are written in gold.', 'All the actors\' names are writed in gold.', 'All the actors\' names written in gold.'], ans:'All the actors\' names are written in gold.', explain:'write 的變化是 write → wrote → written，被動式要用過去分詞 written。A 的 wrote 是過去式；C 的 writed 是錯誤拼法；D 少了 are。', sentence:'All the actors\' names are written in gold.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['The photos are took by my uncle.', 'The photos are taked by my uncle.', 'The photos are taken by my uncle.', 'The photos is taken by my uncle.'], ans:'The photos are taken by my uncle.', explain:'take 的過去分詞是 taken（take → took → taken）。A 的 took 是過去式；B 的 taked 是錯誤拼法；D 的 photos 是複數，要用 are。', sentence:'The photos are taken by my uncle.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['Ben\'s name is spelt wrong.', 'Ben\'s name is spell wrong.', 'Ben\'s name spelt wrong.', 'Ben\'s name are spelt wrong.'], ans:'Ben\'s name is spelt wrong.', explain:'name 是單數，用 is ＋ 過去分詞 spelt。B 的 spell 沒有變成過去分詞；C 少了 is；D 單數不能用 are。', sentence:'Ben\'s name is spelt wrong.'},
   ],
   g_by:[
-    {type:'choice', prompt:'Her crown is cleaned <u>　　</u> Lucy.', say:'Her crown is cleaned by Lucy.', choices:['by','for','with','at'], ans:'by', explain:'被動句用 by ＋ 動作者，表示「被…做的」。', sentence:'The crown is cleaned by Lucy.'},
-    {type:'choice', prompt:'主動句：Anna paints his face.<br>被動句：His face is painted <u>　　</u> Anna.', say:'His face is painted by Anna.', choices:['by','to','of','on'], ans:'by', explain:'主動句的主詞 Anna，變成被動句的「by Anna」。', sentence:'His face is painted by Anna.'},
-    {type:'choice', prompt:'Who is your hair cut <u>　　</u>?', say:'Who is your hair cut by?', choices:['by','of','in','from'], ans:'by', explain:'問「被誰…」時，by 放在句尾：Who is your hair cut by?', sentence:'Who is your hair cut by?'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['Her crown is cleaned for Lucy.', 'Her crown is cleaned by Lucy.', 'Her crown is cleaned with Lucy.', 'Her crown is clean by Lucy.'], ans:'Her crown is cleaned by Lucy.', explain:'被動句用 by ＋ 動作者，表示「被 Lucy 弄乾淨」。A 的 for、C 的 with 都不是被動句用的介系詞；D 的 clean 沒有變成過去分詞 cleaned。', sentence:'Her crown is cleaned by Lucy.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['His face is painted by Anna.', 'His face is painted for Anna.', 'His face is painted of Anna.', 'His face is painting by Anna.'], ans:'His face is painted by Anna.', explain:'主動句 Anna paints his face. 改成被動句時，動作者前面用 by：by Anna。B、C 的介系詞不對；D 要用過去分詞 painted，不是 painting。', sentence:'His face is painted by Anna.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['Every costume is made from the art club.', 'Every costume is made by the art club.', 'Every costume is made of the art club.', 'Every costume are made by the art club.'], ans:'Every costume is made by the art club.', explain:'art club 是「做的人」，要用 by。from 和 of 是講材料用的（made of silk）。D 的 every costume 是單數，要用 is。', sentence:'Every costume is made by the art club.'},
+  ],
+  g_made:[
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['This crown is made of gold.', 'This crown is made by gold.', 'This crown is make of gold.', 'This crown made of gold.'], ans:'This crown is made of gold.', explain:'講「用某種材料做成」用 be made of ＋ 材料。B 的 by 是接「做的人」；C 的 make 要變成過去分詞 made；D 少了 is。', sentence:'This crown is made of gold.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['The clever dog is called Lucky.', 'The clever dog is call Lucky.', 'The clever dog are called Lucky.', 'The clever dog called Lucky is.'], ans:'The clever dog is called Lucky.', explain:'be called 是「被叫做、名叫」。單數 dog 用 is ＋ 過去分詞 called。B 的 call 沒變過去分詞；C 單數不能用 are；D 語序錯了。', sentence:'The clever dog is called Lucky.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['Lucy is known for her beautiful crown.', 'Lucy is known of her beautiful crown.', 'Lucy is know for her beautiful crown.', 'Lucy are known for her beautiful crown.'], ans:'Lucy is known for her beautiful crown.', explain:'be known for 是「以…聞名」，固定用 for。B 用了 of；C 的 know 要變成過去分詞 known；D 單數 Lucy 要用 is。', sentence:'Lucy is known for her beautiful crown.'},
+    {type:'spot', prompt:'🔍 下面四句意思都一樣，哪一句文法完全正確？', choices:['A long beard is put on his face by Miss Lin.', 'A long beard is putted on his face by Miss Lin.', 'A long beard put on his face by Miss Lin.', 'A long beard are put on his face by Miss Lin.'], ans:'A long beard is put on his face by Miss Lin.', explain:'put 的過去分詞還是 put（put → put → put），沒有 putted。C 少了 is；D 單數 beard 要用 is。', sentence:'A long beard is put on his face by Miss Lin.'},
+  ],
+  g_order:[
+    {type:'order', prompt:'🧩 句子重組：請依序點選單字，排出正確的英文句子', zhHint:'這些制服是所有學生穿的。', ans:'Uniforms are worn by all students.', explain:'uniforms 是複數，用 are ＋ 過去分詞 worn，後面用 by 接「穿的人」。', sentence:'Uniforms are worn by all students.'},
+    {type:'order', prompt:'🧩 句子重組：請依序點選單字，排出正確的英文句子', zhHint:'這隻聰明的狗名叫 Lucky。', ans:'This clever dog is called Lucky.', explain:'單數主詞 dog 用 is ＋ 過去分詞 called，be called 表示「名叫」。', sentence:'This clever dog is called Lucky.'},
+    {type:'order', prompt:'🧩 句子重組：請依序點選單字，排出正確的英文句子', zhHint:'那個有名的皇冠是金子做的。', ans:'The famous crown is made of gold.', explain:'be made of ＋ 材料，表示「用…做的」。crown 是單數，用 is。', sentence:'The famous crown is made of gold.'},
+    {type:'order', prompt:'🧩 句子重組：請依序點選單字，排出正確的英文句子', zhHint:'所有演員的名字都是用金色寫的。', ans:'All the actors\' names are written in gold.', explain:'names 是複數，用 are ＋ 過去分詞 written。', sentence:'All the actors\' names are written in gold.'},
   ],
   r_costume:[
     {type:'read', passage:STORY, prompt:'Who are the costumes made by?', say:'Who are the costumes made by?', choices:['The art club','Miss Lin','Anna','Lucy'], ans:'The art club', explain:'課文說："Every costume is made by the art club." 所以是美術社做的。', sentence:'Every costume is made by the art club.'},
@@ -339,12 +492,12 @@ const TILES = [
   {t:'prop', item:'g_pp', price:250},
   {t:'weak', icon:'🎯', label:'弱點特訓', zh:''},
   {t:'prop', item:'brave', price:220},
-  {t:'prop', item:'moustache', price:220},
+  {t:'prop', item:'g_order', price:260},
   {t:'prop', item:'g_by', price:250},
   {t:'fate', icon:'⚡', label:'命運卡', zh:''},
   {t:'prop', item:'tidy', price:240},
   {t:'prop', item:'r_hair', price:300},
-  {t:'prop', item:'costume', price:240, label:'uniform', icon:'👔', zh:'制服'},
+  {t:'prop', item:'g_made', price:260},
 ];
 
 const CARDS = {
@@ -498,7 +651,7 @@ function buildBoard(){
     if(t.t === 'prop'){
       const it = ITEMS[t.item];
       d.classList.add(it.cat);
-      d.innerHTML = '<div class="cbar"></div><div class="pr">$'+t.price+'</div><div class="ic">'+(t.icon||it.icon)+'</div><div class="lb">'+esc(t.label||it.label)+'</div><div class="zh">'+esc(t.zh||it.zh)+'</div><div class="own"></div><div class="hs"></div>';
+      d.innerHTML = '<div class="cbar"></div><div class="pr">$'+t.price+'</div><div class="ic">'+(t.icon||it.icon)+'</div><div class="lb">'+esc(t.label||it.label).split('/').join('/<wbr>').split(' ').join('<wbr> ')+'</div><div class="zh">'+esc(t.zh||it.zh)+'</div><div class="own"></div><div class="hs"></div>';
     } else {
       d.classList.add('corner');
       d.innerHTML = '<div class="ic">'+t.icon+'</div><div class="lb">'+t.label+'</div>'+(t.zh?'<div class="zh">'+t.zh+'</div>':'');
@@ -525,10 +678,10 @@ function placeTokens(animate){
   ['P','A'].forEach(p => {
     const el = tileEl(S.players[p].pos).getBoundingClientRect();
     const tok = p === 'P' ? $('tokP') : $('tokA');
-    const off = p === 'P' ? -6 : 6;
-    const startShift = S.players[p].pos === 0 ? 17 : 0;
-    tok.style.left = (el.left - board.left + el.width/2 - 12 + off) + 'px';
-    tok.style.top = (el.top - board.top + el.height/2 - 12 + (p==='P'? -7 : 7) + startShift) + 'px';
+    const off = p === 'P' ? -8 : 8;
+    const startShift = S.players[p].pos === 0 ? 20 : 0;
+    tok.style.left = (el.left - board.left + el.width/2 - 15 + off) + 'px';
+    tok.style.top = (el.top - board.top + el.height/2 - 15 + (p==='P'? -8 : 8) + startShift) + 'px';
     if(animate){ tok.classList.remove('hop'); void tok.offsetWidth; tok.classList.add('hop'); }
   });
 }
@@ -569,6 +722,10 @@ function startGame(){
   const meta = loadAll();
   S = (meta.game && meta.game.items && meta.game.tiles && meta.game.tiles.length === 16) ? meta.game : newState();
   if(!S.log) S.log = [];
+  // 舊存檔補上新的文法項目；moustache 併入 beard
+  Object.keys(ITEMS).forEach(k => { if(!S.items[k]) S.items[k] = {status:'new', wrong:0, seen:0}; });
+  if(S.items.moustache){ if(S.items.moustache.status === 'review' && S.items.beard.status !== 'done') S.items.beard.status = 'review'; delete S.items.moustache; }
+  Object.keys(S.items).forEach(k => { if(!ITEMS[k]) delete S.items[k]; });
   bossShown = S.bossTried ? true : false;
   $('mapScreen').classList.add('hidden');
   $('gameScreen').classList.remove('hidden');
@@ -754,7 +911,7 @@ function pickWeakItem(){
   if(nw.length) return nw[rnd(nw.length)];
   return keys[rnd(keys.length)];
 }
-const TYPE_LABEL = {listen:'🔊 聽力選字', spell:'✏️ 拼字填空', choice:'🧩 選擇題', read:'📖 課文閱讀'};
+const TYPE_LABEL = {listen:'🔊 聽力選字', spell:'✏️ 拼字填空', choice:'🧩 選擇題', read:'📖 課文閱讀', spot:'🔍 文法找正確句', order:'🧩 句子重組'};
 const CAT_LABEL = {v:'📙 單字', g:'📘 文法', r:'📗 課文'};
 
 function askQuestion(item, ctx, opts){
@@ -764,23 +921,30 @@ function askQuestion(item, ctx, opts){
   return new Promise(resolve => {
     let body = '';
     const choices = shuffle(q.choices || []);
-    if(q.type === 'spell'){
+    if(q.type === 'order'){
+      body = '<div class="prompt orderPrompt">'+q.prompt+'</div>'+
+        '<div class="zhHint">意思：「'+esc(q.zhHint)+'」</div>'+
+        '<div class="orderAns" id="orderAns"></div>'+
+        '<div class="wordBank" id="wordBank"></div>'+
+        '<div class="spellTools"><button class="secondary" id="clrW" style="margin:0;width:auto">🧹 清除重排</button><button class="primary" id="chkW" style="margin:0;width:auto;padding:10px 20px">確認送出 ✔</button></div>';
+    } else if(q.type === 'spell'){
       body = '<div class="prompt">'+q.prompt+'</div>'+
         '<button class="speakBtn" id="spk">🔊 再聽一次</button>'+
         '<div class="spellAns" id="spellAns"></div><div class="letters" id="letters"></div>'+
         '<div class="spellTools"><button class="secondary" id="delL" style="margin:0;width:auto">⌫ 刪除</button><button class="primary" id="chkL" style="margin:0;width:auto;padding:8px 18px">確定 ✔</button></div>';
     } else {
       body = (q.passage ? '<div class="passage">'+esc(q.passage)+'</div>' : '')+
-        '<div class="prompt">'+q.prompt+'</div>'+
+        '<div class="prompt'+(q.type==='spot'?' spot':'')+'">'+q.prompt+'</div>'+
         '<button class="speakBtn" id="spk">🔊 '+(q.type==='listen'?'播放發音':'唸題目')+'</button>'+
-        '<div class="choices">'+choices.map(c => '<button class="choice" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>';
+        '<div class="choices">'+choices.map((c,i) => '<button class="choice'+(q.type==='spot'?' long':'')+'" data-c="'+esc(c)+'">'+(q.type==='spot'?'<span class="ol">'+'ABCD'[i]+'</span>':'')+'<span>'+esc(c)+'</span></button>').join('')+'</div>';
     }
     const m = openModal('<div class="qHead"><span><span class="qTag '+it.cat+'">'+CAT_LABEL[it.cat]+'</span> <span class="qTag" style="background:#888">'+(TYPE_LABEL[q.type]||'')+'</span></span><span class="qCtx">'+esc(ctx||'')+'</span></div>'+
       (opts.bossHead || '') + body + '<div id="fb"></div>');
 
     const sayText = q.say || q.ans;
-    m.querySelector('#spk').onclick = () => speak(sayText);
-    setTimeout(() => speak(sayText), 350);
+    const spkBtn = m.querySelector('#spk');
+    if(spkBtn) spkBtn.onclick = () => speak(sayText);
+    if(q.type !== 'order') setTimeout(() => speak(sayText), 350);
 
     const finish = (ok) => {
       const st = S.items[item];
@@ -788,11 +952,18 @@ function askQuestion(item, ctx, opts){
       if(ok){ st.status = 'done'; sfx.ok(); }
       else { st.wrong++; st.status = 'review'; sfx.bad(); }
       renderMastery(); renderTiles(); save();
+      let explainTxt = q.explain || '';
+      if(q.type === 'spot'){
+        // 選項會洗牌，把解析裡的 A/B/C/D 換成畫面上實際的選項代號
+        const map = {};
+        choices.forEach((c,i) => { map['ABCD'[q.choices.indexOf(c)]] = 'ABCD'[i]; });
+        explainTxt = explainTxt.replace(/(^|[^A-Za-z])([ABCD])(?=[ 、])/g, (m, pre, ch) => pre + (map[ch] || ch));
+      }
       const fb = m.querySelector('#fb');
       fb.innerHTML = '<div class="feedback '+(ok?'ok':'bad')+'">'+
         (ok ? '🎉 <b>答對了！</b> 掌握「'+esc(it.label)+'」' : '💪 <b>再加油！</b>正確答案：')+
         '<div class="en">'+esc(q.sentence || q.ans)+' <button class="speakBtn" id="spk2" style="margin:0 0 0 4px;padding:3px 8px;font-size:13px">🔊</button></div>'+
-        '<div>'+esc(q.explain)+'</div>'+
+        '<div>'+esc(explainTxt)+'</div>'+
         (!ok ? '<div style="color:#e63946;font-weight:700;margin-top:4px">🔁 這題加入「需複習」，之後會再出現喔！</div>' : '')+
         '</div><button class="primary" id="nextBtn">繼續 ▶</button>';
       fb.querySelector('#spk2').onclick = () => speak(q.sentence || q.ans);
@@ -801,7 +972,34 @@ function askQuestion(item, ctx, opts){
       fb.scrollIntoView({behavior:'smooth', block:'nearest'});
     };
 
-    if(q.type === 'spell'){
+    if(q.type === 'order'){
+      const target = q.ans.trim().split(/\s+/);
+      const norm = t => t.replace(/[.?!]$/,'').toLowerCase();
+      let pool = shuffle(q.ans.trim().split(/\s+/).map((w,i) => ({w, i})));
+      if(pool.map(x=>norm(x.w)).join(' ') === target.map(norm).join(' ') && pool.length > 1){ pool.push(pool.shift()); }
+      let placed = [];
+      const ansEl = m.querySelector('#orderAns'), bankEl = m.querySelector('#wordBank');
+      const draw = () => {
+        ansEl.innerHTML = placed.length ? placed.map((x,k) => '<button class="chip placed" data-k="'+k+'">'+esc(x.w)+'</button>').join('') : '<span class="ph">👆 點下面的單字，依序放到這裡</span>';
+        bankEl.innerHTML = pool.map(x => '<button class="chip" data-i="'+x.i+'"'+(placed.includes(x)?' disabled':'')+'>'+esc(x.w)+'</button>').join('');
+        bankEl.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+          const x = pool.find(y => String(y.i) === b.dataset.i);
+          if(!x || placed.includes(x)) return;
+          placed.push(x); tone(700,.05,'triangle',.1); draw();
+        });
+        ansEl.querySelectorAll('.chip').forEach(b => b.onclick = () => { placed.splice(+b.dataset.k, 1); tone(500,.05,'triangle',.1); draw(); });
+      };
+      draw();
+      m.querySelector('#clrW').onclick = () => { placed = []; draw(); };
+      m.querySelector('#chkW').onclick = () => {
+        if(placed.length < target.length){ toast('要把所有單字都排好喔！', 1500); return; }
+        const given = placed.map(x => x.w).join(' ');
+        m.querySelectorAll('.spellTools button, .chip').forEach(b => b.disabled = true);
+        const ok = placed.map(x => norm(x.w)).join(' ') === target.map(norm).join(' ');
+        ansEl.classList.add(ok ? 'ok' : 'bad');
+        finish(ok);
+      };
+    } else if(q.type === 'spell'){
       const ans = q.ans.toLowerCase();
       let typed = [];
       const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !ans.includes(c));
@@ -968,7 +1166,7 @@ async function runBoss(preview){
   const backup = preview ? JSON.stringify(S.items) : null;
   const plan = [
     {cat:'v', prefer:'spell', name:'✏️ 拼字'},
-    {cat:'g', prefer:null, name:'🧩 文法'},
+    {cat:'g', prefer:null, name:'📘 文法'},
     {cat:'r', prefer:null, name:'📖 課文'},
   ];
   const results = [];
@@ -980,6 +1178,8 @@ async function runBoss(preview){
       const revAlt = alt.filter(x => S.items[x].status === 'review');
       item = revAlt.length ? revAlt[rnd(revAlt.length)] : alt[rnd(alt.length)];
     }
+    if(p.cat === 'g' && Math.random() < 0.5) item = 'g_order';
+    if(p.cat === 'g' && item !== 'g_order' && S.items[item].status !== 'review' && Math.random() < 0.5) item = 'g_made';
     const q = pickQuestion(item, p.prefer);
     const head = '<div class="bossProg">' + [0,1,2].map(j => '<span class="'+(j<k ? (results[j].ok?'ok':'bad') : j===k ? 'cur' : '')+'">'+(j<k ? (results[j].ok?'✔':'✘') : (j+1))+'</span>').join('') + '</div>';
     const ok = await askQuestion(item, '👑 魔王測驗 ' + (k+1) + '/3 ' + p.name, {q, bossHead: head});
@@ -1064,6 +1264,22 @@ window.__FM = {
   TILES, ITEMS, Q,
   renderAll: () => renderAll(),
 };
+
+/* ================= 禁止縮放（iPhone Safari 會忽略 user-scalable=no） ================= */
+['gesturestart','gesturechange','gestureend'].forEach(ev => document.addEventListener(ev, e => e.preventDefault(), {passive:false}));
+document.addEventListener('touchmove', e => { if(e.touches && e.touches.length > 1) e.preventDefault(); }, {passive:false});
+let lastTouchEnd = 0;
+document.addEventListener('touchend', e => {
+  const now = Date.now();
+  if(now - lastTouchEnd <= 300){
+    // 雙擊放大只會發生在非按鈕處；按鈕、選項、字母、單字卡上的快速連點不攔截，避免吃掉點擊
+    const t = e.target;
+    const interactive = t && t.closest && t.closest('button, a, input, textarea, select, label, .tile, .stage');
+    if(!interactive && e.cancelable) e.preventDefault();
+  }
+  lastTouchEnd = now;
+}, {passive:false});
+document.addEventListener('dblclick', e => { e.preventDefault(); }, {passive:false});
 })();
 </script>
 </body>
