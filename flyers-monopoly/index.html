@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffb703">
+<title>亮亮 Flyers 11 課英文大富翁</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:#fff6e0;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;color:#2b2b2b;overscroll-behavior:none}
+body{min-height:100vh;min-height:100dvh}
+button{font-family:inherit;cursor:pointer;border:none}
+.hidden{display:none!important}
+
+/* ---------- 關卡地圖 ---------- */
+#mapScreen{max-width:520px;margin:0 auto;padding:14px 12px 30px}
+.mapHead{text-align:center;background:linear-gradient(135deg,#ffb703,#fb8500);border-radius:20px;padding:14px 10px;color:#fff;box-shadow:0 4px 0 #d96c00}
+.mapHead h1{margin:0;font-size:24px;text-shadow:0 2px 0 rgba(0,0,0,.15)}
+.mapHead p{margin:6px 0 0;font-size:14px}
+.mapPath{position:relative;margin-top:14px;padding:6px 0}
+.mapPath:before{content:"";position:absolute;left:50%;top:0;bottom:0;width:8px;margin-left:-4px;background:repeating-linear-gradient(#e9c46a 0 12px,#f4e1a6 12px 20px);border-radius:4px}
+.stage{position:relative;display:flex;align-items:center;margin:10px 0;width:100%}
+.stage.r{flex-direction:row-reverse}
+.stageCard{width:calc(50% - 22px);background:#fff;border-radius:16px;padding:10px;box-shadow:0 3px 0 #e0cfa0;border:3px solid #ffe1a0;text-align:left}
+.stage.open .stageCard{border-color:#2a9d8f;box-shadow:0 3px 0 #1f756a;background:#f1fffb}
+.stage.done .stageCard{border-color:#ffb703;background:#fffbe8}
+.stageNum{flex:0 0 40px;height:40px;border-radius:50%;background:#fff;border:4px solid #e9c46a;display:flex;align-items:center;justify-content:center;font-weight:800;margin:0 2px;z-index:1;font-size:17px}
+.stage.open .stageNum{border-color:#2a9d8f;background:#2a9d8f;color:#fff}
+.sIcon{font-size:26px}
+.sTitle{font-weight:800;font-size:15px;margin-top:2px}
+.sSub{font-size:12px;color:#666;margin-top:2px;line-height:1.35}
+.sBtn{margin-top:6px;display:inline-block;background:#2a9d8f;color:#fff;border-radius:10px;padding:5px 10px;font-weight:700;font-size:13px}
+.sLock{margin-top:6px;font-size:12px;color:#999}
+.sStars{color:#f4a300;font-size:14px}
+.rulesBox{background:#fff;border-radius:16px;padding:12px 14px;margin-top:16px;border:2px dashed #f4a261;font-size:14px;line-height:1.6}
+.rulesBox b{color:#e76f51}
+.rulesBox h3{margin:0 0 6px;font-size:16px}
+
+/* ---------- 遊戲畫面 ---------- */
+#gameScreen{max-width:520px;margin:0 auto;padding:6px 8px 10px;display:flex;flex-direction:column;gap:6px}
+.topbar{display:flex;align-items:center;gap:6px}
+.topbar .back{background:#fff;border-radius:10px;padding:6px 9px;font-size:14px;box-shadow:0 2px 0 #e0cfa0;font-weight:700}
+.topbar .ttl{flex:1;font-weight:800;font-size:15px;text-align:center}
+.topbar .mute{background:#fff;border-radius:10px;padding:6px 9px;font-size:15px;box-shadow:0 2px 0 #e0cfa0}
+.mastery{background:#fff;border-radius:14px;padding:6px 10px;box-shadow:0 2px 0 #e0cfa0;display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.mItem{font-size:11px}
+.mItem .ml{display:flex;justify-content:space-between;font-weight:700;white-space:nowrap}
+.bar{height:9px;background:#eee;border-radius:6px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;transition:width .4s;border-radius:6px}
+.mItem.v .bar i{background:#ff9f1c}.mItem.g .bar i{background:#3a86ff}.mItem.r .bar i{background:#2a9d8f}
+.mHint{grid-column:1/4;font-size:10px;color:#999;text-align:right;margin-top:-2px}
+.hud{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pCard{background:#fff;border-radius:12px;padding:5px 8px;display:flex;align-items:center;gap:6px;box-shadow:0 2px 0 #e0cfa0;border:3px solid transparent;transition:border-color .2s}
+.pCard.active{border-color:#fb8500}
+.pCard .face{font-size:24px}
+.pCard .nm{font-weight:800;font-size:13px}
+.pCard .info{font-size:12px;color:#444}
+.pCard .money{color:#d97706;font-weight:800}
+
+.boardWrap{display:flex;justify-content:center}
+.board{position:relative;width:min(100vw - 16px, calc(100dvh - 318px), 500px);aspect-ratio:1;background:#b7e4c7;border-radius:14px;padding:4px;display:grid;grid-template-columns:1.25fr repeat(3,1fr) 1.25fr;grid-template-rows:1.25fr repeat(3,1fr) 1.25fr;gap:3px;box-shadow:0 4px 0 #74a98a, inset 0 0 0 3px #95d5b2}
+.tile{position:relative;background:#fffdf5;border-radius:7px;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:10px;line-height:1.1;text-align:center;padding:5px 1px 2px;min-width:0}
+.tile .cbar{position:absolute;top:0;left:0;right:0;height:5px}
+.tile.v .cbar{background:#ff9f1c}.tile.g .cbar{background:#3a86ff}.tile.r .cbar{background:#2a9d8f}
+.tile .ic{font-size:17px;line-height:1}
+.tile .lb{font-weight:800;font-size:10px;margin-top:1px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .zh{font-size:9px;color:#777}
+.tile .own{position:absolute;bottom:1px;left:2px;font-size:10px;line-height:1}
+.tile .hs{position:absolute;bottom:1px;right:2px;font-size:8px;line-height:1;letter-spacing:-1px}
+.tile .pr{position:absolute;top:6px;right:2px;font-size:8px;color:#b07d00}
+.tile.corner{background:#fff3c4}
+.tile.corner .ic{font-size:22px}
+.tile.corner .lb{font-size:10px}
+.tile[data-i="0"]{justify-content:flex-start;padding-top:4px}
+.tile[data-i="0"] .ic{font-size:16px}
+.tile.ownP{background:#fff1dc;box-shadow:inset 0 0 0 2px #fb8500}
+.tile.ownA{background:#ece9ff;box-shadow:inset 0 0 0 2px #7b6cf6}
+.tile.weakHL{animation:pulse 1s infinite}
+@keyframes pulse{50%{box-shadow:inset 0 0 0 3px #e63946}}
+.tile.landed{animation:land .5s}
+@keyframes land{50%{transform:scale(1.08)}}
+.center{grid-column:2/5;grid-row:2/5;background:linear-gradient(160deg,#fffbe8,#ffe8b0);border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px;min-width:0;overflow:hidden}
+.banner{font-weight:800;font-size:13px;background:#fff;border-radius:10px;padding:3px 8px;text-align:center;max-width:100%}
+.diceArea{display:flex;align-items:center;gap:8px}
+.dice{width:46px;height:46px;background:#fff;border-radius:10px;box-shadow:0 3px 0 #ccc, inset 0 0 0 2px #eee;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:6px;gap:2px}
+.dice span{border-radius:50%;background:transparent}
+.dice span.on{background:#222}
+.dice.rolling{animation:shake .12s infinite}
+@keyframes shake{25%{transform:rotate(-14deg) scale(1.05)}75%{transform:rotate(14deg) scale(1.05)}}
+.rollBtn{background:linear-gradient(#ffb703,#fb8500);color:#fff;font-weight:900;font-size:16px;border-radius:14px;padding:10px 12px;box-shadow:0 4px 0 #c85f00;white-space:nowrap}
+.rollBtn:disabled{filter:grayscale(.7);opacity:.7;box-shadow:0 2px 0 #999}
+.rollBtn:active:not(:disabled){transform:translateY(2px);box-shadow:0 2px 0 #c85f00}
+.log{width:100%;font-size:10.5px;line-height:1.35;color:#444;background:rgba(255,255,255,.75);border-radius:8px;padding:3px 6px;height:58px;overflow:hidden}
+.log div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.log div:first-child{font-weight:700;color:#222}
+.legend{display:flex;gap:8px;justify-content:center;font-size:10px;color:#555}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:2px;vertical-align:-1px}
+.tokLayer{position:absolute;inset:0;pointer-events:none}
+.token{position:absolute;width:24px;height:24px;font-size:19px;line-height:24px;text-align:center;transition:left .2s ease, top .2s ease;filter:drop-shadow(0 2px 1px rgba(0,0,0,.3));z-index:3}
+.token.hop{animation:hop .2s}
+@keyframes hop{50%{margin-top:-10px}}
+.belowBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+.smallBtn{background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 0 #e0cfa0}
+.dadBtn{background:transparent;color:#aaa;font-size:11px;padding:4px 8px;text-decoration:underline;box-shadow:none}
+
+/* ---------- 彈窗 ---------- */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:20;padding:12px}
+.modal{background:#fff;border-radius:20px;width:100%;max-width:420px;max-height:92dvh;overflow:auto;padding:16px;box-shadow:0 8px 30px rgba(0,0,0,.3);animation:pop .25s}
+@keyframes pop{from{transform:scale(.85);opacity:0}}
+.modal h2{margin:0 0 8px;font-size:19px;text-align:center}
+.qTag{display:inline-block;font-size:12px;font-weight:800;border-radius:8px;padding:2px 8px;color:#fff}
+.qTag.v{background:#ff9f1c}.qTag.g{background:#3a86ff}.qTag.r{background:#2a9d8f}
+.qHead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.qCtx{font-size:12px;color:#888}
+.passage{background:#f3fbf8;border-left:4px solid #2a9d8f;padding:8px 10px;border-radius:8px;font-size:15px;line-height:1.5;margin-bottom:8px}
+.prompt{font-size:19px;font-weight:700;line-height:1.45;margin:6px 0 10px}
+.speakBtn{background:#e8f1ff;color:#1d4ed8;border-radius:12px;padding:7px 12px;font-weight:800;font-size:15px;margin-bottom:8px}
+.choices{display:grid;gap:8px}
+.choice{background:#fff8ea;border:2px solid #ffd28a;border-radius:14px;padding:11px 10px;font-size:18px;font-weight:700;text-align:center}
+.choice.ok{background:#d8f5d0;border-color:#2a9d8f}
+.choice.bad{background:#ffd9d9;border-color:#e63946}
+.choice:disabled{opacity:.95}
+.spellAns{min-height:40px;display:flex;flex-wrap:wrap;gap:4px;justify-content:center;align-items:center;border-bottom:3px solid #fb8500;margin:4px 0 10px;padding:4px}
+.spellAns span{width:28px;height:34px;border-radius:6px;background:#fff1dc;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:800;color:#c85f00}
+.letters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.letters button{width:38px;height:42px;border-radius:9px;background:#fff;box-shadow:0 3px 0 #ddd, inset 0 0 0 2px #eee;font-size:20px;font-weight:800}
+.letters button:disabled{opacity:.25}
+.spellTools{display:flex;gap:8px;justify-content:center;margin-top:10px}
+.spellTools button{border-radius:10px;padding:8px 14px;font-weight:800;font-size:15px}
+.feedback{margin-top:10px;border-radius:12px;padding:10px;font-size:15px;line-height:1.5}
+.feedback.ok{background:#e6f9e0}.feedback.bad{background:#fff0f0}
+.feedback .en{font-weight:800;font-size:17px}
+.primary{display:block;width:100%;margin-top:10px;background:linear-gradient(#ffb703,#fb8500);color:#fff;font-weight:900;font-size:17px;border-radius:14px;padding:12px;box-shadow:0 4px 0 #c85f00}
+.secondary{display:block;width:100%;margin-top:8px;background:#eee;color:#444;font-weight:800;font-size:16px;border-radius:14px;padding:11px}
+.buyRow{display:flex;gap:8px;margin-top:10px}
+.buyRow button{flex:1;margin:0}
+.note{font-size:13px;color:#666;text-align:center;margin-top:6px}
+
+/* 卡片 */
+.cardScene{perspective:800px;display:flex;justify-content:center;margin:6px 0 10px}
+.flipCard{width:210px;height:270px;position:relative;transform-style:preserve-3d;transition:transform .7s}
+.flipCard.flipped{transform:rotateY(180deg)}
+.face2{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:14px;text-align:center}
+.front{background:repeating-linear-gradient(45deg,#ffb703 0 12px,#ffc93c 12px 24px);color:#fff;font-size:60px;border:5px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.front.fate{background:repeating-linear-gradient(45deg,#7b6cf6 0 12px,#9b8cff 12px 24px)}
+.back{background:#fffdf5;border:5px solid #ffb703;transform:rotateY(180deg);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.back.fate{border-color:#7b6cf6}
+.back .ci{font-size:48px}
+.back .ct{font-size:18px;font-weight:800;margin-top:8px;line-height:1.4}
+
+/* 清單 */
+.mRow{display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border-radius:8px;background:#fafafa;margin-bottom:4px;font-size:15px}
+.mList h3,.modal h3{margin:10px 0 4px;font-size:15px}
+.st{font-size:13px;font-weight:700;white-space:nowrap}
+.st.new{color:#999}.st.review{color:#e63946}.st.done{color:#2a9d8f}
+
+/* 魔王 */
+.bossModal{border:5px solid #e63946;background:#fffafa}
+.bossTop{text-align:center;font-size:44px}
+.bossProg{display:flex;justify-content:center;gap:8px;margin:6px 0}
+.bossProg span{width:30px;height:30px;border-radius:50%;background:#eee;display:flex;align-items:center;justify-content:center;font-weight:800}
+.bossProg span.cur{background:#ffd166}.bossProg span.ok{background:#b7e4c7}.bossProg span.bad{background:#ffb3b3}
+.stars{font-size:46px;text-align:center;letter-spacing:4px}
+.stars span{display:inline-block;animation:starPop .5s both}
+.stars span:nth-child(2){animation-delay:.3s}.stars span:nth-child(3){animation-delay:.6s}
+@keyframes starPop{from{transform:scale(0) rotate(-90deg)}to{transform:scale(1)}}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:40}
+.toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%);background:rgba(30,30,30,.9);color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:50;max-width:90vw;text-align:center;transition:opacity .3s}
+.floatTxt{position:absolute;font-weight:900;font-size:16px;color:#e76f51;pointer-events:none;animation:floatUp 1.2s forwards;z-index:5;text-shadow:0 1px 0 #fff;white-space:nowrap}
+@keyframes floatUp{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-30px)}}
+@media (max-height:700px){.log{height:44px}.board{width:min(100vw - 16px, calc(100dvh - 290px), 500px)}}
+</style>
+</head>
+<body>
+
+<!-- ================= 關卡地圖 ================= -->
+<section id="mapScreen">
+  <div class="mapHead">
+    <h1>🏀 亮亮 Flyers 英文大富翁</h1>
+    <p>橄欖樹 Flyers+ Learning Pack · 11 課冒險地圖</p>
+  </div>
+  <div class="mapPath" id="mapPath"></div>
+  <div class="rulesBox">
+    <h3>📖 玩法說明</h3>
+    🎲 <b>前進</b>：按「擲骰子」，亮亮 🏀 和機器人小智 🤖 輪流走。<br>
+    🏠 <b>學習地產格</b>：踩到會出現這一課的英文題（聽力、拼字、文法、閱讀）。<br>
+    ✅ <b>答對問題：掌握這題＋額外前進 1 格！</b>買地和過路費照常付錢，管好你的金幣！<br>
+    💰 踩到空地答對可以<b>付錢買地</b>；踩到自己的地可以<b>付錢蓋房子</b>；踩到機器人的地<b>一定要付過路費</b>。<br>
+    ❌ 答錯會看到中文解說和正確英文，這題會變成 🔁 需複習，之後會再出現。<br>
+    ❓⚡ <b>抽卡</b>：踩到機會卡或命運卡會翻開一張卡片。<br>
+    🎯 <b>弱點特訓格</b>：專門出你答錯過或還沒學會的題目。<br>
+    👑 <b>過關</b>：單字、文法、課文全部 ✅ 已掌握後，挑戰「過關魔王測驗」3 題，<b>全對</b>才能解鎖下一關！
+  </div>
+</section>
+
+<!-- ================= 遊戲 ================= -->
+<section id="gameScreen" class="hidden">
+  <div class="topbar">
+    <button class="back" id="backBtn">🗺️ 地圖</button>
+    <div class="ttl">第 1 課 Describing People</div>
+    <button class="mute" id="muteBtn">🔊</button>
+  </div>
+  <div class="mastery" id="masteryBox">
+    <div class="mItem v"><div class="ml"><span>📙 單字掌握</span><span id="mv">0/6</span></div><div class="bar"><i id="bv"></i></div></div>
+    <div class="mItem g"><div class="ml"><span>📘 文法掌握</span><span id="mg">0/3</span></div><div class="bar"><i id="bg"></i></div></div>
+    <div class="mItem r"><div class="ml"><span>📗 課文理解</span><span id="mr">0/2</span></div><div class="bar"><i id="br"></i></div></div>
+    <div class="mHint">👆 點這裡看學習進度清單</div>
+  </div>
+  <div class="hud">
+    <div class="pCard" id="hudP"><div class="face">🏀</div><div><div class="nm">亮亮</div><div class="info"><span class="money" id="moneyP">$1500</span> · 地 <span id="propP">0</span></div></div></div>
+    <div class="pCard" id="hudA"><div class="face">🤖</div><div><div class="nm">機器人小智</div><div class="info"><span class="money" id="moneyA">$1500</span> · 地 <span id="propA">0</span></div></div></div>
+  </div>
+  <div class="boardWrap">
+    <div class="board" id="board">
+      <div class="center">
+        <div class="banner" id="banner">輪到亮亮 🏀 擲骰子！</div>
+        <div class="diceArea"><div class="dice" id="dice"></div><button class="rollBtn" id="rollBtn">🎲 擲骰子</button></div>
+        <div class="log" id="log"></div>
+      </div>
+      <div class="tokLayer" id="tokLayer"><div class="token" id="tokP">🏀</div><div class="token" id="tokA">🤖</div></div>
+    </div>
+  </div>
+  <div class="legend"><span><i style="background:#ff9f1c"></i>單字</span><span><i style="background:#3a86ff"></i>文法</span><span><i style="background:#2a9d8f"></i>課文</span><span>🏠 房子越多過路費越貴</span></div>
+  <div class="belowBtns">
+    <button class="smallBtn" id="listBtn">📋 學習進度清單</button>
+    <button class="smallBtn" id="helpBtn">📖 玩法</button>
+    <button class="smallBtn" id="resetBtn">🔄 重新開始</button>
+  </div>
+  <div class="belowBtns"><button class="dadBtn" id="dadBossBtn">🔧 爸爸預覽：直接試玩過關魔王測驗</button></div>
+</section>
+
+<div id="modalRoot"></div>
+<canvas id="confetti" class="hidden"></canvas>
+<script>
+(function(){
+'use strict';
+
+/* ================= 資料：第 1 課（依亮亮講義 Unit 1 Describing People） ================= */
+const UNITS = [
+  {n:1, icon:'🧑‍🎤', en:'Describing People', zh:'人物外貌與個性 · 現在式被動', open:true},
+  {n:2, icon:'👩‍🔧', en:'Jobs & Workplaces', zh:'職業與工作場所 · 間接問句'},
+  {n:3, icon:'📅', en:'Months & Dates', zh:'月份與日期 · 現在完成式 since/for'},
+  {n:4, icon:'🏀', en:'Sports & Competitions', zh:'運動與比賽 · 過去式與過去完成式'},
+  {n:5, icon:'🎺', en:'Music, Art & Festivals', zh:'音樂、藝術與節慶 · 比較級與副詞'},
+  {n:6, icon:'🏙️', en:'Around the City', zh:'城市與交通 · 關係子句'},
+  {n:7, icon:'🚀', en:'Space & Science', zh:'太空與科學 · 過去式被動'},
+  {n:8, icon:'👑', en:'Long Ago & Discoveries', zh:'歷史與探索 · 間接引述'},
+  {n:9, icon:'🪵', en:'Materials & Making Things', zh:'材質與手作 · be made of / 使役動詞'},
+  {n:10, icon:'😊', en:'Feelings & Advice', zh:'心情與建議 · 假設語氣與 wish'},
+  {n:11, icon:'🏆', en:'Review: Putting It Together', zh:'總複習大魔王關'},
+];
+
+const STORY = 'It is Friday, and the school play starts tonight. Ben and Lucy are behind the stage. "Every costume is made by the art club," says Lucy. "Mine is made from old clothes!" Ben laughs. He is dressed as a king, so a long beard is put on his face by Miss Lin. Her hair is brushed by Anna, and her crown is cleaned. On the wall, all the actors\' names are written in gold. Ben\'s name is spelt wrong.';
+
+// 掌握項目：6 單字 + 3 文法 + 2 課文
+const ITEMS = {
+  beard:    {cat:'v', label:'beard', zh:'鬍子', icon:'🧔'},
+  moustache:{cat:'v', label:'moustache', zh:'八字鬍', icon:'👨'},
+  glasses:  {cat:'v', label:'glasses', zh:'眼鏡', icon:'👓'},
+  costume:  {cat:'v', label:'costume / uniform', zh:'服裝／制服', icon:'🎭'},
+  brave:    {cat:'v', label:'brave / clever', zh:'勇敢的／聰明的', icon:'🦁'},
+  tidy:     {cat:'v', label:'tidy / famous', zh:'整齊的／有名的', icon:'✨'},
+  g_form:   {cat:'g', label:'is / are + p.p.', zh:'被動式：過去分詞', icon:'🧩'},
+  g_pp:     {cat:'g', label:'made, written…', zh:'不規則過去分詞', icon:'✍️'},
+  g_by:     {cat:'g', label:'by + 動作者', zh:'被…做的', icon:'👉'},
+  r_costume:{cat:'r', label:'Story ①', zh:'課文：服裝是誰做的', icon:'📖'},
+  r_hair:   {cat:'r', label:'Story ②', zh:'課文：頭髮與名字', icon:'📚'},
+};
+
+const Q = {
+  beard:[
+    {type:'listen', say:'beard', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['beard','bird','bread','board'], ans:'beard', explain:'beard 是「鬍子」，長在嘴巴和下巴周圍的毛。', sentence:'He has a long beard.'},
+    {type:'spell', say:'beard', prompt:'🧔 鬍子：b _ _ r d', choices:[], ans:'beard', explain:'beard 的拼法是 b-e-a-r-d。', sentence:'A long beard is put on his face.'},
+    {type:'choice', prompt:'🧔 Hair on a man\'s face is a <u>　　</u>.', say:'Hair on a man\'s face is a beard.', choices:['beard','glasses','uniform','costume'], ans:'beard', explain:'beard＝鬍子（下巴和臉頰的）。', sentence:'Hair on a man\'s face is a beard.'},
+  ],
+  moustache:[
+    {type:'listen', say:'moustache', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['moustache','mushroom','monster','moustaches'], ans:'moustache', explain:'moustache 是「八字鬍」，字尾 -che 不另外發音。', sentence:'The actor has a big moustache.'},
+    {type:'spell', say:'moustache', prompt:'👨 八字鬍：m _ _ s t _ c h e', choices:[], ans:'moustache', explain:'moustache 拼作 m-o-u-s-t-a-c-h-e，ou 容易拼錯喔！', sentence:'The king has a moustache.'},
+    {type:'choice', prompt:'👨 Hair between the nose and the mouth is a <u>　　</u>.', say:'Hair between the nose and the mouth is a moustache.', choices:['moustache','beard','glasses','blonde'], ans:'moustache', explain:'moustache＝八字鬍（鼻子和嘴巴中間）；beard＝下巴的鬍子。', sentence:'Hair between the nose and the mouth is a moustache.'},
+  ],
+  glasses:[
+    {type:'listen', say:'glasses', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['glasses','dresses','classes','grasses'], ans:'glasses', explain:'glasses 是「眼鏡」，通常用複數。', sentence:'She wears glasses.'},
+    {type:'spell', say:'glasses', prompt:'👓 眼鏡：g l _ s s _ s', choices:[], ans:'glasses', explain:'glasses 拼作 g-l-a-s-s-e-s，有兩個 s。', sentence:'The clever girl wears glasses.'},
+    {type:'choice', prompt:'👓 這是什麼？', say:'glasses', choices:['glasses','gloves','beard','uniform'], ans:'glasses', explain:'glasses＝眼鏡。', sentence:'These glasses are cleaned every day.'},
+  ],
+  costume:[
+    {type:'choice', prompt:'Clothes an actor wears in a play is a <u>　　</u>.', say:'Clothes an actor wears in a play is a costume.', choices:['costume','uniform','glasses','beard'], ans:'costume', explain:'costume 是演員演戲穿的「服裝」。', sentence:'Every costume is made by the art club.'},
+    {type:'spell', say:'uniform', prompt:'👔 制服：u n _ f _ r m', choices:[], ans:'uniform', explain:'uniform 是「制服」，例如學校制服。拼作 u-n-i-f-o-r-m。', sentence:'These uniforms are washed at home.'},
+    {type:'listen', say:'costume', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['costume','custom','curtain','cushion'], ans:'costume', explain:'costume 是「服裝」（演戲用的）。', sentence:'Ben wears a king costume.'},
+    {type:'choice', prompt:'Clothes you wear for school ＝ <u>　　</u>', say:'Clothes you wear for school is a uniform.', choices:['uniform','costume','glasses','beard'], ans:'uniform', explain:'uniform 是上學或工作穿的「制服」。', sentence:'These uniforms are washed at home.'},
+  ],
+  brave:[
+    {type:'choice', prompt:'Not afraid of anything ＝ <u>　　</u>', say:'Not afraid of anything means brave.', choices:['brave','silly','weak','untidy'], ans:'brave', explain:'brave 是「勇敢的」：什麼都不怕。', sentence:'The brave actor is not afraid.'},
+    {type:'choice', prompt:'Good at learning things ＝ <u>　　</u>', say:'Good at learning things means clever.', choices:['clever','naughty','ugly','thin'], ans:'clever', explain:'clever 是「聰明的」：很會學東西。反義詞是 silly（愚蠢的）。', sentence:'Lucy is a clever girl.'},
+    {type:'listen', say:'brave', prompt:'🔊 聽一聽，選出你聽到的單字', choices:['brave','bread','grave','brush'], ans:'brave', explain:'brave 是「勇敢的」。', sentence:'Be brave!'},
+  ],
+  tidy:[
+    {type:'choice', prompt:'tidy 的相反詞是？', say:'The opposite of tidy is untidy.', choices:['untidy','strong','famous','brave'], ans:'untidy', explain:'tidy＝整齊的，相反詞 untidy＝不整齊的。', sentence:'The opposite of tidy is untidy.'},
+    {type:'choice', prompt:'Known by a lot of people ＝ <u>　　</u>', say:'Known by a lot of people means famous.', choices:['famous','naughty','weak','fair'], ans:'famous', explain:'famous 是「有名的」：很多人都認識。', sentence:'Now I am famous, he says.'},
+    {type:'spell', say:'tidy', prompt:'✨ 整齊的：t _ d y', choices:[], ans:'tidy', explain:'tidy 拼作 t-i-d-y。', sentence:'Her room is tidy.'},
+  ],
+  g_form:[
+    {type:'choice', prompt:'The costumes <u>　　</u> made by the art club.', say:'The costumes are made by the art club.', choices:['are','is','am','be'], ans:'are', explain:'被動式＝be 動詞＋過去分詞。costumes 是複數，所以用 are。', sentence:'The costumes are made by the art club.'},
+    {type:'choice', prompt:'His face <u>　　</u> painted by Anna.', say:'His face is painted by Anna.', choices:['is','are','do','was'], ans:'is', explain:'face 是單數，所以用 is ＋過去分詞 painted。', sentence:'His face is painted by Anna.'},
+    {type:'choice', prompt:'These uniforms <u>　　</u> washed at home.', say:'These uniforms are washed at home.', choices:['are','is','wash','be'], ans:'are', explain:'uniforms 是複數，用 are ＋過去分詞 washed。', sentence:'These uniforms are washed at home.'},
+  ],
+  g_pp:[
+    {type:'choice', prompt:'write 的過去分詞是？', say:'write, written', choices:['written','wrote','writed','writing'], ans:'written', explain:'write → wrote → written（不規則變化）。被動式要用過去分詞 written。', sentence:'All the actors\' names are written in gold.'},
+    {type:'choice', prompt:'The photos are <u>　　</u> by my uncle.（take）', say:'The photos are taken by my uncle.', choices:['taken','took','taked','take'], ans:'taken', explain:'take → took → taken。are 後面要接過去分詞 taken。', sentence:'The photos are taken by my uncle.'},
+    {type:'choice', prompt:'make 的過去分詞是？', say:'make, made', choices:['made','maked','making','makes'], ans:'made', explain:'make → made → made。', sentence:'Every costume is made by the art club.'},
+    {type:'spell', say:'written', prompt:'✍️ write 的過去分詞：w r _ t t _ n', choices:[], ans:'written', explain:'written 拼作 w-r-i-t-t-e-n，有兩個 t。', sentence:'All the actors\' names are written in gold.'},
+  ],
+  g_by:[
+    {type:'choice', prompt:'Her crown is cleaned <u>　　</u> Lucy.', say:'Her crown is cleaned by Lucy.', choices:['by','for','with','at'], ans:'by', explain:'被動句用 by ＋ 動作者，表示「被…做的」。', sentence:'The crown is cleaned by Lucy.'},
+    {type:'choice', prompt:'主動句：Anna paints his face.<br>被動句：His face is painted <u>　　</u> Anna.', say:'His face is painted by Anna.', choices:['by','to','of','on'], ans:'by', explain:'主動句的主詞 Anna，變成被動句的「by Anna」。', sentence:'His face is painted by Anna.'},
+    {type:'choice', prompt:'Who is your hair cut <u>　　</u>?', say:'Who is your hair cut by?', choices:['by','of','in','from'], ans:'by', explain:'問「被誰…」時，by 放在句尾：Who is your hair cut by?', sentence:'Who is your hair cut by?'},
+  ],
+  r_costume:[
+    {type:'read', passage:STORY, prompt:'Who are the costumes made by?', say:'Who are the costumes made by?', choices:['The art club','Miss Lin','Anna','Lucy'], ans:'The art club', explain:'課文說："Every costume is made by the art club." 所以是美術社做的。', sentence:'Every costume is made by the art club.'},
+    {type:'read', passage:STORY, prompt:'What is Ben dressed as?', say:'What is Ben dressed as?', choices:['a king','a queen','an actor','a pirate'], ans:'a king', explain:'課文說："He is dressed as a king." Ben 扮成國王。', sentence:'He is dressed as a king.'},
+  ],
+  r_hair:[
+    {type:'read', passage:STORY, prompt:'Who is Lucy\'s hair brushed by?', say:'Who is Lucy\'s hair brushed by?', choices:['Anna','Miss Lin','Ben','the art club'], ans:'Anna', explain:'課文說："Her hair is brushed by Anna." Lucy 的頭髮是 Anna 梳的。', sentence:'Her hair is brushed by Anna.'},
+    {type:'read', passage:STORY, prompt:'What is wrong with Ben\'s name?', say:'What is wrong with Ben\'s name?', choices:['It is spelt wrong.','It is written in gold.','It is too long.','It is cleaned.'], ans:'It is spelt wrong.', explain:'課文最後一句："Ben\'s name is spelt wrong." Ben 的名字拼錯了。', sentence:'Ben\'s name is spelt wrong.'},
+    {type:'read', passage:STORY, prompt:'Who puts the beard on Ben\'s face?', say:'Who puts the beard on Ben\'s face?', choices:['Miss Lin','Anna','Lucy','Ben'], ans:'Miss Lin', explain:'課文說："a long beard is put on his face by Miss Lin."', sentence:'A long beard is put on his face by Miss Lin.'},
+  ],
+};
+
+// 16 格：起點在右下角，逆時針走
+const TILES = [
+  {t:'start', icon:'🏁', label:'起點', zh:'+$200'},
+  {t:'prop', item:'beard', price:200},
+  {t:'prop', item:'costume', price:200},
+  {t:'prop', item:'g_form', price:250},
+  {t:'chance', icon:'❓', label:'機會卡', zh:''},
+  {t:'prop', item:'glasses', price:220},
+  {t:'prop', item:'r_costume', price:300},
+  {t:'prop', item:'g_pp', price:250},
+  {t:'weak', icon:'🎯', label:'弱點特訓', zh:''},
+  {t:'prop', item:'brave', price:220},
+  {t:'prop', item:'moustache', price:220},
+  {t:'prop', item:'g_by', price:250},
+  {t:'fate', icon:'⚡', label:'命運卡', zh:''},
+  {t:'prop', item:'tidy', price:240},
+  {t:'prop', item:'r_hair', price:300},
+  {t:'prop', item:'costume', price:240, label:'uniform', icon:'👔', zh:'制服'},
+];
+
+const CARDS = {
+  chance:[
+    {icon:'🎤', text:'英語快問快答！答對贏得 $300', act:'quiz300'},
+    {icon:'🏴‍☠️', text:'搶地大挑戰！答對就能搶走機器人的一塊地', act:'steal'},
+    {icon:'🎯', text:'弱點特訓！傳送到還沒學會的格子', act:'teleport'},
+    {icon:'🏠', text:'幸運蓋房！免費升級你的一棟房子', act:'freehouse'},
+  ],
+  fate:[
+    {icon:'💰', text:'撿到金幣！獲得 $200', act:'money200'},
+    {icon:'📝', text:'拼字挑戰！答對獲得 $250', act:'spell'},
+    {icon:'🍦', text:'請大家吃冰，$100 給機器人小智', act:'pay100'},
+    {icon:'🔁', text:'複習時間！回答一題需複習的題目，答對 +$150', act:'review'},
+  ],
+};
+
+/* ================= 狀態 ================= */
+const SAVE_KEY = 'flyersMonopolyMockup_v1';
+let S = null;
+let busy = false;
+let muted = false;
+let bossShown = false;
+
+function newState(){
+  const items = {};
+  Object.keys(ITEMS).forEach(k => items[k] = {status:'new', wrong:0, seen:0});
+  return { items, players:{P:{pos:0, money:1500}, A:{pos:0, money:1500}}, tiles: TILES.map(() => ({owner:null, houses:0})), turn:'P', cleared:false, log:[] };
+}
+function loadAll(){ try{ return JSON.parse(localStorage.getItem(SAVE_KEY)||'{}'); }catch(e){ return {}; } }
+function save(){ try{ const u = loadAll(); u.game = S; localStorage.setItem(SAVE_KEY, JSON.stringify(u)); }catch(e){} }
+function saveMeta(patch){ try{ const u = loadAll(); Object.assign(u, patch); localStorage.setItem(SAVE_KEY, JSON.stringify(u)); }catch(e){} }
+
+/* ================= 工具 ================= */
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Math.floor(Math.random()*n);
+function shuffle(a){ a = a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function esc(s){ return String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+
+let AC = null;
+function tone(freq, dur, type, vol, delay){
+  if(muted) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    if(AC.state === 'suspended') AC.resume();
+    const t0 = AC.currentTime + (delay||0);
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = type||'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol||0.2, t0+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0+dur);
+    o.connect(g); g.connect(AC.destination); o.start(t0); o.stop(t0+dur+0.02);
+  }catch(e){}
+}
+const sfx = {
+  hop: () => tone(520, .09, 'triangle', .18),
+  dice: () => { for(let i=0;i<4;i++) tone(200+Math.random()*200, .05, 'square', .08, i*.07); },
+  ok: () => { tone(660,.12,'sine',.2); tone(880,.12,'sine',.2,.1); tone(1175,.22,'sine',.2,.2); },
+  bad: () => { tone(300,.18,'sine',.15); tone(240,.25,'sine',.15,.15); },
+  coin: () => { tone(1200,.08,'square',.08); tone(1600,.14,'square',.08,.07); },
+  card: () => { tone(500,.1,'triangle',.15); tone(750,.15,'triangle',.15,.1); },
+  win: () => { [523,659,784,1047,1319].forEach((f,i)=>tone(f,.2,'triangle',.2,i*.13)); },
+};
+
+let voice = null;
+function pickVoice(){
+  if(!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices() || [];
+  voice = vs.find(v => /en[-_]US/i.test(v.lang)) || vs.find(v => /^en/i.test(v.lang)) || null;
+}
+if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(text){
+  if(muted || !text || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(String(text).replace(/<[^>]+>/g,'').replace(/[_]+/g,' blank '));
+    u.lang = 'en-US'; u.rate = 0.85; if(voice) u.voice = voice;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+let toastTimer = null;
+function toast(msg, ms){
+  let t = document.querySelector('.toast'); if(t) t.remove();
+  t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t);
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>{ t.style.opacity = 0; setTimeout(()=>t.remove(), 300); }, ms||2600);
+}
+function log(msg){
+  S.log.unshift(msg); S.log = S.log.slice(0, 6);
+  $('log').innerHTML = S.log.map(x => '<div>'+esc(x)+'</div>').join('');
+}
+function banner(msg){ $('banner').textContent = msg; }
+
+/* ================= 地圖 ================= */
+function renderMap(){
+  const meta = loadAll();
+  const cleared = !!meta.unit1Cleared;
+  $('mapPath').innerHTML = UNITS.map((u,i) => {
+    const done = u.n === 1 && cleared;
+    return '<div class="stage '+(i%2? 'r':'')+' '+(u.open?'open':'')+' '+(done?'done':'')+'" data-n="'+u.n+'">'+
+      '<div class="stageNum">'+(done?'⭐':u.n)+'</div>'+
+      '<div class="stageCard"><div class="sIcon">'+u.icon+'</div>'+
+      '<div class="sTitle">第 '+u.n+' 課 '+esc(u.en)+'</div>'+
+      '<div class="sSub">'+esc(u.zh)+'</div>'+
+      (done ? '<div class="sStars">⭐⭐⭐ 已過關</div><span class="sBtn">再玩一次 ▶</span>' : u.open ? '<span class="sBtn">試玩本關 ▶</span>' : '<div class="sLock">🔒 預覽關卡</div>')+
+      '</div></div>';
+  }).join('');
+  document.querySelectorAll('.stage').forEach(el => el.onclick = () => {
+    const n = +el.dataset.n;
+    if(n === 1) startGame(); else showPreview(n);
+  });
+}
+function showPreview(n){
+  const u = UNITS[n-1];
+  openModal('<div style="text-align:center;font-size:46px">'+u.icon+'</div><h2>第 '+n+' 課 '+esc(u.en)+'</h2>'+
+    '<p style="text-align:center;color:#666;margin:4px 0 10px">'+esc(u.zh)+'</p>'+
+    '<div class="feedback ok" style="text-align:center">第 '+n+' 課已準備好單元架構，<br>確認版型後就會把完整題庫放進來！</div>'+
+    '<p class="note">現在可以先試玩 <b>第 1 課 Describing People</b> 🏀</p>'+
+    '<button class="primary" data-close>知道了</button>');
+}
+
+/* ================= 彈窗 ================= */
+function openModal(html, cls){
+  $('modalRoot').innerHTML = '<div class="overlay"><div class="modal '+(cls||'')+'">'+html+'</div></div>';
+  $('modalRoot').querySelectorAll('[data-close]').forEach(b => b.onclick = closeModal);
+  return $('modalRoot').querySelector('.modal');
+}
+function closeModal(){ $('modalRoot').innerHTML = ''; }
+function infoModal(title, html, btn){
+  return new Promise(res => {
+    const m = openModal('<h2>'+title+'</h2>' + html + '<button class="primary" id="infoOk">'+(btn||'繼續 ▶')+'</button>');
+    m.querySelector('#infoOk').onclick = () => { closeModal(); res(); };
+  });
+}
+
+/* ================= 棋盤 ================= */
+function gridPos(i){
+  if(i <= 4) return [5, 5-i];
+  if(i <= 8) return [5-(i-4), 1];
+  if(i <= 12) return [1, 1+(i-8)];
+  return [1+(i-12), 5];
+}
+function buildBoard(){
+  const b = $('board');
+  b.querySelectorAll('.tile').forEach(e => e.remove());
+  TILES.forEach((t,i) => {
+    const d = document.createElement('div');
+    const rc = gridPos(i);
+    d.className = 'tile'; d.dataset.i = i;
+    d.style.gridRow = rc[0]; d.style.gridColumn = rc[1];
+    if(t.t === 'prop'){
+      const it = ITEMS[t.item];
+      d.classList.add(it.cat);
+      d.innerHTML = '<div class="cbar"></div><div class="pr">$'+t.price+'</div><div class="ic">'+(t.icon||it.icon)+'</div><div class="lb">'+esc(t.label||it.label)+'</div><div class="zh">'+esc(t.zh||it.zh)+'</div><div class="own"></div><div class="hs"></div>';
+    } else {
+      d.classList.add('corner');
+      d.innerHTML = '<div class="ic">'+t.icon+'</div><div class="lb">'+t.label+'</div>'+(t.zh?'<div class="zh">'+t.zh+'</div>':'');
+    }
+    b.insertBefore(d, $('tokLayer'));
+  });
+}
+function tileEl(i){ return $('board').querySelector('.tile[data-i="'+i+'"]'); }
+function tileName(i){ const t = TILES[i]; return t.t === 'prop' ? (t.label || ITEMS[t.item].label) : t.label; }
+function renderTiles(){
+  TILES.forEach((t,i) => {
+    if(t.t !== 'prop') return;
+    const el = tileEl(i), st = S.tiles[i];
+    el.classList.toggle('ownP', st.owner === 'P');
+    el.classList.toggle('ownA', st.owner === 'A');
+    el.querySelector('.own').textContent = st.owner === 'P' ? '🏀' : st.owner === 'A' ? '🤖' : '';
+    el.querySelector('.hs').textContent = st.houses ? '🏠'.repeat(st.houses) : '';
+    el.classList.toggle('weakHL', S.items[t.item].status === 'review');
+  });
+  tileEl(8).classList.toggle('weakHL', Object.values(S.items).some(x => x.status === 'review'));
+}
+function placeTokens(animate){
+  const board = $('board').getBoundingClientRect();
+  ['P','A'].forEach(p => {
+    const el = tileEl(S.players[p].pos).getBoundingClientRect();
+    const tok = p === 'P' ? $('tokP') : $('tokA');
+    const off = p === 'P' ? -6 : 6;
+    const startShift = S.players[p].pos === 0 ? 17 : 0;
+    tok.style.left = (el.left - board.left + el.width/2 - 12 + off) + 'px';
+    tok.style.top = (el.top - board.top + el.height/2 - 12 + (p==='P'? -7 : 7) + startShift) + 'px';
+    if(animate){ tok.classList.remove('hop'); void tok.offsetWidth; tok.classList.add('hop'); }
+  });
+}
+window.addEventListener('resize', () => { if(S && !$('gameScreen').classList.contains('hidden')) placeTokens(false); });
+
+function renderHUD(){
+  $('moneyP').textContent = '$' + S.players.P.money;
+  $('moneyA').textContent = '$' + S.players.A.money;
+  $('propP').textContent = S.tiles.filter(t => t.owner === 'P').length;
+  $('propA').textContent = S.tiles.filter(t => t.owner === 'A').length;
+  $('hudP').classList.toggle('active', S.turn === 'P');
+  $('hudA').classList.toggle('active', S.turn === 'A');
+}
+function catCount(cat){
+  const keys = Object.keys(ITEMS).filter(k => ITEMS[k].cat === cat);
+  return [keys.filter(k => S.items[k].status === 'done').length, keys.length];
+}
+function renderMastery(){
+  [['v','mv','bv'],['g','mg','bg'],['r','mr','br']].forEach(a => {
+    const c = catCount(a[0]);
+    $(a[1]).textContent = c[0] + '/' + c[1];
+    $(a[2]).style.width = (c[0]/c[1]*100) + '%';
+  });
+}
+function renderAll(){ renderTiles(); renderHUD(); renderMastery(); placeTokens(false); }
+function allMastered(){ return Object.values(S.items).every(x => x.status === 'done'); }
+
+function floatMoney(p, txt){
+  const board = $('board').getBoundingClientRect();
+  const el = tileEl(S.players[p].pos).getBoundingClientRect();
+  const f = document.createElement('div'); f.className = 'floatTxt'; f.textContent = txt;
+  f.style.left = (el.left - board.left) + 'px'; f.style.top = (el.top - board.top) + 'px';
+  $('board').appendChild(f); setTimeout(()=>f.remove(), 1200);
+}
+
+/* ================= 流程 ================= */
+function startGame(){
+  const meta = loadAll();
+  S = (meta.game && meta.game.items && meta.game.tiles && meta.game.tiles.length === 16) ? meta.game : newState();
+  if(!S.log) S.log = [];
+  bossShown = S.bossTried ? true : false;
+  $('mapScreen').classList.add('hidden');
+  $('gameScreen').classList.remove('hidden');
+  buildBoard();
+  $('log').innerHTML = S.log.map(x => '<div>'+esc(x)+'</div>').join('');
+  busy = false;
+  renderAll();
+  setTurnUI();
+  setTimeout(() => placeTokens(false), 50);
+  if(S.turn === 'A'){ busy = true; setTimeout(aiTurn, 600); }
+}
+function setTurnUI(){
+  const rb = $('rollBtn');
+  if(S.turn === 'P'){ rb.disabled = busy; rb.textContent = '🎲 擲骰子'; if(!busy) banner('輪到亮亮 🏀 擲骰子！'); }
+  else { rb.disabled = true; rb.textContent = '🤖 小智回合'; }
+  renderHUD();
+}
+
+async function moveSteps(p, n){
+  for(let k=0;k<n;k++){
+    const pl = S.players[p];
+    pl.pos = (pl.pos + 1) % 16;
+    placeTokens(true); sfx.hop();
+    await sleep(230);
+    if(pl.pos === 0){
+      pl.money += 200; sfx.coin(); renderHUD();
+      floatMoney(p, '+$200');
+      log((p==='P'?'🏀 亮亮':'🤖 小智') + ' 經過起點 +$200');
+    }
+  }
+}
+async function teleport(p, dest){
+  const pl = S.players[p];
+  if(dest < pl.pos){ pl.money += 200; log((p==='P'?'🏀 亮亮':'🤖 小智') + ' 傳送經過起點 +$200'); floatMoney(p, '+$200'); }
+  pl.pos = dest; placeTokens(true); sfx.hop(); renderHUD();
+  await sleep(350);
+}
+
+const DICE_MAP = {1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+function drawDice(n){
+  const on = DICE_MAP[n];
+  $('dice').innerHTML = Array.from({length:9}, (_,i) => '<span class="'+(on.includes(i)?'on':'')+'"></span>').join('');
+}
+async function rollDice(){
+  const d = $('dice'); d.classList.add('rolling'); sfx.dice();
+  for(let i=0;i<7;i++){ drawDice(1+rnd(6)); await sleep(70); }
+  const n = 1 + rnd(6);
+  drawDice(n); d.classList.remove('rolling');
+  await sleep(250);
+  return n;
+}
+
+$('rollBtn').onclick = async () => {
+  if(busy || S.turn !== 'P') return;
+  busy = true; $('rollBtn').disabled = true;
+  try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  const n = await rollDice();
+  log('🏀 亮亮擲出 ' + n + ' 點');
+  banner('亮亮前進 ' + n + ' 格！');
+  await moveSteps('P', n);
+  await resolvePlayerTile(S.players.P.pos, 'land');
+  await endPlayerTurn();
+};
+
+// mode: 'land' 骰子停下（答對可 +1）｜'bonus' 獎勵前進停下（只處理金錢，不再出題、不再 +1）
+async function resolvePlayerTile(i, mode){
+  const t = TILES[i], st = S.tiles[i];
+  const el = tileEl(i); el.classList.remove('landed'); void el.offsetWidth; el.classList.add('landed');
+  if(mode === 'bonus'){
+    if(t.t === 'prop' && st.owner === 'A'){
+      await payRent('P', i, '獎勵前進停在機器人的地', true);
+    } else {
+      log('🏀 亮亮獎勵前進到「' + tileName(i) + '」');
+      await sleep(400);
+    }
+    return;
+  }
+  if(t.t === 'start'){ banner('🏁 起點！'); await sleep(400); return; }
+  if(t.t === 'chance' || t.t === 'fate'){ await drawCard(t.t); return; }
+  if(t.t === 'weak'){
+    banner('🎯 弱點特訓！');
+    const ok = await askQuestion(pickWeakItem(), '🎯 弱點特訓格');
+    if(ok) await bonusStep();
+    return;
+  }
+  const item = t.item;
+  if(st.owner === 'A'){
+    await payRent('P', i, '踩到機器人的地', false);
+    const ok = await askQuestion(item, '🤖 機器人的地 · 過路費已付');
+    if(ok) await bonusStep();
+    return;
+  }
+  const ctx = st.owner === 'P' ? '🏀 你自己的地' : '🏠 空地 $' + t.price;
+  const ok = await askQuestion(item, ctx);
+  if(ok){
+    if(!st.owner) await offerBuy(i);
+    else if(st.owner === 'P' && st.houses < 2) await offerHouse(i);
+    await bonusStep();
+  }
+}
+
+async function bonusStep(){
+  banner('✅ 答對獎勵：額外前進 1 格！');
+  log('✅ 答對！額外前進 1 格');
+  await sleep(600);
+  await moveSteps('P', 1);
+  await resolvePlayerTile(S.players.P.pos, 'bonus');
+}
+
+function rentOf(i){ const st = S.tiles[i]; return Math.round(TILES[i].price * (st.houses === 0 ? 0.5 : st.houses === 1 ? 1 : 1.6)); }
+async function payRent(payer, i, why, silent){
+  const owner = S.tiles[i].owner;
+  if(!owner || owner === payer) return;
+  const P = S.players[payer], O = S.players[owner];
+  const rent = Math.min(rentOf(i), P.money);
+  P.money -= rent; O.money += rent;
+  sfx.coin(); renderHUD(); floatMoney(payer, '-$' + rent);
+  log('🏀 亮亮 ' + why + '，付過路費 $' + rent);
+  if(!silent){
+    banner('💸 付過路費 $' + rent);
+    await infoModal('💸 付過路費', '<p style="text-align:center;font-size:17px">這是 🤖 機器人小智的地「'+esc(tileName(i))+'」'+(S.tiles[i].houses? ' '+'🏠'.repeat(S.tiles[i].houses) : '')+'。<br><b style="font-size:26px;color:#e63946">-$' + rent + '</b></p><p class="note">過路費一定要付！接下來回答這一格的英文題，答對可以掌握這題並額外前進 1 格。</p>', '付錢，接著答題 ▶');
+  } else {
+    banner('💸 獎勵格是機器人的地，付過路費 $' + rent);
+    await sleep(900);
+  }
+}
+
+function offerBuy(i){
+  const t = TILES[i], P = S.players.P;
+  return new Promise(res => {
+    const can = P.money >= t.price;
+    const m = openModal('<h2>🏠 要買下這塊地嗎？</h2>'+
+      '<p style="text-align:center;font-size:40px;margin:4px">'+(t.icon||ITEMS[t.item].icon)+'</p>'+
+      '<p style="text-align:center;font-size:18px"><b>'+esc(tileName(i))+'</b><br>地價 <b style="color:#d97706">$'+t.price+'</b> · 你有 <b>$'+P.money+'</b></p>'+
+      (can ? '' : '<p class="note" style="color:#e63946">金幣不夠，這次不能買。</p>')+
+      '<div class="buyRow"><button class="secondary" id="noBuy">不買</button><button class="primary" id="yesBuy" '+(can?'':'disabled style="filter:grayscale(1)"')+'>買下 🏀</button></div>'+
+      '<p class="note">✅ 答對獎勵：等一下額外前進 1 格！</p>');
+    m.querySelector('#noBuy').onclick = () => { closeModal(); res(false); };
+    m.querySelector('#yesBuy').onclick = () => {
+      if(!can) return;
+      P.money -= t.price; S.tiles[i].owner = 'P'; sfx.coin();
+      log('🏀 亮亮花 $' + t.price + ' 買下「' + tileName(i) + '」');
+      closeModal(); renderAll(); res(true);
+    };
+  });
+}
+function offerHouse(i){
+  const P = S.players.P, cost = Math.round(TILES[i].price * 0.6);
+  return new Promise(res => {
+    const can = P.money >= cost;
+    const m = openModal('<h2>🏠 這是你的地！要蓋房子嗎？</h2>'+
+      '<p style="text-align:center;font-size:18px"><b>'+esc(tileName(i))+'</b> 目前 '+(S.tiles[i].houses? '🏠'.repeat(S.tiles[i].houses) : '沒有房子')+'<br>蓋房子 <b style="color:#d97706">$'+cost+'</b> · 你有 <b>$'+P.money+'</b></p><p class="note">房子越多，機器人踩到要付的過路費越貴！</p>'+
+      '<div class="buyRow"><button class="secondary" id="noH">不用</button><button class="primary" id="yesH" '+(can?'':'disabled style="filter:grayscale(1)"')+'>蓋房子 🏠</button></div>');
+    m.querySelector('#noH').onclick = () => { closeModal(); res(false); };
+    m.querySelector('#yesH').onclick = () => {
+      if(!can) return;
+      P.money -= cost; S.tiles[i].houses++; sfx.coin();
+      log('🏀 亮亮花 $' + cost + ' 在「' + tileName(i) + '」蓋房子');
+      closeModal(); renderAll(); res(true);
+    };
+  });
+}
+
+/* ================= 題目 ================= */
+const qUse = {};
+function pickQuestion(item, preferType){
+  let list = Q[item];
+  if(preferType){ const f = list.filter(q => q.type === preferType); if(f.length) list = f; }
+  qUse[item] = qUse[item] || 0;
+  const q = list[qUse[item] % list.length];
+  qUse[item]++;
+  return Object.assign({item}, q);
+}
+function pickWeakItem(){
+  const keys = Object.keys(ITEMS);
+  const rev = keys.filter(k => S.items[k].status === 'review');
+  if(rev.length) return rev[rnd(rev.length)];
+  const nw = keys.filter(k => S.items[k].status === 'new');
+  if(nw.length) return nw[rnd(nw.length)];
+  return keys[rnd(keys.length)];
+}
+const TYPE_LABEL = {listen:'🔊 聽力選字', spell:'✏️ 拼字填空', choice:'🧩 選擇題', read:'📖 課文閱讀'};
+const CAT_LABEL = {v:'📙 單字', g:'📘 文法', r:'📗 課文'};
+
+function askQuestion(item, ctx, opts){
+  opts = opts || {};
+  const q = opts.q || pickQuestion(item, opts.preferType);
+  const it = ITEMS[item];
+  return new Promise(resolve => {
+    let body = '';
+    const choices = shuffle(q.choices || []);
+    if(q.type === 'spell'){
+      body = '<div class="prompt">'+q.prompt+'</div>'+
+        '<button class="speakBtn" id="spk">🔊 再聽一次</button>'+
+        '<div class="spellAns" id="spellAns"></div><div class="letters" id="letters"></div>'+
+        '<div class="spellTools"><button class="secondary" id="delL" style="margin:0;width:auto">⌫ 刪除</button><button class="primary" id="chkL" style="margin:0;width:auto;padding:8px 18px">確定 ✔</button></div>';
+    } else {
+      body = (q.passage ? '<div class="passage">'+esc(q.passage)+'</div>' : '')+
+        '<div class="prompt">'+q.prompt+'</div>'+
+        '<button class="speakBtn" id="spk">🔊 '+(q.type==='listen'?'播放發音':'唸題目')+'</button>'+
+        '<div class="choices">'+choices.map(c => '<button class="choice" data-c="'+esc(c)+'">'+esc(c)+'</button>').join('')+'</div>';
+    }
+    const m = openModal('<div class="qHead"><span><span class="qTag '+it.cat+'">'+CAT_LABEL[it.cat]+'</span> <span class="qTag" style="background:#888">'+(TYPE_LABEL[q.type]||'')+'</span></span><span class="qCtx">'+esc(ctx||'')+'</span></div>'+
+      (opts.bossHead || '') + body + '<div id="fb"></div>');
+
+    const sayText = q.say || q.ans;
+    m.querySelector('#spk').onclick = () => speak(sayText);
+    setTimeout(() => speak(sayText), 350);
+
+    const finish = (ok) => {
+      const st = S.items[item];
+      st.seen++;
+      if(ok){ st.status = 'done'; sfx.ok(); }
+      else { st.wrong++; st.status = 'review'; sfx.bad(); }
+      renderMastery(); renderTiles(); save();
+      const fb = m.querySelector('#fb');
+      fb.innerHTML = '<div class="feedback '+(ok?'ok':'bad')+'">'+
+        (ok ? '🎉 <b>答對了！</b> 掌握「'+esc(it.label)+'」' : '💪 <b>再加油！</b>正確答案：')+
+        '<div class="en">'+esc(q.sentence || q.ans)+' <button class="speakBtn" id="spk2" style="margin:0 0 0 4px;padding:3px 8px;font-size:13px">🔊</button></div>'+
+        '<div>'+esc(q.explain)+'</div>'+
+        (!ok ? '<div style="color:#e63946;font-weight:700;margin-top:4px">🔁 這題加入「需複習」，之後會再出現喔！</div>' : '')+
+        '</div><button class="primary" id="nextBtn">繼續 ▶</button>';
+      fb.querySelector('#spk2').onclick = () => speak(q.sentence || q.ans);
+      speak(q.sentence || q.ans);
+      fb.querySelector('#nextBtn').onclick = () => { closeModal(); resolve(ok); };
+      fb.scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+
+    if(q.type === 'spell'){
+      const ans = q.ans.toLowerCase();
+      let typed = [];
+      const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !ans.includes(c));
+      const pool = shuffle(ans.split('').concat(shuffle(extra).slice(0, 3)));
+      const lettersEl = m.querySelector('#letters');
+      lettersEl.innerHTML = pool.map((c,i) => '<button data-i="'+i+'" data-c="'+c+'">'+c+'</button>').join('');
+      const draw = () => { m.querySelector('#spellAns').innerHTML = ans.split('').map((_,i) => '<span>'+(typed[i] ? typed[i].c : '')+'</span>').join(''); };
+      draw();
+      lettersEl.querySelectorAll('button').forEach(b => b.onclick = () => {
+        if(typed.length >= ans.length) return;
+        typed.push({c:b.dataset.c, i:b.dataset.i}); b.disabled = true; tone(700,.05,'triangle',.1); draw();
+      });
+      m.querySelector('#delL').onclick = () => {
+        const x = typed.pop(); if(!x) return;
+        lettersEl.querySelector('button[data-i="'+x.i+'"]').disabled = false; draw();
+      };
+      m.querySelector('#chkL').onclick = () => {
+        if(typed.length < ans.length){ toast('要把字母都填滿喔！', 1500); return; }
+        const given = typed.map(x => x.c).join('');
+        m.querySelectorAll('.spellTools button, .letters button').forEach(b => b.disabled = true);
+        finish(given === ans);
+      };
+    } else {
+      m.querySelectorAll('.choice').forEach(b => b.onclick = () => {
+        const given = b.dataset.c;
+        const ok = given === q.ans;
+        m.querySelectorAll('.choice').forEach(x => { x.disabled = true; if(x.dataset.c === q.ans) x.classList.add('ok'); });
+        if(!ok) b.classList.add('bad');
+        finish(ok);
+      });
+    }
+  });
+}
+
+/* ================= 卡片 ================= */
+async function drawCard(kind){
+  const card = CARDS[kind][rnd(CARDS[kind].length)];
+  const name = kind === 'chance' ? '❓ 機會卡' : '⚡ 命運卡';
+  banner(name + '！');
+  sfx.card();
+  await new Promise(res => {
+    const m = openModal('<h2>'+name+'</h2><div class="cardScene"><div class="flipCard" id="flip"><div class="face2 front '+(kind==='fate'?'fate':'')+'">'+(kind==='chance'?'❓':'⚡')+'</div><div class="face2 back '+(kind==='fate'?'fate':'')+'"><div class="ci">'+card.icon+'</div><div class="ct">'+esc(card.text)+'</div></div></div></div><button class="primary" id="cardOk">翻開卡片 🃏</button>');
+    const btn = m.querySelector('#cardOk');
+    let flipped = false;
+    const flip = () => { flipped = true; m.querySelector('#flip').classList.add('flipped'); sfx.card(); btn.textContent = '執行 ▶'; };
+    btn.onclick = () => { if(!flipped) flip(); else { closeModal(); res(); } };
+    setTimeout(() => { if(!flipped && document.getElementById('flip')) flip(); }, 900);
+  });
+  log('🃏 ' + name + '：' + card.text);
+  await doCard(card);
+}
+async function doCard(card){
+  const P = S.players.P;
+  switch(card.act){
+    case 'quiz300': {
+      const ok = await askQuestion(pickWeakItem(), '🃏 卡片挑戰');
+      if(ok){ P.money += 300; sfx.coin(); log('🎉 快問快答答對 +$300'); }
+      break; }
+    case 'spell': {
+      const keys = Object.keys(ITEMS).filter(k => Q[k].some(q => q.type === 'spell'));
+      const rev = keys.filter(k => S.items[k].status === 'review');
+      const k = rev.length ? rev[0] : keys[rnd(keys.length)];
+      const ok = await askQuestion(k, '🃏 拼字挑戰', {preferType:'spell'});
+      if(ok){ P.money += 250; sfx.coin(); log('🎉 拼字挑戰答對 +$250'); }
+      break; }
+    case 'review': {
+      const ok = await askQuestion(pickWeakItem(), '🃏 複習時間');
+      if(ok){ P.money += 150; sfx.coin(); log('🎉 複習答對 +$150'); }
+      break; }
+    case 'steal': {
+      const mine = S.tiles.map((s,i) => s.owner === 'A' ? i : -1).filter(i => i >= 0);
+      if(!mine.length){ P.money += 150; log('機器人還沒有地，改拿 $150'); await infoModal('🏴‍☠️ 搶地大挑戰', '<p style="text-align:center">機器人小智還沒有地可以搶，送你 <b>$150</b>！</p>'); break; }
+      const ok = await askQuestion(pickWeakItem(), '🃏 搶地大挑戰');
+      if(ok){
+        const i = mine[rnd(mine.length)];
+        S.tiles[i].owner = 'P'; log('🏴‍☠️ 亮亮搶走機器人的「' + tileName(i) + '」！');
+        await infoModal('🏴‍☠️ 搶地成功！', '<p style="text-align:center;font-size:18px">「'+esc(tileName(i))+'」現在是你的地了！🏀</p>');
+      }
+      break; }
+    case 'teleport': {
+      const weakTiles = TILES.map((t,i) => (t.t === 'prop' && S.items[t.item].status !== 'done') ? i : -1).filter(i => i >= 0 && i !== P.pos);
+      const dest = weakTiles.length ? weakTiles[rnd(weakTiles.length)] : 8;
+      await teleport('P', dest);
+      log('🎯 傳送到「' + tileName(dest) + '」特訓');
+      const item = TILES[dest].t === 'prop' ? TILES[dest].item : pickWeakItem();
+      if(TILES[dest].t === 'prop' && S.tiles[dest].owner === 'A') await payRent('P', dest, '傳送到機器人的地', true);
+      await askQuestion(item, '🎯 卡片傳送特訓');
+      break; }
+    case 'freehouse': {
+      const own = S.tiles.map((s,i) => (s.owner === 'P' && s.houses < 2) ? i : -1).filter(i => i >= 0);
+      if(own.length){ const i = own[rnd(own.length)]; S.tiles[i].houses++; log('🏠 「' + tileName(i) + '」免費升級一棟房子'); await infoModal('🏠 免費升級', '<p style="text-align:center;font-size:18px">「'+esc(tileName(i))+'」免費蓋了一棟房子！</p>'); }
+      else { P.money += 150; log('還沒有可以升級的地，改拿 $150'); await infoModal('🏠 免費升級', '<p style="text-align:center">你還沒有可以升級的地，送你 <b>$150</b>！</p>'); }
+      break; }
+    case 'money200': P.money += 200; sfx.coin(); toast('💰 獲得 $200'); break;
+    case 'pay100': { const x = Math.min(100, P.money); P.money -= x; S.players.A.money += x; sfx.coin(); toast('🍦 付 $' + x + ' 給機器人小智'); break; }
+  }
+  renderAll();
+}
+
+/* ================= 回合結束 / AI ================= */
+async function endPlayerTurn(){
+  save();
+  if(allMastered() && !S.cleared && !bossShown){
+    bossShown = true; S.bossTried = true;
+    await sleep(300);
+    await startBoss(false);
+  }
+  S.turn = 'A'; busy = true; setTurnUI();
+  banner('🤖 機器人小智的回合');
+  await sleep(300);
+  await aiTurn();
+}
+
+async function aiTurn(){
+  busy = true; setTurnUI();
+  const n = await rollDice();
+  log('🤖 小智擲出 ' + n + ' 點');
+  await moveSteps('A', n);
+  const i = S.players.A.pos, t = TILES[i], st = S.tiles[i], A = S.players.A;
+  if(t.t === 'prop'){
+    if(!st.owner){
+      if(A.money >= t.price + 200 && Math.random() < 0.75){ A.money -= t.price; st.owner = 'A'; log('🤖 小智花 $' + t.price + ' 買下「' + tileName(i) + '」'); sfx.coin(); }
+    } else if(st.owner === 'P'){
+      const rent = Math.min(rentOf(i), A.money);
+      A.money -= rent; S.players.P.money += rent; sfx.coin();
+      log('🤖 小智踩到亮亮的「' + tileName(i) + '」，付你 $' + rent);
+      floatMoney('A', '-$' + rent);
+    } else if(st.owner === 'A' && st.houses < 2 && A.money > 600 && Math.random() < 0.5){
+      const c = Math.round(t.price*0.6); A.money -= c; st.houses++; log('🤖 小智在「' + tileName(i) + '」蓋房子');
+    }
+  } else if(t.t === 'chance' || t.t === 'fate'){
+    const d = Math.random() < 0.5 ? 100 : -50;
+    A.money = Math.max(0, A.money + d);
+    log('🤖 小智抽卡 ' + (d>0?'+':'-') + '$' + Math.abs(d));
+  } else if(t.t === 'weak'){
+    log('🤖 小智停在弱點特訓格');
+  }
+  renderAll();
+  await sleep(400);
+  S.turn = 'P'; busy = false; setTurnUI(); save();
+}
+
+/* ================= 魔王測驗 ================= */
+function bossPick(cat){
+  const keys = Object.keys(ITEMS).filter(k => ITEMS[k].cat === cat);
+  const rev = keys.filter(k => S.items[k].status === 'review');
+  const pool = rev.length ? rev : keys;
+  return pool[rnd(pool.length)];
+}
+async function startBoss(preview){
+  busy = true; $('rollBtn').disabled = true;
+  const go = await new Promise(res => {
+    const m = openModal('<div class="bossTop">👑</div><h2>過關魔王測驗</h2>'+
+      '<p style="text-align:center;font-size:16px;line-height:1.6">第 1 課 Describing People<br>3 題挑戰：✏️ 拼字 ＋ 🧩 文法 ＋ 📖 課文<br><b>3 題全對</b>才能解鎖第 2 課！</p>'+
+      (preview ? '<p class="note">🔧 爸爸預覽模式：不會改變目前的學習進度。</p>' : '<p class="note">會優先考你曾經答錯的題目。</p>')+
+      '<button class="primary" id="bossGo">開始挑戰 ⚔️</button>' + (preview ? '<button class="secondary" data-close>先不要</button>' : ''), 'bossModal');
+    m.querySelector('#bossGo').onclick = () => { closeModal(); res(true); };
+    const c = m.querySelector('[data-close]'); if(c) c.onclick = () => { closeModal(); res(false); };
+  });
+  if(!go){ busy = false; setTurnUI(); return; }
+  await runBoss(preview);
+}
+async function runBoss(preview){
+  const backup = preview ? JSON.stringify(S.items) : null;
+  const plan = [
+    {cat:'v', prefer:'spell', name:'✏️ 拼字'},
+    {cat:'g', prefer:null, name:'🧩 文法'},
+    {cat:'r', prefer:null, name:'📖 課文'},
+  ];
+  const results = [];
+  for(let k=0;k<3;k++){
+    const p = plan[k];
+    let item = bossPick(p.cat);
+    if(p.prefer === 'spell'){
+      const alt = Object.keys(ITEMS).filter(x => ITEMS[x].cat === 'v' && Q[x].some(y => y.type === 'spell'));
+      const revAlt = alt.filter(x => S.items[x].status === 'review');
+      item = revAlt.length ? revAlt[rnd(revAlt.length)] : alt[rnd(alt.length)];
+    }
+    const q = pickQuestion(item, p.prefer);
+    const head = '<div class="bossProg">' + [0,1,2].map(j => '<span class="'+(j<k ? (results[j].ok?'ok':'bad') : j===k ? 'cur' : '')+'">'+(j<k ? (results[j].ok?'✔':'✘') : (j+1))+'</span>').join('') + '</div>';
+    const ok = await askQuestion(item, '👑 魔王測驗 ' + (k+1) + '/3 ' + p.name, {q, bossHead: head});
+    results.push({ok, item});
+  }
+  const pass = results.every(r => r.ok);
+  if(preview && backup){ S.items = JSON.parse(backup); }
+  if(pass){
+    if(!preview){ S.cleared = true; saveMeta({unit1Cleared:true}); }
+    save();
+    sfx.win(); confetti();
+    await new Promise(res => {
+      openModal('<div class="bossTop">🏆</div><h2>恭喜過關！</h2><div class="stars"><span>⭐</span><span>⭐</span><span>⭐</span></div>'+
+        '<p style="text-align:center;font-size:17px;line-height:1.6">亮亮完成第 1 課 <b>Describing People</b><br>單字、文法、課文都學會了！</p>'+
+        '<div class="feedback ok" style="text-align:center;font-size:17px">🔓 <b>第 2 課 Jobs &amp; Workplaces 解鎖！</b><br><span style="font-size:13px">（Mockup：第 2 課題庫確認版型後放入）</span></div>'+
+        (preview ? '<p class="note">🔧 這是爸爸預覽，學習進度維持原樣。</p>' : '')+
+        '<button class="primary" id="bossDone">回到地圖 🗺️</button><button class="secondary" id="bossBack">繼續留在棋盤</button>');
+      $('bossDone').onclick = () => { closeModal(); stopConfetti(); showMap(); res(); };
+      $('bossBack').onclick = () => { closeModal(); stopConfetti(); res(); };
+    });
+  } else {
+    const missed = results.filter(r => !r.ok).map(r => ITEMS[r.item].label + '（' + ITEMS[r.item].zh + '）');
+    sfx.bad();
+    if(!preview){ results.filter(r => !r.ok).forEach(r => S.items[r.item].status = 'review'); S.bossTried = false; bossShown = false; }
+    await infoModal('💪 差一點點！', '<p style="text-align:center;font-size:16px">答對 ' + results.filter(r=>r.ok).length + ' / 3 題</p><div class="feedback bad"><b>再複習這些：</b><br>' + missed.map(x => '🔁 ' + esc(x)).join('<br>') + '</div><p class="note">回到棋盤繼續練習，這些題目會再出現。全部掌握後會再挑戰魔王測驗！</p>' + (preview ? '<p class="note">🔧 爸爸預覽，學習進度維持原樣。</p>' : ''), '回到棋盤 ▶');
+  }
+  renderAll(); save();
+  busy = false;
+  if(S.turn === 'P') setTurnUI();
+}
+
+/* 彩帶 */
+let confettiRAF = null;
+function confetti(){
+  const c = $('confetti'); c.classList.remove('hidden');
+  c.width = innerWidth; c.height = innerHeight;
+  const ctx = c.getContext('2d');
+  const cols = ['#ffb703','#fb8500','#2a9d8f','#3a86ff','#e63946','#ffd166'];
+  const ps = Array.from({length:120}, () => ({x:Math.random()*c.width, y:-20-Math.random()*c.height, s:6+Math.random()*6, v:2+Math.random()*3, a:Math.random()*6, c:cols[rnd(cols.length)]}));
+  const t0 = Date.now();
+  (function loop(){
+    ctx.clearRect(0,0,c.width,c.height);
+    ps.forEach(p => { p.y += p.v; p.a += 0.1; if(p.y > c.height) p.y = -10; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); ctx.restore(); });
+    if(Date.now() - t0 < 6000 && !c.classList.contains('hidden')) confettiRAF = requestAnimationFrame(loop); else stopConfetti();
+  })();
+}
+function stopConfetti(){ const c = $('confetti'); c.classList.add('hidden'); if(confettiRAF) cancelAnimationFrame(confettiRAF); }
+
+/* ================= 清單 ================= */
+function showList(){
+  const stTxt = s => s === 'done' ? '<span class="st done">✅ 已掌握</span>' : s === 'review' ? '<span class="st review">🔁 需複習（答錯過）</span>' : '<span class="st new">未挑戰</span>';
+  const sec = (cat, title) => '<h3>'+title+'</h3>' + Object.keys(ITEMS).filter(k => ITEMS[k].cat === cat).map(k => '<div class="mRow"><span>'+ITEMS[k].icon+' <b>'+esc(ITEMS[k].label)+'</b> <span style="color:#888;font-size:13px">'+esc(ITEMS[k].zh)+'</span></span>'+stTxt(S.items[k].status)+'</div>').join('');
+  openModal('<h2>📋 學習進度清單</h2><p class="note">第 1 課 Describing People'+(S.cleared?' · ⭐⭐⭐ 已過關':'')+'</p>' + sec('v','📙 單字') + sec('g','📘 文法（現在式被動）') + sec('r','📗 課文理解') + '<button class="primary" data-close>關閉</button>');
+}
+function showHelp(){
+  openModal('<h2>📖 玩法說明</h2><div style="font-size:15px;line-height:1.7">🎲 按「擲骰子」前進，亮亮 🏀 和機器人小智 🤖 輪流。<br>✅ <b>答對問題：掌握這題＋額外前進 1 格！</b>買地和過路費照常付錢，管好你的金幣！<br>🏠 空地答對可付錢買地；自己的地答對可付錢蓋房子。<br>💸 踩到機器人的地一定要付過路費，然後回答這格的題目。<br>🎁 獎勵前進停下來的格子只處理金錢，不會再出題。<br>❓⚡ 機會卡／命運卡：翻卡抽事件。<br>🎯 弱點特訓格：出你還沒學會或答錯過的題目。<br>👑 全部 ✅ 已掌握後挑戰魔王測驗 3 題，全對過關！</div><button class="primary" data-close>知道了</button>');
+}
+function showMap(){
+  $('gameScreen').classList.add('hidden');
+  $('mapScreen').classList.remove('hidden');
+  renderMap();
+}
+
+/* ================= 綁定 ================= */
+$('backBtn').onclick = () => { if(S) save(); showMap(); };
+$('masteryBox').onclick = showList;
+$('listBtn').onclick = showList;
+$('helpBtn').onclick = showHelp;
+$('muteBtn').onclick = () => { muted = !muted; $('muteBtn').textContent = muted ? '🔇' : '🔊'; if(muted && 'speechSynthesis' in window) speechSynthesis.cancel(); };
+$('resetBtn').onclick = () => {
+  openModal('<h2>🔄 重新開始第 1 課？</h2><p style="text-align:center">金幣、地產和學習進度都會重來。</p><button class="primary" id="rsYes">重新開始</button><button class="secondary" data-close>取消</button>');
+  $('rsYes').onclick = () => { S = newState(); bossShown = false; save(); closeModal(); buildBoard(); renderAll(); busy = false; S.turn = 'P'; setTurnUI(); log('🔄 重新開始！'); };
+};
+$('dadBossBtn').onclick = () => { if(busy) { toast('等這一回合結束再試喔'); return; } startBoss(true); };
+
+drawDice(6);
+renderMap();
+
+window.__FM = {
+  get state(){ return S; },
+  get busy(){ return busy; },
+  TILES, ITEMS, Q,
+  renderAll: () => renderAll(),
+};
+})();
+</script>
+</body>
+</html>
