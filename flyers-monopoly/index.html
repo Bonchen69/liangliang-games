@@ -399,6 +399,96 @@ const CARDS = {
   ],
 };
 
+/* 補齊每一課核心單字的拼字題（每個核心單字都有拼字題，拼字挑戰才不會一直重複同一個字） */
+function maskSpell(w){
+  return w.split('').map((c,i) => (i === 0 || i === w.length - 1) ? c : '_').join(' ');
+}
+(function enrichSpellQuestions(){
+  ALL_UNITS.forEach(u => {
+    const have = new Set();
+    Object.values(u.items).forEach(it => it.qs.forEach(q => { if(q.type === 'spell') have.add(String(q.ans).toLowerCase()); }));
+    Object.entries(u.items).forEach(([k,it]) => {
+      if(it.cat !== 'v') return;
+      const words = String(it.label).split('/').map(x => x.trim().toLowerCase());
+      const zhs = String(it.zh).split(/[／/]/).map(x => x.trim());
+      words.forEach((w,i) => {
+        if(!/^[a-z]+$/.test(w) || have.has(w)) return;
+        have.add(w);
+        const zh = zhs[i] || it.zh;
+        it.qs.push({ type:'spell', say:w, prompt:(it.icon || '✏️') + ' ' + zh + '：' + maskSpell(w), ans:w,
+          explain: w + '（' + zh + '）的拼法是 ' + w.split('').join('-') + '。', sentence:w });
+      });
+    });
+  });
+})();
+
+
+/* ================= 核心單字擴充：每一課講義單字表的每個核心單字都是獨立必學項目 ================= */
+const CORE_VOCAB = {"1": [["beard", "鬍子"], ["moustache", "八字鬍"], ["glasses", "眼鏡"], ["uniform", "制服"], ["costume", "服裝"], ["actor", "演員"], ["clever", "聰明的"], ["naughty", "頑皮的"], ["blonde", "金髮的"], ["thin", "瘦的"], ["strong", "強壯的"], ["fair", "淺色的"], ["brave", "勇敢的"], ["tidy", "整齊的"], ["silly", "愚蠢的"], ["weak", "虛弱的"], ["untidy", "不整齊的"], ["famous", "有名的"], ["ugly", "醜的"], ["beautiful", "美麗的"]], "2": [["engineer", "工程師"], ["mechanic", "技工"], ["journalist", "記者"], ["pilot", "飛行員"], ["designer", "設計師"], ["manager", "經理"], ["waiter", "服務生"], ["photographer", "攝影師"], ["dentist", "牙醫"], ["farmer", "農夫"], ["businessman", "商人"], ["singer", "歌手"], ["artist", "藝術家"], ["factory", "工廠"], ["office", "辦公室"], ["hospital", "醫院"], ["airport", "機場"], ["restaurant", "餐廳"], ["university", "大學"]], "3": [["January", "一月"], ["February", "二月"], ["March", "三月"], ["April", "四月"], ["May", "五月"], ["June", "六月"], ["July", "七月"], ["August", "八月"], ["September", "九月"], ["October", "十月"], ["November", "十一月"], ["December", "十二月"], ["calendar", "月曆"], ["date", "日期"], ["month", "月份"], ["week", "週"], ["year", "年"], ["birthday", "生日"], ["diary", "日記"], ["century", "世紀"]], "4": [["competition", "比賽"], ["race", "賽跑"], ["team", "隊伍"], ["player", "球員"], ["winner", "優勝者"], ["prize", "獎品"], ["score", "分數"], ["goal", "進球"], ["match", "一場球賽"], ["stadium", "體育場"], ["sports centre", "運動中心"], ["practise", "練習"], ["club", "社團"], ["member", "成員"], ["whistle", "哨子"], ["net", "球網"], ["helmet", "安全帽"], ["trainers", "運動鞋"], ["volleyball", "排球"], ["badminton", "羽球"]], "5": [["concert", "音樂會"], ["band", "樂團"], ["singer", "歌手"], ["song", "歌曲"], ["guitar", "吉他"], ["violin", "小提琴"], ["drum", "鼓"], ["instrument", "樂器"], ["stage", "舞台"], ["artist", "畫家"], ["painting", "畫作"], ["drawing", "素描"], ["festival", "節慶"], ["costume", "服裝"], ["tune", "曲調"], ["clap", "拍手"], ["loudly", "大聲地"], ["quietly", "安靜地"], ["carefully", "仔細地"], ["slowly", "慢慢地"]], "6": [["museum", "博物館"], ["library", "圖書館"], ["market", "市場"], ["bridge", "橋"], ["station", "車站"], ["airport", "機場"], ["hotel", "旅館"], ["restaurant", "餐廳"], ["café", "咖啡館"], ["cinema", "電影院"], ["theatre", "劇院"], ["bookshop", "書店"], ["post office", "郵局"], ["bank", "銀行"], ["supermarket", "超市"], ["hospital", "醫院"], ["street", "街道"], ["corner", "轉角"], ["traffic", "車流"], ["shopping centre", "購物中心"]], "7": [["space", "太空"], ["spaceship", "太空船"], ["rocket", "火箭"], ["planet", "行星"], ["moon", "月球"], ["star", "星星"], ["sun", "太陽"], ["earth", "地球"], ["sky", "天空"], ["astronaut", "太空人"], ["alien", "外星人"], ["science", "科學"], ["engine", "引擎"], ["machine", "機器"], ["robot", "機器人"], ["invent", "發明"], ["explore", "探索"], ["air", "空氣"], ["light", "光"], ["future", "未來"]], "8": [["castle", "城堡"], ["king", "國王"], ["queen", "女王"], ["crown", "王冠"], ["treasure", "寶藏"], ["cave", "洞穴"], ["pyramid", "金字塔"], ["dinosaur", "恐龍"], ["extinct", "絕種的"], ["century", "世紀"], ["history", "歷史"], ["past", "過去"], ["stone", "石頭"], ["gold", "黃金"], ["silver", "銀"], ["museum", "博物館"], ["ago", "以前"], ["find out", "查明"], ["secret", "祕密"], ["map", "地圖"]], "9": [["wood", "木頭"], ["metal", "金屬"], ["plastic", "塑膠"], ["glass", "玻璃"], ["paper", "紙"], ["wool", "羊毛"], ["glue", "膠水"], ["scissors", "剪刀"], ["model", "模型"], ["fix", "修理"], ["cut", "剪"], ["mix", "混合"], ["shape", "形狀"], ["brush", "刷子"], ["paint", "油漆"], ["design", "設計"], ["factory", "工廠"], ["soft", "柔軟的"], ["strong", "堅固的"]], "10": [["angry", "生氣的"], ["worried", "擔心的"], ["bored", "無聊的"], ["tired", "疲倦的"], ["afraid", "害怕的"], ["frightened", "受驚嚇的"], ["surprised", "驚訝的"], ["pleased", "滿意高興的"], ["unhappy", "不開心的"], ["lucky", "幸運的"], ["brave", "勇敢的"], ["silly", "愚蠢的"], ["sorry", "抱歉的"], ["problem", "問題"], ["medicine", "藥"], ["matter", "事情"], ["hope", "希望"]], "11": [["photographer", "攝影師"], ["journalist", "記者"], ["uniform", "制服"], ["calendar", "月曆"], ["festival", "節慶"], ["century", "世紀"], ["competition", "比賽"], ["instrument", "樂器"], ["museum", "博物館"], ["library", "圖書館"], ["planet", "行星"], ["rocket", "火箭"], ["pyramid", "金字塔"], ["worried", "擔心的"], ["excited", "興奮的"], ["metal", "金屬"], ["plastic", "塑膠"], ["stage", "舞台"]]};
+const VOCAB_ICONS = {
+  1:['🧔','👨','👓','👔','🎭','🎬','💡','😈','👱','🧍','💪','👱‍♀️','🦁','🧹','🤪','🥀','🧺','⭐','🙈','🌸'],
+  2:['👷','🔧','📰','✈️','✏️','💼','🍽️','📷','🦷','🚜','💰','🎤','🎨','🏭','🏢','🏥','🛫','🍴','🎓'],
+  3:['🎆','❄️','🌱','🌷','🌸','☀️','🏖️','🌻','🍂','🎃','🍁','🎄','📆','📅','🗓️','7️⃣','🎊','🎂','📓','⏳'],
+  4:['🏅','🏃','👥','🤾','🏆','🎁','🔢','🥅','⚽','🏟️','🏢','🔁','🏠','🙋','📯','🏐','⛑️','👟','🏐','🏸'],
+  5:['🎶','🎸','🎤','🎵','🎸','🎻','🥁','🎺','🎭','🎨','🖼️','✏️','🎊','👘','🎼','👏','📢','🤫','🧐','🐢'],
+  6:['🏛️','📚','🧺','🌉','🚉','🛫','🏨','🍽️','☕','🎬','🎭','📖','✉️','🏦','🛒','🏥','🛣️','↪️','🚦','🛍️'],
+  7:['🌌','🛸','🚀','🪐','🌙','⭐','☀️','🌍','🌤️','👨‍🚀','👽','🔬','⚙️','🤖','🤖','💡','🔭','🌬️','💡','🔮'],
+  8:['🏰','🤴','👸','👑','💎','🪨','🔺','🦕','🦤','⏳','📜','⏪','🪨','🥇','🥈','🏛️','⏮️','🔎','🤫','🗺️'],
+  9:['🪵','🔩','🥤','🪟','📄','🧶','🧴','✂️','🏠','🔧','✂️','🥣','🔷','🖌️','🎨','📐','🏭','🧸','🧱'],
+  10:['😠','😟','🥱','😫','😨','😱','😲','😊','☹️','🍀','🦁','🤪','🙏','❓','💊','📌','🌈'],
+  11:['📷','📰','👔','📆','🎊','⏳','🏅','🎺','🏛️','📚','🪐','🚀','🔺','😟','🤩','🔩','🥤','🎭'],
+};
+(function expandCoreVocab(){
+  ALL_UNITS.forEach(u => {
+    const list = CORE_VOCAB[u.n];
+    if(!list) return;
+    const oldV = Object.keys(u.items).filter(k => u.items[k].cat === 'v');
+    const oldItems = oldV.map(k => u.items[k]);
+    const boardV = u.board.filter(k => oldV.includes(k));
+    const others = {};
+    Object.keys(u.items).forEach(k => { if(u.items[k].cat !== 'v') others[k] = u.items[k]; });
+    const newV = {};
+    const keys = [];
+    list.forEach((pair, idx) => {
+      const w = pair[0], zh = pair[1];
+      const key = idx < boardV.length ? boardV[idx] : 'vw_' + w.toLowerCase().replace(/[^a-z]+/g, '_');
+      const icon = (VOCAB_ICONS[u.n] && VOCAB_ICONS[u.n][idx]) || '🔤';
+      const type = ['listen','choice','spell'][idx % 3];
+      const othersZh = list.filter((p,j) => j !== idx && p[1] !== zh).map(p => p[1]);
+      const othersW = list.filter((p,j) => j !== idx && p[0] !== w).map(p => p[0]);
+      const rot = (arr, n) => arr.slice(n % arr.length).concat(arr.slice(0, n % arr.length));
+      const dz = rot(othersZh, idx * 3).slice(0, 3);
+      const dw = rot(othersW, idx * 2).slice(0, 3);
+      let q;
+      if(type === 'listen'){
+        q = { type:'listen', say:w, word:w, prompt:'🔊 聽一聽，選出你聽到的單字的中文意思', choices:[zh].concat(dz), ans:zh,
+          explain:'你聽到的是 ' + w + '，意思是「' + zh + '」。', sentence:w };
+      } else if(type === 'choice'){
+        q = { type:'choice', prompt:'✅ 選出中文意思是「' + zh + '」的英文單字', choices:[w].concat(dw), ans:w,
+          explain:w + ' 的意思是「' + zh + '」。', sentence:w };
+      } else {
+        const plain = w.toLowerCase();
+        const masked = plain.split('').map((c,i) => c === ' ' ? '　' : (i === 0 || i === plain.length - 1) ? c : '_').join(' ');
+        q = { type:'spell', say:w, prompt:icon + ' ' + zh + '：' + masked, ans:plain,
+          explain:w + '（' + zh + '）的拼法是 ' + plain.split('').join('-') + '。', sentence:w };
+      }
+      newV[key] = { cat:'v', label:w, zh:zh, icon:icon, word:w.toLowerCase(), qs:[q] };
+      keys.push(key);
+    });
+    // 保留原本單字項目裡出現過、但不在上面清單的拼字題（例如 Unit 11 的 stage / prize），掛到同課其他單字上不合適，改成獨立項目
+    const covered = new Set(list.map(p => p[0].toLowerCase()));
+    oldItems.forEach(it => it.qs.forEach(q => {
+      if(q.type === 'spell' && !covered.has(String(q.ans).toLowerCase())){
+        covered.add(String(q.ans).toLowerCase());
+        const key = 'vw_' + String(q.ans).toLowerCase().replace(/[^a-z]+/g, '_');
+        const mzh = String(q.prompt || '').match(/([\u4e00-\u9fff][\u4e00-\u9fff的]*)/);
+        newV[key] = { cat:'v', label:q.ans, zh:mzh ? mzh[1] : '拼字', icon:'✏️', word:String(q.ans).toLowerCase(), qs:[Object.assign({}, q)] };
+      }
+    }));
+    u.items = Object.assign({}, newV, others);
+  });
+})();
+
 const CAT_LABEL = { v:'📙 單字', g:'📘 文法', r:'📗 課文', hw:'🔥 功課特訓' };
 const TYPE_LABEL = { listen:'🔊 聽力', spell:'✏️ 拼字', choice:'✅ 選擇', spot:'🔍 找正確句', order:'🧩 句子重組', read:'📖 閱讀' };
 
@@ -439,9 +529,12 @@ function newUnitState(u){
   Object.keys(u.items).forEach(k => items[k] = {status:'new', wrong:0, seen:0});
   return {
     unit: u.n,
+    vocabSchema: 3,
     items,
     retryQueue: [],
     qCursor: {},
+    correctWords: [],
+    recentSpell: [],
     players: { P:{pos:0, money:1500}, A:{pos:0, money:1500} },
     tiles: Array.from({length:16}, () => ({owner:null, houses:0})),
     turn: 'P',
@@ -675,8 +768,8 @@ function pickGuaranteedItem(tileItemKey){
   const unmastered = allKeys.filter(k => S.items[k].status !== 'done');
 
   if(!unmastered.length){
-    const fallback = tileItemKey && U.items[tileItemKey] ? tileItemKey : allKeys[rnd(allKeys.length)];
-    return { key: fallback, guaranteed: false, isHw: U.items[fallback].cat === 'hw' };
+    // 全部都答對過了：不再重複出題
+    return { key: null, guaranteed: false, isHw: false, none: true };
   }
 
   if(tileItemKey && U.items[tileItemKey] && S.items[tileItemKey].status !== 'done'){
@@ -707,17 +800,30 @@ function pickGuaranteedItem(tileItemKey){
   return { key: lastKey, guaranteed: true, isHw: U.items[lastKey].cat === 'hw' };
 }
 
+function qWord(q){ if(q.type === 'spell') return String(q.ans).toLowerCase(); if(q.type === 'listen') return String(q.word || q.say || q.ans).toLowerCase(); return null; }
+function wordDone(w){ return !!w && Array.isArray(S.correctWords) && S.correctWords.includes(w); }
 function pickQuestion(itemKey, preferType){
   const list = U.items[itemKey].qs;
+  if(!S.qCursor) S.qCursor = {};
   let q = null;
   if(preferType){
-    const match = list.filter(x => x.type === preferType);
-    if(match.length) q = match[rnd(match.length)];
+    let match = list.filter(x => x.type === preferType);
+    const fresh = match.filter(x => !wordDone(qWord(x)));
+    if(fresh.length) match = fresh;
+    if(match.length){
+      const ck = itemKey + '#' + preferType;
+      const idx = (S.qCursor[ck] || 0) % match.length;
+      S.qCursor[ck] = idx + 1;
+      q = match[idx];
+    }
   }
   if(!q){
-    if(!S.qCursor) S.qCursor = {};
-    const idx = (S.qCursor[itemKey] || 0) % list.length;
-    S.qCursor[itemKey] = idx + 1;
+    // 同一個項目若答錯過再考，換下一題；並盡量避開已經答對過的單字
+    const freshIdx = list.map((x,i) => i).filter(i => !wordDone(qWord(list[i])));
+    const pool = freshIdx.length ? freshIdx : list.map((x,i) => i);
+    const cur = S.qCursor[itemKey] || 0;
+    const idx = pool[cur % pool.length];
+    S.qCursor[itemKey] = cur + 1;
     q = list[idx];
   }
   if(q.passage === 'USE_STORY') return Object.assign({}, q, {passage: U.story});
@@ -731,9 +837,18 @@ function startGame(unitNum){
   const meta = loadAll();
   const saved = meta.units[U.n];
   S = (saved && saved.items && saved.tiles && saved.tiles.length === 16) ? saved : newUnitState(U);
+  if(S.vocabSchema !== 3){
+    // 單字擴充後，舊格子代號對應的單字可能改變：重設這一課的學習進度，避免誤判已學會
+    const fresh = newUnitState(U);
+    fresh.vocabSchema = 3;
+    if(S.cleared) fresh.cleared = S.cleared;
+    S = fresh;
+  }
   if(!S.log) S.log = [];
   if(!Array.isArray(S.retryQueue)) S.retryQueue = [];
   if(!S.qCursor) S.qCursor = {};
+  if(!Array.isArray(S.correctWords)) S.correctWords = [];
+  if(!Array.isArray(S.recentSpell)) S.recentSpell = [];
   Object.keys(U.items).forEach(k => { if(!S.items[k]) S.items[k] = {status:'new', wrong:0, seen:0}; });
   Object.keys(S.items).forEach(k => { if(!U.items[k]) delete S.items[k]; });
   bossShown = !!S.bossTried;
@@ -791,15 +906,51 @@ async function rollDice(){
   return n;
 }
 
+let turnStart = null;      // 這一次擲骰前亮亮的位置與金幣（退回原位用）
+let rescueUsed = false;    // 每回合最多退回重骰一次，機器人才會輪得到
+let rescueRequested = false;
+function offerRescue(){
+  return new Promise(res => {
+    sfx.coin();
+    const m = openModal('<div class="bossTop">🎉</div><h2>答對了！免付過路費！</h2><p style="text-align:center;font-size:18px;line-height:1.6">你答對了機器人地上的題目，<br><b>不用付過路費</b>！<br>可以退回剛剛出發的格子，再骰一次！</p><button class="primary" id="rrYes">↩️ 免付過路費！退回原位重骰一次</button>');
+    m.querySelector('#rrYes').onclick = () => { closeModal(); res(true); };
+  });
+}
+async function backToTurnStart(){
+  const P = S.players.P;
+  const refund = P.money - turnStart.money;
+  P.pos = turnStart.pos;
+  P.money = turnStart.money; // 退回原位：這一次經過起點拿到的 $200 也一起退回，不能重複領
+  placeTokens(true); renderHUD();
+  banner('↩️ 退回原位！');
+  log('↩️ 亮亮退回「' + tileName(P.pos) + '」，準備重新骰' + (refund > 0 ? '（退回經過起點的 $' + refund + '）' : ''));
+  await sleep(500);
+}
 $('rollBtn').onclick = async () => {
   if(busy || S.turn !== 'P') return;
   busy = true; $('rollBtn').disabled = true;
   try{ AC = AC || new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
-  const n = await rollDice();
-  log('🏀 亮亮擲出 ' + n + ' 點');
-  banner('亮亮前進 ' + n + ' 格！');
-  await moveSteps('P', n);
-  await resolvePlayerTile(S.players.P.pos, 'land');
+  while(true){
+    turnStart = { pos: S.players.P.pos, money: S.players.P.money };
+    rescueRequested = false;
+    const n = await rollDice();
+    log('🏀 亮亮擲出 ' + n + ' 點');
+    banner('亮亮前進 ' + n + ' 格！');
+    await moveSteps('P', n);
+    await resolvePlayerTile(S.players.P.pos, 'land');
+    if(rescueRequested){
+      rescueUsed = true;
+      await backToTurnStart();
+      // 還是亮亮的回合：等亮亮自己按「擲骰子」重新骰
+      busy = false; setTurnUI();
+      $('rollBtn').disabled = false;
+      $('rollBtn').textContent = '🎲 重新骰！';
+      save();
+      return;
+    }
+    break;
+  }
+  $('rollBtn').textContent = '🎲 擲骰子';
   await endPlayerTurn();
 };
 
@@ -823,15 +974,35 @@ async function resolvePlayerTile(i, mode){
   if(t.t === 'weak'){
     banner('🎯 保底特訓！');
     const pick = pickGuaranteedItem(null);
+    if(pick.none){ await noMoreQuestions(); return; }
     const ok = await askQuestion(pick.key, '🎯 保底特訓格', { guaranteed: pick.guaranteed });
     if(ok) await bonusStep();
     return;
   }
   const pick = pickGuaranteedItem(t.item);
   if(st.owner === 'A'){
-    await payRent('P', i, '踩到機器人的地', false);
-    const ok = await askQuestion(pick.key, '🤖 機器人的地 · 過路費已付', { guaranteed: pick.guaranteed });
-    if(ok) await bonusStep();
+    // 先不扣過路費：答對免付並退回原位重骰；答錯才付
+    banner('🤖 踩到機器人的地！');
+    if(pick.none){ await payRent('P', i, '踩到機器人的地', false); await noMoreQuestions(); return; }
+    const ok = await askQuestion(pick.key, '🤖 踩到機器人的地！答對免付過路費，還能退回原位重骰！', { guaranteed: pick.guaranteed });
+    if(ok){
+      log('🎉 亮亮在機器人的地上答對，免付過路費！');
+      if(!rescueUsed && turnStart){
+        await offerRescue();
+        rescueRequested = true;
+      } else {
+        toast('🎉 答對了，免付過路費！這一回合已經退回重骰過一次囉', 2200);
+        await sleep(600);
+      }
+    } else {
+      await payRent('P', i, '答錯了，要付過路費給機器人', false);
+    }
+    return;
+  }
+  if(pick.none){
+    await noMoreQuestions();
+    if(!st.owner) await offerBuy(i);
+    else if(st.owner === 'P' && st.houses < 2) await offerHouse(i);
     return;
   }
   const ctx = st.owner === 'P' ? '🏀 你自己的地' : '🏠 空地 $' + t.price;
@@ -841,6 +1012,12 @@ async function resolvePlayerTile(i, mode){
     else if(st.owner === 'P' && st.houses < 2) await offerHouse(i);
     await bonusStep();
   }
+}
+
+async function noMoreQuestions(){
+  banner('🌟 這一課的題目都答對過了！');
+  toast('🌟 這一課所有題目都答對過了，不會再重複出題！', 2200);
+  await sleep(500);
 }
 
 async function bonusStep(){
@@ -919,10 +1096,17 @@ function askQuestion(item, ctx, opts){
     const m = openModal('<div class="qHead"><span><span class="qTag '+it.cat+'">'+CAT_LABEL[it.cat]+'</span> <span class="qTag" style="background:#888">'+(TYPE_LABEL[q.type]||'')+'</span></span><span class="qCtx">'+esc(ctx||'')+'</span></div>'+
       (opts.bossHead || '') + guarBanner + body + '<div id="fb"></div>');
 
+    // 零劇透發音規則：只有 listen（聽力題，聽聲音本身就是題目）在作答前發音；
+    // choice / order / spot / read / spell 作答前一律不唸、也不顯示發音按鈕，答完才唸正確答案。
+    if('speechSynthesis' in window){ try{ speechSynthesis.cancel(); }catch(e){} }
     const sayText = q.say || q.ans;
     const spkBtn = m.querySelector('#spk');
-    if(spkBtn) spkBtn.onclick = () => speak(sayText);
-    if(q.type !== 'order') setTimeout(() => speak(sayText), 350);
+    if(q.type === 'listen'){
+      if(spkBtn) spkBtn.onclick = () => speak(sayText);
+      setTimeout(() => { if(document.body.contains(m) && !m.querySelector('#fb .feedback')) speak(sayText); }, 350);
+    } else if(spkBtn){
+      spkBtn.remove();
+    }
 
     const finish = (ok) => {
       const st = S.items[item];
@@ -930,6 +1114,9 @@ function askQuestion(item, ctx, opts){
       if(!Array.isArray(S.retryQueue)) S.retryQueue = [];
       if(ok){
         st.status = 'done';
+        const w = qWord(q);
+        if(!Array.isArray(S.correctWords)) S.correctWords = [];
+        if(w && !S.correctWords.includes(w)) S.correctWords.push(w);
         S.retryQueue = S.retryQueue.filter(e => e.key !== item);
         sfx.ok();
       } else {
@@ -963,7 +1150,12 @@ function askQuestion(item, ctx, opts){
       const target = q.ans.trim().split(/\s+/);
       const norm = t => t.replace(/[.?!]$/,'').toLowerCase();
       let pool = shuffle(q.ans.trim().split(/\s+/).map((w,i) => ({w, i})));
-      if(pool.map(x=>norm(x.w)).join(' ') === target.map(norm).join(' ') && pool.length > 1){ pool.push(pool.shift()); }
+      const sameAsAnswer = () => pool.map(x=>norm(x.w)).join(' ') === target.map(norm).join(' ');
+      // 每次打開都重新洗牌，而且不可以剛好排成正確順序（只有全部單字都一樣時例外）
+      for(let tries = 0; tries < 20 && sameAsAnswer() && pool.length > 1; tries++){
+        pool = shuffle(pool);
+        if(sameAsAnswer()) pool.push(pool.shift());
+      }
       let placed = [];
       const ansEl = m.querySelector('#orderAns'), bankEl = m.querySelector('#wordBank');
       const draw = () => {
@@ -987,15 +1179,23 @@ function askQuestion(item, ctx, opts){
       };
     } else if(q.type === 'spell'){
       const ans = q.ans.toLowerCase();
+      const letters = ans.replace(/ /g, '').split('');
       let typed = [];
-      const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !ans.includes(c));
-      const pool = shuffle(ans.split('').concat(shuffle(extra).slice(0, 3)));
+      const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !letters.includes(c));
+      const pool = shuffle(letters.concat(shuffle(extra).slice(0, 3)));
       const lettersEl = m.querySelector('#letters');
       lettersEl.innerHTML = pool.map((c,i) => '<button data-i="'+i+'" data-c="'+c+'">'+c+'</button>').join('');
-      const draw = () => { m.querySelector('#spellAns').innerHTML = ans.split('').map((_,i) => '<span>'+(typed[i] ? typed[i].c : '')+'</span>').join(''); };
+      const draw = () => {
+        let n = 0;
+        m.querySelector('#spellAns').innerHTML = ans.split('').map(ch => {
+          if(ch === ' ') return '<span style="border:none;background:transparent;min-width:14px"></span>';
+          const t = typed[n++];
+          return '<span>'+(t ? t.c : '')+'</span>';
+        }).join('');
+      };
       draw();
       lettersEl.querySelectorAll('button').forEach(b => b.onclick = () => {
-        if(typed.length >= ans.length) return;
+        if(typed.length >= letters.length) return;
         typed.push({c:b.dataset.c, i:b.dataset.i}); b.disabled = true; tone(700,.05,'triangle',.1); draw();
       });
       m.querySelector('#delL').onclick = () => {
@@ -1003,10 +1203,10 @@ function askQuestion(item, ctx, opts){
         lettersEl.querySelector('button[data-i="'+x.i+'"]').disabled = false; draw();
       };
       m.querySelector('#chkL').onclick = () => {
-        if(typed.length < ans.length){ toast('要把字母都填滿喔！', 1500); return; }
+        if(typed.length < letters.length){ toast('要把字母都填滿喔！', 1500); return; }
         const given = typed.map(x => x.c).join('');
         m.querySelectorAll('.spellTools button, .letters button').forEach(b => b.disabled = true);
-        finish(given === ans);
+        finish(given === letters.join(''));
       };
     } else {
       m.querySelectorAll('.choice').forEach(b => b.onclick = () => {
@@ -1037,23 +1237,56 @@ async function drawCard(kind){
   log('🃏 ' + name + '：' + card.text);
   await doCard(card);
 }
+/* 拼字挑戰：從整課所有拼字題中挑「還沒答對過」的，並輪流不重複最近出過的字 */
+function pickSpellQuestion(){
+  if(!Array.isArray(S.correctWords)) S.correctWords = [];
+  if(!Array.isArray(S.recentSpell)) S.recentSpell = [];
+  const pool = [];
+  Object.keys(U.items).forEach(k => {
+    if(S.items[k].status === 'done') return;
+    U.items[k].qs.forEach(q => { if(q.type === 'spell' && !S.correctWords.includes(String(q.ans).toLowerCase())) pool.push({key:k, q}); });
+  });
+  if(pool.length){
+    let cand = pool.filter(x => !S.recentSpell.includes(String(x.q.ans).toLowerCase()));
+    if(!cand.length){
+      // 全部都最近出過：只避開上一次出的那個字
+      const last = S.recentSpell[S.recentSpell.length - 1];
+      S.recentSpell = last ? [last] : [];
+      cand = pool.filter(x => !S.recentSpell.includes(String(x.q.ans).toLowerCase()));
+    }
+    if(!cand.length) cand = pool;
+    // 優先挑還沒掌握的功課特訓拼字（例如 practise），否則輪流
+    const hw = cand.filter(x => U.items[x.key].cat === 'hw');
+    const pick = (hw.length ? hw : cand)[rnd((hw.length ? hw : cand).length)];
+    S.recentSpell.push(String(pick.q.ans).toLowerCase());
+    const keep = Math.max(1, Math.min(pool.length - 1, 6));
+    S.recentSpell = S.recentSpell.slice(-keep);
+    return pick;
+  }
+  // 所有拼字單字都拼對過：改出還沒學會的其他必學題
+  const g = pickGuaranteedItem(null);
+  if(g.none) return null;
+  return { key: g.key, q: null };
+}
+
 async function doCard(card){
   const P = S.players.P;
   switch(card.act){
     case 'quiz300': {
       const pick = pickGuaranteedItem(null);
+      if(pick.none){ P.money += 300; sfx.coin(); await infoModal('🎤 英語快問快答', '<p style="text-align:center">這一課的題目都答對過了，不用再考，送你 <b>$300</b>！🌟</p>'); break; }
       const ok = await askQuestion(pick.key, '🃏 卡片挑戰', { guaranteed: pick.guaranteed });
       if(ok){ P.money += 300; sfx.coin(); log('🎉 快問快答答對 +$300'); }
       break; }
     case 'spell': {
-      const keys = Object.keys(U.items).filter(k => U.items[k].qs.some(q => q.type === 'spell'));
-      const unm = keys.filter(k => S.items[k].status !== 'done');
-      const k = unm.length ? unm[0] : keys[rnd(keys.length)];
-      const ok = await askQuestion(k, '🃏 拼字挑戰', { preferType:'spell', guaranteed: unm.length > 0 });
+      const pickSpell = pickSpellQuestion();
+      if(!pickSpell){ P.money += 250; sfx.coin(); await infoModal('📝 拼字挑戰', '<p style="text-align:center">這一課的題目都答對過了，不用再考，送你 <b>$250</b>！🌟</p>'); break; }
+      const ok = await askQuestion(pickSpell.key, '🃏 拼字挑戰', pickSpell.q ? { q: pickSpell.q, guaranteed: true } : { guaranteed: true });
       if(ok){ P.money += 250; sfx.coin(); log('🎉 拼字挑戰答對 +$250'); }
       break; }
     case 'review': {
       const pick = pickGuaranteedItem(null);
+      if(pick.none){ P.money += 150; sfx.coin(); await infoModal('🔁 複習時間', '<p style="text-align:center">這一課的題目都答對過了，不用再考，送你 <b>$150</b>！🌟</p>'); break; }
       const ok = await askQuestion(pick.key, '🃏 保底複習時間', { guaranteed: pick.guaranteed });
       if(ok){ P.money += 150; sfx.coin(); log('🎉 複習答對 +$150'); }
       break; }
@@ -1061,7 +1294,9 @@ async function doCard(card){
       const mine = S.tiles.map((s,i) => s.owner === 'A' ? i : -1).filter(i => i >= 0);
       if(!mine.length){ P.money += 150; log('機器人還沒有地，改拿 $150'); await infoModal('🏴‍☠️ 搶地大挑戰', '<p style="text-align:center">機器人小智還沒有地可以搶，送你 <b>$150</b>！</p>'); break; }
       const pick = pickGuaranteedItem(null);
-      const ok = await askQuestion(pick.key, '🃏 搶地大挑戰', { guaranteed: pick.guaranteed });
+      let ok;
+      if(pick.none){ ok = true; toast('🌟 題目都答對過了，直接搶地！', 1800); }
+      else ok = await askQuestion(pick.key, '🃏 搶地大挑戰', { guaranteed: pick.guaranteed });
       if(ok){
         const i = mine[rnd(mine.length)];
         S.tiles[i].owner = 'P'; log('🏴‍☠️ 亮亮搶走機器人的「' + tileName(i) + '」！');
@@ -1075,7 +1310,8 @@ async function doCard(card){
       log('🎯 傳送到「' + tileName(dest) + '」特訓');
       const pick = pickGuaranteedItem(TILES[dest].t === 'prop' ? TILES[dest].item : null);
       if(TILES[dest].t === 'prop' && S.tiles[dest].owner === 'A') await payRent('P', dest, '傳送到機器人的地', true);
-      await askQuestion(pick.key, '🎯 卡片傳送特訓', { guaranteed: pick.guaranteed });
+      if(pick.none) await noMoreQuestions();
+      else await askQuestion(pick.key, '🎯 卡片傳送特訓', { guaranteed: pick.guaranteed });
       break; }
     case 'freehouse': {
       const own = S.tiles.map((s,i) => (s.owner === 'P' && s.houses < 2) ? i : -1).filter(i => i >= 0);
@@ -1090,6 +1326,8 @@ async function doCard(card){
 
 /* ================= 回合結束 / AI ================= */
 async function endPlayerTurn(){
+  rescueUsed = false;
+  $('rollBtn').textContent = '🎲 擲骰子';
   save();
   if(allMastered() && !S.cleared && !bossShown){
     bossShown = true; S.bossTried = true;
@@ -1288,6 +1526,7 @@ window.__FM = {
   get tiles(){ return TILES; },
   startGame,
   pickGuaranteedItem,
+  pickSpellQuestion,
   resolvePlayerTile,
   askQuestion,
   drawCard,
