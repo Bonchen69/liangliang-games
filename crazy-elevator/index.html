@@ -1037,26 +1037,73 @@ function drawEntity(m, isBoss, x, y, t){
     ctx.fillStyle = siren ? '#ef4444' : '#3b82f6'; ctx.beginPath(); ctx.arc(x,cy-44,7,0,Math.PI*2); ctx.fill();
     ctx.fillStyle = '#fde047'; ctx.fillRect(x+4,cy+4,9,9);
   } else if(isBoss){
-    // Distinct Boss Silhouettes (king / mechBoss / golem / titan / dragon)
-    ctx.fillStyle = hit ? '#ffffff' : m.col;
-    if(m.shape === 'dragon'){
-      // Winged Tower Overlord
-      ctx.beginPath(); ctx.moveTo(x-58,cy-10); ctx.lineTo(x-22,cy+18); ctx.lineTo(x-42,cy+38); ctx.closePath(); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(x+58,cy-10); ctx.lineTo(x+22,cy+18); ctx.lineTo(x+42,cy+38); ctx.closePath(); ctx.fill();
-    } else {
-      ctx.beginPath(); ctx.moveTo(x-46,cy+46); ctx.quadraticCurveTo(x,cy-26,x+46,cy+46); ctx.closePath(); ctx.fill();
+    // EPIC GIANT BOSSES (2x towering scale, pulsing floor aura, massive shoulders/wings/crown, floating energy orbs!)
+    const bx = x, by = y - 82 + hover;
+    // Giant pulsing floor magic circle
+    ctx.save();
+    ctx.strokeStyle = m.aura; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(bx, y+14, 78 + Math.sin(t*4)*5, 16, 0, 0, Math.PI*2); ctx.stroke();
+    ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(bx, y+14, 70, 14, 0, 0, Math.PI*2); ctx.fill();
+    ctx.restore();
+
+    // Orbiting energy wisps around the boss
+    for(let k=0;k<4;k++){
+      const ang = t*2.4 + k*Math.PI/2;
+      const ox = bx + Math.cos(ang)*72, oy = by + Math.sin(ang)*26;
+      ctx.fillStyle = m.accent; ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI*2); ctx.fill();
     }
-    ctx.strokeStyle = m.accent; ctx.lineWidth = 3; ctx.stroke();
+
+    ctx.fillStyle = hit ? '#ffffff' : m.col;
+    ctx.strokeStyle = m.accent; ctx.lineWidth = 4;
+
+    if(m.shape === 'dragon'){
+      // 1F Tower Overlord: Massive bat/energy wings + horned dragon crest
+      ctx.beginPath();
+      ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-98, by-55); ctx.lineTo(bx-82, by+20); ctx.lineTo(bx-48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(bx+18, by-10); ctx.lineTo(bx+98, by-55); ctx.lineTo(bx+82, by+20); ctx.lineTo(bx+48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else if(m.shape === 'mechBoss' || m.shape === 'titan'){
+      // Broad armored mech / titan shoulders + chest core
+      ctx.fillRect(bx-72, by-24, 144, 78); ctx.strokeRect(bx-72, by-24, 144, 78);
+      ctx.fillStyle = m.accent; ctx.fillRect(bx-82, by-32, 34, 42); ctx.fillRect(bx+48, by-32, 34, 42);
+      ctx.fillStyle = m.aura; ctx.beginPath(); ctx.arc(bx, by+18, 20, 0, Math.PI*2); ctx.fill();
+    } else if(m.shape === 'golem'){
+      // Floating monolith stone/clock/cosmic golem with giant detached gauntlets
+      ctx.beginPath(); ctx.moveTo(bx-58, by-12); ctx.lineTo(bx, by-52); ctx.lineTo(bx+58, by-12); ctx.lineTo(bx+44, by+62); ctx.lineTo(bx-44, by+62); ctx.closePath(); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = m.accent;
+      ctx.beginPath(); ctx.arc(bx-76, by+18+Math.sin(t*4)*8, 18, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.arc(bx+76, by+18-Math.sin(t*4)*8, 18, 0, Math.PI*2); ctx.fill();
+    } else {
+      // Royal Phantom King / Maestro / Pharaoh: Huge sweeping royal cape + spiked pauldrons
+      ctx.beginPath();
+      ctx.moveTo(bx-78, by+72); ctx.quadraticCurveTo(bx-62, by-36, bx, by-48);
+      ctx.quadraticCurveTo(bx+62, by-36, bx+78, by+72); ctx.lineTo(bx+32, by+56); ctx.lineTo(bx, by+76); ctx.lineTo(bx-32, by+56); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+    }
+
+    // Glowing giant head / mask
     ctx.fillStyle = hit ? '#fff' : m.aura;
-    ctx.beginPath(); ctx.arc(x,cy-16,32,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = m.accent;
-    ctx.beginPath(); ctx.ellipse(x,cy-14,22,25,0,0,Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.arc(bx, by-24, 44, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = hit ? '#fff' : m.accent;
+    ctx.beginPath(); ctx.ellipse(bx, by-20, 32, 36, 0, 0, Math.PI*2); ctx.fill();
+    // Fierce glowing boss eyes
     ctx.fillStyle = '#0f172a';
-    ctx.beginPath(); ctx.arc(x-8,cy-18,5,0,Math.PI*2); ctx.arc(x+8,cy-18,5,0,Math.PI*2); ctx.fill();
-    // Boss emblem / icon badge above head
-    ctx.shadowBlur = 0; ctx.font = '32px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+    ctx.beginPath(); ctx.ellipse(bx-12, by-26, 8, 6, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, 6, 0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(bx-12, by-26, 3.5, 0, Math.PI*2); ctx.arc(bx+12, by-26, 3.5, 0, Math.PI*2); ctx.fill();
+    // Dramatic grin / visor
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(bx, by-10, 15, 0.12*Math.PI, 0.88*Math.PI); ctx.stroke();
+
+    // Giant Crown + Emblem
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath();
+    ctx.moveTo(bx-30, by-54); ctx.lineTo(bx-20, by-82); ctx.lineTo(bx, by-62); ctx.lineTo(bx+20, by-82); ctx.lineTo(bx+30, by-54);
+    ctx.closePath(); ctx.fill();
+    ctx.shadowBlur = 0; ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(m.icon, x, cy-54);
+    ctx.fillText(m.icon, bx, by-90);
   } else if(m.shape === 'mech'){
     ctx.fillStyle = hit ? '#fff' : m.col; ctx.fillRect(x-24,cy-18,48,54);
     ctx.strokeStyle = m.aura; ctx.lineWidth = 2.5; ctx.strokeRect(x-24,cy-18,48,54);
