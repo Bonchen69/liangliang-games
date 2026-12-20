@@ -101,6 +101,9 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .arcBtn.ult.ready{animation:ultGlow 1.1s infinite}
 @keyframes ultGlow{50%{filter:brightness(1.15);box-shadow:0 5px 0 #7c2d12, 0 0 20px rgba(250,204,21,.85)}}
 .arcBtn.walk{grid-column:1/3;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;border:2.5px solid #bbf7d0;box-shadow:0 5px 0 #14532d}
+.arcBtn.heal{background:linear-gradient(180deg,#34d399,#059669);color:#022c22;border:2.5px solid #a7f3d0;box-shadow:0 4px 0 #064e3b;padding:9px 8px}
+.arcBtn.potion{background:linear-gradient(180deg,#c084fc,#7e22ce);color:#faf5ff;border:2.5px solid #e9d5ff;box-shadow:0 4px 0 #4c1d95;padding:9px 8px}
+.arcBtn.potion.need{animation:ultGlow 1.3s infinite}
 .arcBtn.chest{grid-column:1/3;background:linear-gradient(180deg,#fde047,#d97706);color:#1c1917;border:2.5px solid #fef9c3;box-shadow:0 5px 0 #78350f}
 .arcBtn .big{font-size:17px;line-height:1.15}
 .arcBtn .sub{font-size:11px;opacity:.9;font-weight:800}
@@ -164,7 +167,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   .node{width:28px;height:28px;font-size:13px}
   .deck{flex:0 0 38%;max-width:310px;border-top:none;border-left:3px solid #64748b;display:flex;flex-direction:column;justify-content:center;padding:8px 10px;overflow-y:auto}
   .deckBtns{grid-template-columns:1fr;gap:7px}
-  .arcBtn.walk,.arcBtn.chest{grid-column:1/2}
+  .arcBtn.walk,.arcBtn.chest,.arcBtn.potion{grid-column:1/2 !important}
   .arcBtn{padding:9px 8px}
   .arcBtn .big{font-size:15px}
   .shaft{top:4px;gap:1px}
@@ -576,6 +579,14 @@ function renderDeck(){
       btn.onclick = () => enterRoom(nextIdx);
     }
     deck.appendChild(btn);
+    if((S.potions || 0) > 0 && S.hp < S.maxHp){
+      const bp = document.createElement('button');
+      bp.className = 'arcBtn potion need';
+      bp.style.gridColumn = '1 / 3';
+      bp.innerHTML = `<span class="big" style="font-size:15px">🧪 喝體力藥水（免答題 +60 HP · 剩 ${S.potions} 瓶）</span><span class="sub">進下一房前先補滿體力！</span>`;
+      bp.onclick = () => usePotion();
+      deck.appendChild(bp);
+    }
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
@@ -596,14 +607,20 @@ function renderDeck(){
     b2.onclick = () => openQuiz(true, 'battle');
     deck.append(b1, b2);
 
-    // Always-available Heal by Answering button (+50 HP) during battle!
+    // Bottom row: side-by-side Quiz Heal (+50) & Instant Potion (+60) buttons!
     const bh = document.createElement('button');
-    bh.className = 'arcBtn walk';
-    bh.style.padding = '8px 10px';
+    bh.className = 'arcBtn heal';
     bh.disabled = S.hp >= S.maxHp;
-    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血（+50 HP）</span><span class="sub">${S.hp >= S.maxHp ? '目前體力已滿' : '答對 1 題補血 50 點（敵人會趁機攻擊）'}</span>`;
+    bh.innerHTML = `<span class="big" style="font-size:14.5px">💚 答題補血 +50</span><span class="sub">${S.hp >= S.maxHp ? '體力已滿' : '答對補血（敵會攻）'}</span>`;
     bh.onclick = () => openQuiz(false, 'heal');
-    deck.appendChild(bh);
+
+    const bp = document.createElement('button');
+    const canPot = (S.potions || 0) > 0 && S.hp < S.maxHp;
+    bp.className = 'arcBtn potion' + (canPot && S.hp <= 55 ? ' need' : '');
+    bp.disabled = !canPot;
+    bp.innerHTML = `<span class="big" style="font-size:14.5px">🧪 喝藥水 +60</span><span class="sub">${(S.potions||0)<=0 ? '已用完' : S.hp>=S.maxHp ? `滿血 · 剩 ${S.potions} 瓶` : `免答題 · 剩 ${S.potions} 瓶`}</span>`;
+    bp.onclick = () => usePotion();
+    deck.append(bh, bp);
   }
 }
 
