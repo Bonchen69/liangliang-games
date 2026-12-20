@@ -284,7 +284,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <button class="floorHex" id="floorHexBtn" title="點擊切換已解鎖樓層"><b id="hudFloorNum">11F</b><span id="hudUnitNum">UNIT 1 ▾</span></button>
     <div class="topStats">
       <div class="statRow">
-        <span>❤️</span>
+        <span id="heartIcon" style="cursor:default">❤️</span>
         <div class="barWrap"><i id="topHpFill" style="width:100%"></i></div>
         <span id="topHpTxt">100</span>
       </div>
@@ -300,6 +300,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div class="topBtns">
       <button class="tBtn" id="listBtn" title="本層進度">📋</button>
       <button class="tBtn" id="muteBtn" title="音效">🔊</button>
+      <button class="tBtn hidden" id="devSkipBtn" title="測試用：直接過關" style="border-color:#f472b6;color:#fbcfe8">⏭</button>
       <button class="tBtn" id="resetBtn" title="重玩">🔄</button>
     </div>
   </div>
@@ -2614,6 +2615,42 @@ document.addEventListener('wheel', e => { if(e.ctrlKey || e.metaKey) e.preventDe
 window.addEventListener('keydown', e => {
   if((e.ctrlKey || e.metaKey) && ['+','-','=','0'].includes(e.key)) e.preventDefault();
 });
+
+/* ===== 隱藏測試功能：連點左上 ❤️ 10 下召喚「⏭ 直接過關」按鈕 ===== */
+const DEV_KEY = 'crazyElevator_devSkip';
+let devTapCount = 0, devTapTimer = null;
+function syncDevBtn(){ document.getElementById('devSkipBtn').classList.toggle('hidden', localStorage.getItem(DEV_KEY) !== '1'); }
+document.getElementById('heartIcon').addEventListener('click', () => {
+  devTapCount++;
+  clearTimeout(devTapTimer);
+  devTapTimer = setTimeout(() => { devTapCount = 0; }, 2500);
+  if(devTapCount >= 10){
+    devTapCount = 0;
+    const on = localStorage.getItem(DEV_KEY) !== '1';
+    try{ localStorage.setItem(DEV_KEY, on ? '1' : '0'); }catch(_){}
+    syncDevBtn(); ensureAudio(); sfxChest();
+    setStageMsg(on ? '🧪 測試模式開啟！右上角出現 ⏭，按一下直接過關（再連點 ❤️ 10 下可關閉）' : '🧪 測試模式已關閉');
+  }
+});
+document.getElementById('devSkipBtn').onclick = () => {
+  if(transitioning || enemyActing || anyOverlayOpen()) return;
+  clearAllTimers();
+  ensureAudio(); sfxWin();
+  const idx = S.floorIdx;
+  S.roomIdx = ROOM_TYPES.length - 1; S.phase = 'cleared'; S.ambushPending = false;
+  bossAtkCount = 0; enemyActing = false;
+  updateUI();
+  if(idx < 10){
+    setStageMsg(`🧪 測試過關：${curCfg().floor}F 已通關，準備搭電梯往下！`);
+    // 測試時一律重播這層頭目過場與下一層開場劇情
+    S.storySeen = (S.storySeen || []).filter(k => k !== 'f' + (idx + 1));
+    playStory(['b' + idx], () => descendToNextFloor());
+  } else {
+    setStageMsg('🧪 測試過關：直接播放大結局！');
+    playStory(['ending'], showGrandVictory);
+  }
+};
+syncDevBtn();
 
 requestAnimationFrame(drawStage);
 })();
