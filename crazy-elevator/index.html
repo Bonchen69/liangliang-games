@@ -252,6 +252,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         <span class="gPill" id="gearWpn">🔦攻100</span>
         <span class="gPill" id="gearArm">🛡️防0</span>
         <span class="gPill" id="gearSpd" style="border-color:#22d3ee;color:#a5f3fc">👟敏100</span>
+        <span class="gPill" id="gearLives" style="border-color:#f472b6;color:#fbcfe8" title="本層復活心">💗3</span>
         <span class="gPill shieldPill hidden" id="gearShield">🔰護盾</span>
         <button class="gPill coinBtn" id="gearCoin" title="點擊開啟金幣商店">💰0</button>
       </div>
@@ -383,6 +384,17 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   </div>
 </div>
 
+<!-- Defeat Modal -->
+<div class="overlay hidden" id="defeatOverlay">
+  <div class="modal" style="border-color:#f87171;box-shadow:0 0 36px rgba(239,68,68,.6)">
+    <div class="tag" style="background:#7f1d1d;border-color:#f87171;color:#fecaca">💔 復活心用完了</div>
+    <div style="font-size:50px;line-height:1.1;margin:4px 0">🏃</div>
+    <h2 style="margin:0 0 6px;color:#fca5a5">撤退回本層入口！</h2>
+    <p id="defeatBody" style="font-size:14px;line-height:1.6;color:#e2e8f0;margin:6px 0 4px"></p>
+    <button class="primaryBtn goGreen" id="defeatOkBtn">💪 補滿體力，重新挑戰！</button>
+  </div>
+</div>
+
 <!-- Coin Shop Modal -->
 <div class="overlay hidden" id="shopOverlay">
   <div class="modal ultMode">
@@ -470,7 +482,7 @@ function getUnitQs(u){
 }
 
 const WPN_ATK = [0, 100, 145, 195, 250, 310, 380, 460, 550];
-const ARM_DEF = [0, 0, 7, 14, 22, 31, 41, 52, 64];
+const ARM_DEF = [0, 0, 6, 11, 18, 25, 33, 42, 51];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
 const SHOE_SPD = [0, 100, 113, 127, 141, 156, 172, 189, 206];
 const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
@@ -491,8 +503,8 @@ function buildFloorRooms(fIdx){
   const corridorCount = totalQs >= 30 ? 8 : 6;
   // Steep RPG scaling from 11F (fIdx=0) to 1F (fIdx=10) so build choices (ATK/DEF/SPD/HP) truly matter!
   const mobBaseHp = 450 + fIdx * 105 + Math.round(fIdx * fIdx * 4.5);
-  const mobBaseAtk = 20 + fIdx * 5.2 + fIdx * fIdx * 0.14;
-  const bossBaseAtk = 26 + fIdx * 6.0 + fIdx * fIdx * 0.16;
+  const mobBaseAtk = 20 + fIdx * 4.6 + fIdx * fIdx * 0.08;
+  const bossBaseAtk = 26 + fIdx * 5.0 + fIdx * fIdx * 0.092;
   const mobBaseSpd = 74 + fIdx * 8.2;
   const bossBaseSpd = 88 + fIdx * 9.0;
   const rooms = [];
@@ -569,13 +581,13 @@ function clearAllTimers(){
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','supplyOverlay','floorSelectOverlay','shopOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['ambushOverlay','supplyOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
 
 function defaultState(){
-  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -595,6 +607,7 @@ function loadState(){
     s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(8, s.armorLv)) : 1;
     s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(8, s.shoeLv)) : 1;
     s.shield = !!s.shield;
+    s.lives = Number.isInteger(s.lives) ? Math.max(1, Math.min(3, s.lives)) : 3;
     s.atkBuff = !!s.atkBuff;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
     s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
@@ -631,14 +644,27 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['quizOverlay','mashOverlay','supplyOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','listOverlay','endOverlay'].some(id => {
+  return ['quizOverlay','mashOverlay','supplyOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
 }
 function curEnemySpd(){
   const cur = ROOM_TYPES[S.roomIdx];
-  return (cur && cur.spd) ? cur.spd : 76;
+  const base = (cur && cur.spd) ? cur.spd : 76;
+  if(cur && cur.kind === 'boss'){
+    // Long boss fights (many unmastered questions) make the boss act a bit slower so they stay fair
+    const mult = Math.max(0.6, Math.min(1, 10 / Math.max(5, S.enemyMaxHp || 5)));
+    return Math.round(base * mult);
+  }
+  return base;
+}
+let bossAtkCount = 0;
+function healAmt(){ return Math.max(50, Math.round(S.maxHp * 0.4)); }
+function calcEnemyDmg(raw){ return Math.max(Math.round(raw * 0.4), Math.round(raw - baseDef())); }
+function bossUltNext(){
+  const cur = ROOM_TYPES[S.roomIdx];
+  return !!(cur && cur.kind === 'boss' && bossAtkCount % 3 === 2);
 }
 function resetBattleAtb(h=72, e=38){
   heroAtb = h; enemyAtb = e;
@@ -678,7 +704,7 @@ function syncAtbUI(){
       nextEl.textContent = '◀你先';
     } else {
       nextEl.className = 'atbNext enemy';
-      nextEl.textContent = '怪先▶';
+      nextEl.textContent = bossUltNext() ? '⚠必殺▶' : '怪先▶';
     }
   }
 }
@@ -729,6 +755,7 @@ function updateUI(){
   document.getElementById('gearArm').textContent = `🛡️防${baseDef()}`;
   document.getElementById('gearSpd').textContent = `👟敏${baseSpd()}`;
   document.getElementById('gearShield').classList.toggle('hidden', !S.shield);
+  document.getElementById('gearLives').textContent = `💗${S.lives}`;
   document.getElementById('gearCoin').textContent = `💰${S.coins}`;
 
   const chBar = document.getElementById('chargeBar');
@@ -811,7 +838,7 @@ function renderDeck(){
     const bh = document.createElement('button');
     bh.className = 'arcBtn heal';
     bh.disabled = S.hp >= S.maxHp;
-    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血 +50 HP</span><span class="sub">${S.hp >= S.maxHp ? '體力已滿' : '答對補血 50 並集氣 +25%'}</span>`;
+    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血 +${healAmt()} HP</span><span class="sub">${S.hp >= S.maxHp ? '體力已滿' : `答對補血 ${healAmt()} 並集氣 +25%`}</span>`;
     bh.onclick = () => openQuiz(false, 'heal');
     deck.append(bh);
   }
@@ -838,7 +865,7 @@ function enterRoom(idx){
   sched(() => {
     dw.classList.add('showPlaque');
     if(r.kind==='boss' || r.ambush) sfxBossWarn(); else sfxStep();
-    S.roomIdx = idx; chestOpenFx = 0;
+    S.roomIdx = idx; chestOpenFx = 0; bossAtkCount = 0;
     S.ambushPending = !!((r.kind==='enemy' || r.kind==='boss') && r.ambush);
     if(r.kind === 'supply'){
       S.phase = 'supply';
@@ -903,7 +930,7 @@ function descendToNextFloor(){
   sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
     S.floorIdx = nextIdx; S.maxFloorIdx = Math.max(S.maxFloorIdx || 0, nextIdx); S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
-    S.hp = S.maxHp; // Full HP refresh on new floor
+    S.hp = S.maxHp; S.lives = 3; // Full HP & lives refresh on new floor
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🎉 抵達 ${nextCfg.floor}F ${nextCfg.theme}（Unit ${nextUnit.n}）！點擊前進展開挑戰！`);
     updateUI();
@@ -968,7 +995,7 @@ function openQuiz(isUlt, mode, wrongTarget){
   tag.textContent = isWrongMode
     ? `🔁 錯題電梯 · ${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}`
     : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : isDodge ? ' · 💨 偷襲閃躲' : mode==='heal' ? ' · 💚 補血詠唱' : '');
-  title.textContent = isWrongMode ? '🔁 錯題電梯特訓！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  title.textContent = isWrongMode ? '🔁 錯題電梯特訓！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? `💚 答對恢復 +${healAmt()} HP！` : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
   fb.classList.add('hidden'); nx.classList.add('hidden'); body.innerHTML = '';
 
   if(q.passage==='USE_STORY' && u.story){ passage.textContent=u.story; passage.classList.remove('hidden'); }
@@ -1031,7 +1058,7 @@ function openQuiz(isUlt, mode, wrongTarget){
         };
       } else if(mode === 'heal'){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}`;
-        nx.textContent = '💚 施放補血（+50 HP）！';
+        nx.textContent = `💚 施放補血（+${healAmt()} HP）！`;
         nx.onclick = () => { ov.classList.add('hidden'); resolveQuizHeal(); };
       } else if(isUlt && ultInTime){
         fb.innerHTML = `🔥 限時內答對！<b>${q.ans}</b>${expLine}`;
@@ -1181,18 +1208,19 @@ function resolveAttack(isUlt, mashHits){
 
 function resolveQuizHeal(){
   ensureAudio(); sfxChest();
-  S.hp = Math.min(S.maxHp, S.hp + 50);
+  const hAmt = healAmt();
+  S.hp = Math.min(S.maxHp, S.hp + hAmt);
   S.charge = Math.min(100, S.charge + 25);
   spawnBurst(cvW*0.25, cvH*0.64, '#4ade80', 22);
-  floatDmg = { txt:'💚 +50 HP!', col:'#4ade80', x:cvW*0.25, y:cvH*0.52, t0: performance.now() };
+  floatDmg = { txt:`💚 +${hAmt} HP!`, col:'#4ade80', x:cvW*0.25, y:cvH*0.52, t0: performance.now() };
   const cur = ROOM_TYPES[S.roomIdx];
-  setStageMsg(`💚 補血成功 (+50 HP)！觀察行動條準備下一動！`);
+  setStageMsg(`💚 補血成功 (+${hAmt} HP)！觀察行動條準備下一動！`);
   heroAtb = 0; playerWaitingTurn = false; atbPauseTimer = 0.7;
   updateUI();
 }
 
 function showAmbushAlert(r){
-  const raw = r.atk || 18, def = baseDef(), actual = Math.max(4, Math.round(raw - def));
+  const raw = r.atk || 18, def = baseDef(), actual = calcEnemyDmg(raw);
   document.getElementById('ambushIcon').textContent = r.icon;
   document.getElementById('ambushTitle').textContent = r.kind==='boss' ? `👑 ${r.name} 先手偷襲！` : `⚡ ${r.name} 躲在門後偷襲！`;
   document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b> － 你的防具防禦 <b>${def}</b> ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
@@ -1248,12 +1276,12 @@ const MOB_SKILLS_BY_SHAPE = {
   pillBot: ['電弧針刺！','裂甲爆衝！'],
   voltReaper: ['雷電鐮斬！','高壓閃擊！']
 };
-function getEnemySkill(cur, isAmbush){
+function getEnemySkill(cur, isAmbush, forceUlt){
   const isBoss = cur.kind === 'boss';
   const mobName = (cur.mob && cur.mob.name) || cur.name;
   const bDef = BOSS_SKILLS[mobName];
   if(isBoss && bDef){
-    const useUlt = isAmbush || Math.random() < 0.55;
+    const useUlt = !!forceUlt;
     const name = useUlt ? bDef.ult : bDef.norm[Math.floor(Math.random()*bDef.norm.length)];
     return { name, isUlt: useUlt, col: useUlt ? '#fde047' : bDef.col };
   }
@@ -1276,8 +1304,12 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
   const cur = ROOM_TYPES[S.roomIdx];
   const rawAtk = cur.atk || 18;
   const def = baseDef();
-  const actual = Math.max(4, Math.round(rawAtk - def));
-  const skill = getEnemySkill(cur, isAmbush);
+  const isBoss = cur.kind === 'boss';
+  const bossUlt = bossUltNext();
+  if(isBoss) bossAtkCount++;
+  const actual = Math.round(calcEnemyDmg(rawAtk) * (bossUlt ? 1.5 : 1));
+  const skill = getEnemySkill(cur, isAmbush, bossUlt);
+  let defeated = false;
   const mobIcon = cur.icon || '👻';
   const mobName = (cur.mob && cur.mob.name) || cur.name;
 
@@ -1329,10 +1361,18 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     sfxHurt(); heroHitFx = 1.0;
     spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 30 : 20);
     S.hp = Math.max(0, S.hp - actual);
-    floatDmg = { txt: `-${actual} HP${def>0 ? ' (防減'+Math.min(def,rawAtk-4)+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
+    const blocked = Math.max(0, rawAtk - calcEnemyDmg(rawAtk));
+    floatDmg = { txt: `-${actual} HP${blocked>0 ? ' (防減'+blocked+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
     if(S.hp <= 0){
-      S.hp = S.maxHp;
-      setStageMsg('🏥 體力歸零自動急救！武器防具與已答對題目全部保留，繼續迎戰！');
+      if(S.lives > 1){
+        S.lives--;
+        S.hp = S.maxHp;
+        setStageMsg(`💔 倒下了！消耗 1 顆復活心（剩 💗${S.lives}），記得血少時先補血！`);
+      } else {
+        defeated = true;
+        S.hp = 0;
+        setStageMsg('💔 復活心用完了……');
+      }
     } else if(isAmbush){
       setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
     } else if(isCounter){
@@ -1350,12 +1390,31 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     enemyActing = false;
     enemyAtb = 0;
     atbPauseTimer = 0.25;
+    if(defeated){ showDefeat(); return; }
     if(isAmbush && heroAtb < 100){
       heroAtb = 100;
       playerWaitingTurn = true;
     }
+    if(S.phase === 'battle' && bossUltNext()){
+      const pred = Math.round(calcEnemyDmg(rawAtk) * 1.5);
+      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP${S.hp <= pred ? '，血量不夠快補血！' : '！'}`);
+    }
     updateUI();
   }, delayBefore + 2150);
+}
+function showDefeat(){
+  const cfg = curCfg();
+  document.getElementById('defeatBody').innerHTML = `體力和 3 顆復活心都用完了，被送回 <b>${cfg.floor}F 入口</b>重新挑戰。<br>✅ 裝備、金幣、已掌握的題目<b>全部保留</b>！<br><span style="color:#fde68a">💡 小技巧：血量低於敵人一擊時先「答題補血」，看到魔王蓄力必殺更要先補！</span>`;
+  S.roomIdx = 0; S.phase = 'ready'; S.hp = S.maxHp; S.lives = 3; S.ambushPending = false;
+  bossAtkCount = 0; enemyActing = false;
+  save();
+  document.getElementById('defeatOverlay').classList.remove('hidden');
+  document.getElementById('defeatOkBtn').onclick = () => {
+    document.getElementById('defeatOverlay').classList.add('hidden');
+    heroEnterFx = 1.0;
+    setStageMsg(`🏃 撤退回 ${cfg.floor}F 入口！整理好再出發！`);
+    updateUI();
+  };
 }
 function resolveEnemyCounter(){
   enemyAtb = 0;
@@ -2091,7 +2150,7 @@ function jumpToFloor(targetIdx){
 
   sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
-    S.floorIdx = targetIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
+    S.floorIdx = targetIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false; S.lives = 3;
     S.hp = Math.max(1, Math.min(S.maxHp, S.hp));
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🛗 已切換至 ${targetCfg.floor}F ${targetCfg.theme}（Unit ${targetUnit.n}）！點擊前進挑戰！`);
