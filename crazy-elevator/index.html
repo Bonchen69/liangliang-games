@@ -307,15 +307,15 @@ function baseAtk(){ return WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100;
 function buildFloorRooms(fIdx){
   const cfg = FLOOR_CONFIGS[fIdx];
   const totalQs = getUnitQs(ALL_UNITS[fIdx]).length;
-  // ~10-16 rooms per floor; tougher monsters have real HP (200~420) so weapon upgrades & ultimates matter!
-  const corridorCount = Math.max(8, Math.min(16, Math.round((totalQs - 5) * 0.55)));
-  const mobBaseHp = fIdx < 3 ? 200 : fIdx < 7 ? 280 : 360;
+  // Tighter room count (6~8 corridor rooms + 1 Boss) with much higher monster HP so each fight is meaty!
+  const corridorCount = totalQs >= 30 ? 8 : 6;
+  const mobBaseHp = fIdx < 3 ? 450 : fIdx < 7 ? 620 : 780;
   const rooms = [];
   for(let i=0; i<corridorCount; i++){
-    if(i > 0 && i % 3 === 2) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
+    if(i === 2 || i === 5) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
     else {
       const m = cfg.mobs[i % cfg.mobs.length];
-      const hp = mobBaseHp + (i % 2 === 1 ? 60 : 0);
+      const hp = mobBaseHp + (i % 2 === 1 ? 100 : 0);
       rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp });
     }
   }
