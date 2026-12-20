@@ -432,7 +432,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 <div class="overlay hidden" id="supplyOverlay">
   <div class="modal ultMode">
     <div class="tag ult">🎁 寶箱已開啟！</div>
-    <h2 style="margin:0 0 6px;color:#fef08a;font-size:20px">請選擇一項強化獎勵</h2>
+    <h2 style="margin:0 0 2px;color:#fef08a;font-size:20px">請選擇一項強化獎勵</h2>
+    <div id="supplyCountNote" style="font-size:12px;color:#cbd5e1;font-weight:800;margin-bottom:4px">四項上限皆 Lv.8（全 11 層共 22 個寶箱，無法全滿請自由搭配流派！）</div>
     <div class="supplyGrid" id="supplyGrid"></div>
   </div>
 </div>
@@ -571,6 +572,7 @@ const ARM_DEF = [0, 0, 6, 11, 18, 25, 33, 42, 51];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
 const SHOE_SPD = [0, 100, 113, 127, 141, 156, 172, 189, 206];
 const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
+const HP_MAX = [0, 100, 130, 160, 190, 220, 250, 280, 310];
 function baseAtk(){ return (WPN_ATK[Math.min(8, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(8, Math.max(1, S.armorLv))] || 0; }
 function baseSpd(){ return (SHOE_SPD[Math.min(8, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
@@ -675,7 +677,7 @@ function clearAllTimers(){
 }
 
 function defaultState(){
-  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -687,7 +689,9 @@ function loadState(){
     const rooms = buildFloorRooms(s.floorIdx);
     if(!Number.isInteger(s.roomIdx) || s.roomIdx < 0 || s.roomIdx >= rooms.length) s.roomIdx = 0;
     if(!['ready','battle','supply','cleared'].includes(s.phase)) s.phase = 'ready';
-    s.maxHp = (typeof s.maxHp === 'number' && !isNaN(s.maxHp)) ? Math.max(100, Math.min(999, Math.round(s.maxHp))) : 100;
+    const inferredHpLv = Math.max(1, Math.min(8, Math.round((((typeof s.maxHp === 'number' && !isNaN(s.maxHp)) ? s.maxHp : 100) - 100) / 30) + 1));
+    s.hpLv = Number.isInteger(s.hpLv) ? Math.max(1, Math.min(8, s.hpLv)) : inferredHpLv;
+    s.maxHp = HP_MAX[s.hpLv] || 100;
     s.atkBonus = (typeof s.atkBonus === 'number' && !isNaN(s.atkBonus)) ? Math.max(0, Math.round(s.atkBonus)) : 0;
     s.spdBonus = (typeof s.spdBonus === 'number' && !isNaN(s.spdBonus)) ? Math.max(0, Math.round(s.spdBonus)) : 0;
     s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : s.maxHp;
@@ -697,6 +701,7 @@ function loadState(){
     s.shield = !!s.shield;
     s.lives = Number.isInteger(s.lives) ? Math.max(1, Math.min(3, s.lives)) : 3;
     if(!Array.isArray(s.storySeen)) s.storySeen = [];
+    if(!Array.isArray(s.openedChests)) s.openedChests = [];
     s.atkBuff = !!s.atkBuff;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
     s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
@@ -943,7 +948,11 @@ function renderDeck(){
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
-    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">自由選擇：升級武器 / 升級防具 / 升級鞋子 / 增加血量</span>`;
+    const cKey = `${S.floorIdx}:${S.roomIdx}`;
+    const alreadyOpened = (S.openedChests || []).includes(cKey);
+    btn.innerHTML = alreadyOpened
+      ? `<span class="big">💰 答對 1 題領取寶箱金幣！</span><span class="sub">此寶箱已領過強化，本次開啟改贈 💰 +80 金幣</span>`
+      : `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">自由選擇：升級武器 / 升級防具 / 升級鞋子 / 增加血量</span>`;
     btn.onclick = () => openQuiz(false, 'supply');
     deck.appendChild(btn);
   } else {
@@ -997,7 +1006,10 @@ function enterRoom(idx){
     S.ambushPending = !!((r.kind==='enemy' || r.kind==='boss') && r.ambush);
     if(r.kind === 'supply'){
       S.phase = 'supply';
-      setStageMsg('🎁 發現安全補給房！答對 1 題英文即可自選寶箱強化！');
+      const already = (S.openedChests || []).includes(`${S.floorIdx}:${idx}`);
+      setStageMsg(already
+        ? '🎁 這個寶箱之前已經領過強化，答對 1 題可再領 💰 +80 金幣！'
+        : '🎁 發現安全補給房！答對 1 題英文即可自選寶箱強化！');
     } else if(r.kind === 'boss'){
       S.phase = 'battle';
       const doneSet = new Set(curDoneList());
@@ -1596,6 +1608,17 @@ function grantSupplyReward(){
   sfxChest(); chestOpenFx = 1.0;
   spawnBurst(cvW*0.54, cvH*0.52, '#fde047', 22);
 
+  if(!Array.isArray(S.openedChests)) S.openedChests = [];
+  const cKey = `${S.floorIdx}:${S.roomIdx}`;
+  if(S.openedChests.includes(cKey)){
+    S.coins += 80;
+    S.phase = 'cleared';
+    floatDmg = { txt:'💰 +80 金幣!', col:'#fde047', x:cvW*0.54, y:cvH*0.44, t0: performance.now() };
+    setStageMsg('💰 舊寶箱重開獎勵：獲得 +80 金幣！（每座寶箱的永久升級限領 1 次）');
+    updateUI();
+    return;
+  }
+
   const ov = document.getElementById('supplyOverlay');
   const grid = document.getElementById('supplyGrid');
   grid.innerHTML = '';
@@ -1609,6 +1632,11 @@ function grantSupplyReward(){
   const shoeMax = S.shoeLv >= 8;
   const curSpd = baseSpd();
   const nextSpd = shoeMax ? curSpd : (SHOE_SPD[S.shoeLv + 1] + (S.spdBonus || 0));
+  const hpMax = S.hpLv >= 8;
+  const nextMaxHp = hpMax ? S.maxHp : HP_MAX[S.hpLv + 1];
+
+  const noteEl = document.getElementById('supplyCountNote');
+  if(noteEl) noteEl.textContent = `四項上限皆 Lv.8 · 寶箱配點進度：${S.openedChests.length + 1} / 22（無法全滿，打造你的流派！）`;
 
   const options = [
     {
@@ -1651,16 +1679,27 @@ function grantSupplyReward(){
       cls: 'hp',
       icon: '❤️',
       title: '增加血量',
-      sub: '上限 +30 並立即 +60 HP',
-      stat: `上限 ${S.maxHp} → ${S.maxHp + 30}`,
-      disabled: false,
+      sub: hpMax ? '血量已達最高等級' : `Lv.${S.hpLv} → Lv.${S.hpLv + 1}（立即 +60）`,
+      stat: hpMax ? '已滿級 Lv.8' : `上限 ${S.maxHp} → ${nextMaxHp}`,
+      disabled: hpMax,
       apply: () => {
-        S.maxHp += 30;
+        S.hpLv++;
+        S.maxHp = HP_MAX[S.hpLv];
         S.hp = Math.min(S.maxHp, S.hp + 60);
-        return `❤️ 血量上限 +30（目前 ${S.hp}/${S.maxHp}）！`;
+        return `❤️ 血量升至 Lv.${S.hpLv}（上限 ${S.maxHp}，目前 ${S.hp}/${S.maxHp}）！`;
       }
     }
   ];
+
+  // Fallback just in case an older save already maxed all 4
+  if(options.every(o => o.disabled)){
+    S.openedChests.push(cKey);
+    S.coins += 120;
+    S.phase = 'cleared';
+    setStageMsg('🏆 四項全滿級！寶箱改贈 💰 +120 金幣！');
+    updateUI();
+    return;
+  }
 
   options.forEach(opt => {
     const b = document.createElement('button');
@@ -1669,6 +1708,7 @@ function grantSupplyReward(){
     b.innerHTML = `<span class="scIcon">${opt.icon}</span><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span><span class="scStat">${opt.stat}</span>`;
     b.onclick = () => {
       const msg = opt.apply();
+      if(!S.openedChests.includes(cKey)) S.openedChests.push(cKey);
       sfxChest();
       spawnBurst(cvW*0.54, cvH*0.52, '#4ade80', 18);
       ov.classList.add('hidden');
