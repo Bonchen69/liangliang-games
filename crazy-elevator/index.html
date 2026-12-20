@@ -63,6 +63,14 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 
 .stageMsg{position:absolute;left:10px;right:10px;bottom:8px;z-index:4;text-align:center;pointer-events:none}
 .stageMsg span{display:inline-block;background:rgba(10,14,24,.88);border:1.5px solid rgba(250,204,21,.62);color:#fef08a;padding:5px 12px;border-radius:10px;font-size:13px;font-weight:800;max-width:100%}
+.enemySkillBanner{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) scale(.7);z-index:7;pointer-events:none;opacity:0;transition:transform .2s cubic-bezier(.2,1.15,.35,1.25),opacity .18s;max-width:92%;text-align:center}
+.enemySkillBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.enemySkillBanner .esbBox{display:inline-block;padding:8px 18px;border-radius:14px;background:linear-gradient(135deg,rgba(127,29,29,.95),rgba(15,23,42,.95));border:2.5px solid #fb923c;box-shadow:0 8px 28px rgba(0,0,0,.85),0 0 22px rgba(249,115,22,.65)}
+.enemySkillBanner.ult .esbBox{background:linear-gradient(135deg,rgba(153,27,27,.97),rgba(88,28,135,.97));border-color:#fde047;box-shadow:0 8px 34px rgba(0,0,0,.9),0 0 32px rgba(250,204,21,.8)}
+.enemySkillBanner .esbWho{font-size:11.5px;font-weight:900;color:#fecaca;letter-spacing:.4px}
+.enemySkillBanner.ult .esbWho{color:#fef08a}
+.enemySkillBanner .esbName{font-size:clamp(18px,5vw,23px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 12px rgba(248,113,113,.85);margin-top:1px;white-space:nowrap}
+.enemySkillBanner.ult .esbName{color:#fef9c3;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 16px rgba(250,204,21,.9)}
 
 /* High-Contrast Brushed-Steel + Gold Double Doors */
 .doorWrap{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
@@ -156,6 +164,21 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .badgeCard .bt{font-size:12px;font-weight:900;color:#fef08a}
 .badgeCard .bs{font-size:10.5px;color:#94a3b8}
 
+/* Treasure Chest 4-Choice Reward Grid */
+.supplyGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 4px}
+.supplyCard{background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f59e0b;border-radius:14px;padding:12px 8px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;transition:transform .08s,border-color .15s,filter .15s;box-shadow:0 4px 0 #451a03}
+.supplyCard:active:not(:disabled){transform:translateY(2px)}
+.supplyCard:disabled{opacity:.42;filter:grayscale(.85);cursor:not-allowed;border-color:#475569;box-shadow:none}
+.supplyCard.atk{border-color:#fb7185;box-shadow:0 4px 0 #4c0519}
+.supplyCard.wpn{border-color:#38bdf8;box-shadow:0 4px 0 #0c4a6e}
+.supplyCard.arm{border-color:#a78bfa;box-shadow:0 4px 0 #2e1065}
+.supplyCard.hp{border-color:#4ade80;box-shadow:0 4px 0 #14532d}
+.supplyCard .scIcon{font-size:30px;line-height:1.1}
+.supplyCard .scTitle{font-size:15px;font-weight:900;color:#fef08a}
+.supplyCard .scSub{font-size:11.5px;font-weight:700;color:#cbd5e1;line-height:1.35}
+.supplyCard .scStat{font-size:11px;font-weight:900;color:#4ade80;background:rgba(15,23,42,.85);border:1px solid rgba(148,163,184,.35);border-radius:99px;padding:2px 8px;margin-top:2px}
+.ambushSkipBtn{display:block;width:100%;padding:9px;border-radius:12px;background:#1e293b;border:1.5px solid #64748b;color:#cbd5e1;font-size:13.5px;font-weight:800;margin-top:8px}
+
 /* Mobile / Tablet Landscape Responsive Split Layout (fixes squished 844x390 stage!) */
 @media (orientation: landscape) and (max-height: 520px){
   #app{max-width:100%;border-left:none;border-right:none}
@@ -217,6 +240,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
           <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
         </div>
         <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
+        <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
         <div class="doorWrap" id="doorWrap">
           <div class="doorHalf left"></div>
@@ -291,7 +315,18 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div id="ambushIcon" style="font-size:52px;line-height:1.1;margin:4px 0">👻</div>
     <h2 id="ambushTitle" style="margin:0 0 6px;color:#fca5a5">怪物躲在門後偷襲！</h2>
     <p id="ambushBody" style="font-size:14.5px;line-height:1.55;color:#e2e8f0;margin:6px 0 10px"></p>
-    <button class="primaryBtn" id="ambushOkBtn" style="background:linear-gradient(180deg,#f87171,#dc2626);color:#fff;box-shadow:0 4px 0 #7f1d1d">🛡️ 承受攻擊並開始反擊！</button>
+    <button class="primaryBtn goGreen" id="ambushDodgeBtn">⚡ 答題閃躲偷襲！（答對 0 傷害）</button>
+    <button class="ambushSkipBtn" id="ambushOkBtn">🛡️ 不閃躲，直接承受攻擊</button>
+  </div>
+</div>
+
+<!-- Supply Chest Choice Modal -->
+<div class="overlay hidden" id="supplyOverlay">
+  <div class="modal ultMode">
+    <div class="tag ult">🎁 寶箱已開啟！</div>
+    <h2 style="margin:0 0 4px;color:#fef08a;font-size:20px">請選擇一項強化獎勵</h2>
+    <div id="supplyBonusNote" style="font-size:12.5px;color:#86efac;font-weight:800;margin-bottom:4px">已額外獲得 🧪 體力藥水 +1！</div>
+    <div class="supplyGrid" id="supplyGrid"></div>
   </div>
 </div>
 
@@ -362,7 +397,7 @@ function getUnitQs(u){
 const WPN_ATK = [0, 100, 155, 220, 295, 380];
 const ARM_DEF = [0, 0, 8, 16, 25, 36];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '傳說聖甲'];
-function baseAtk(){ return WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100; }
+function baseAtk(){ return (WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(5, Math.max(1, S.armorLv))] || 0; }
 
 function buildFloorRooms(fIdx){
@@ -404,6 +439,8 @@ function beep(f,d,t='sine',v=0.11,sl=0){
   o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now+d);
 }
 function sfxLaser(ult){ beep(ult?820:540,ult?0.3:0.16,'sawtooth',ult?0.15:0.11,ult?-480:-280); if(ult) setTimeout(()=>beep(1240,0.22,'triangle',0.12,-600),70); }
+function sfxEnemyCharge(ult){ beep(ult?180:220,ult?0.42:0.28,'sawtooth',ult?0.11:0.08,ult?280:160); }
+function sfxEnemyAtk(ult){ beep(ult?460:340,ult?0.32:0.2,'square',ult?0.13:0.1,ult?-320:-200); if(ult) setTimeout(()=>beep(220,0.26,'sawtooth',0.11,-140),80); }
 function sfxHurt(){ beep(150,0.22,'square',0.13,-80); }
 function sfxChest(){ beep(523,0.09,'triangle',0.12); setTimeout(()=>beep(659,0.09,'triangle',0.12),80); setTimeout(()=>beep(880,0.16,'triangle',0.12),160); }
 function sfxStep(){ beep(180,0.06,'triangle',0.07,40); }
@@ -431,17 +468,21 @@ function clearAllTimers(){
   activeTimers = [];
   clearInterval(timerInt);
   transitioning = false;
+  enemyActing = false;
+  enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0;
+  const esb = document.getElementById('enemySkillBanner');
+  if(esb) esb.classList.remove('show','ult');
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['ambushOverlay','supplyOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
 
 function defaultState(){
-  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, weaponLv:1, armorLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, weaponLv:1, armorLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -453,8 +494,9 @@ function loadState(){
     const rooms = buildFloorRooms(s.floorIdx);
     if(!Number.isInteger(s.roomIdx) || s.roomIdx < 0 || s.roomIdx >= rooms.length) s.roomIdx = 0;
     if(!['ready','battle','supply','cleared'].includes(s.phase)) s.phase = 'ready';
-    s.maxHp = 100;
-    s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : 100;
+    s.maxHp = (typeof s.maxHp === 'number' && !isNaN(s.maxHp)) ? Math.max(100, Math.min(999, Math.round(s.maxHp))) : 100;
+    s.atkBonus = (typeof s.atkBonus === 'number' && !isNaN(s.atkBonus)) ? Math.max(0, Math.round(s.atkBonus)) : 0;
+    s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : s.maxHp;
     s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(5, s.weaponLv)) : 1;
     s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(5, s.armorLv)) : 1;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
@@ -484,6 +526,7 @@ let ROOM_TYPES = buildFloorRooms(S.floorIdx);
 
 let beamFx=0, beamUlt=false, enemyHitFx=0, heroHitFx=0, walkFx=0, chestOpenFx=0;
 let heroEnterFx=0, enemyEnterFx=0, transitioning=false;
+let enemyChargeFx=0, enemyAtkFx=0, enemyAtkUlt=false, enemyAtkCol='#f87171', enemyActing=false, stageShakeFx=0;
 let floatDmg=null, particles=[];
 
 /* ==================== 4. 介面更新 ==================== */
@@ -527,7 +570,7 @@ function updateUI(){
   document.getElementById('hudFloorNum').textContent = cfg.floor + 'F';
   document.getElementById('hudUnitNum').textContent = 'UNIT ' + u.n;
   document.getElementById('topHpFill').style.width = Math.max(0,(S.hp/S.maxHp)*100) + '%';
-  document.getElementById('topHpTxt').textContent = Math.max(0, Math.round(S.hp));
+  document.getElementById('topHpTxt').textContent = `${Math.max(0, Math.round(S.hp))}/${S.maxHp}`;
   document.getElementById('gearWpn').textContent = `🔦 Lv.${S.weaponLv} 攻${baseAtk()}`;
   document.getElementById('gearArm').textContent = `🛡️ Lv.${S.armorLv} 防${baseDef()}`;
   document.getElementById('gearPot').textContent = `🧪 ${S.potions||0}`;
@@ -551,6 +594,7 @@ function updateUI(){
   renderShaft();
   renderTrack();
   renderDeck();
+  if(enemyActing) Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   save();
 }
 
@@ -590,7 +634,7 @@ function renderDeck(){
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
-    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">隨機獲得：武器升級 / 防具升級 / 體力藥水 / 滿氣電池</span>`;
+    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">自由選擇：加攻擊力 / 升級武器 / 升級防具 / 增加血量</span>`;
     btn.onclick = () => openQuiz(false, 'supply');
     deck.appendChild(btn);
   } else {
@@ -646,7 +690,7 @@ function enterRoom(idx){
     S.ambushPending = !!((r.kind==='enemy' || r.kind==='boss') && r.ambush);
     if(r.kind === 'supply'){
       S.phase = 'supply';
-      setStageMsg('🎁 發現安全補給房！答對 1 題英文即可打開寶箱拿武器或防具！');
+      setStageMsg('🎁 發現安全補給房！答對 1 題英文即可自選寶箱強化！');
     } else if(r.kind === 'boss'){
       S.phase = 'battle';
       const doneSet = new Set(curDoneList());
@@ -671,6 +715,10 @@ function enterRoom(idx){
 
   sched(() => {
     transitioning = false;
+  enemyActing = false;
+  enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0;
+  const esb = document.getElementById('enemySkillBanner');
+  if(esb) esb.classList.remove('show','ult');
     if(S.ambushPending){
       showAmbushAlert(r);
     } else {
@@ -717,9 +765,28 @@ function descendToNextFloor(){
 
 /* ==================== 5. 答題與搓大招系統 ==================== */
 let timerInt = null;
-function pickQuestion(){
+function isReadingQ(x){
+  return !!(x.q.type === 'read' || x.q.passage || x.cat === 'r');
+}
+function isQuickQ(x){
+  if(isReadingQ(x)) return false;
+  if(x.q.type === 'spot') return false;
+  if((x.q.choices || []).some(c => String(c).length > 26)) return false;
+  return true;
+}
+function pickQuestion(preferShort){
   const qs = curQs(), ds = new Set(curDoneList());
   let pool = qs.filter(x => !ds.has(x.id));
+  if(preferShort){
+    const quickUndone = pool.filter(isQuickQ);
+    const nonReadUndone = pool.filter(x => !isReadingQ(x));
+    if(quickUndone.length > 0) pool = quickUndone;
+    else if(nonReadUndone.length > 0) pool = nonReadUndone;
+    else {
+      const quickAll = qs.filter(isQuickQ);
+      pool = quickAll.length > 0 ? quickAll : qs.filter(x => !isReadingQ(x));
+    }
+  }
   if(pool.length === 0) pool = qs.slice();
   return pool[Math.floor(Math.random() * pool.length)];
 }
@@ -727,9 +794,10 @@ function pickQuestion(){
 function openQuiz(isUlt, mode, wrongTarget){
   ensureAudio();
   const isWrongMode = (mode === 'wrong' && wrongTarget);
+  const isDodge = (mode === 'dodge');
   const u = isWrongMode ? ALL_UNITS[wrongTarget.fIdx] : curUnit();
   const cfg = isWrongMode ? FLOOR_CONFIGS[wrongTarget.fIdx] : curCfg();
-  const entry = isWrongMode ? wrongTarget.entry : pickQuestion();
+  const entry = isWrongMode ? wrongTarget.entry : pickQuestion(isUlt || isDodge);
   const q = entry.q;
   const wrongKey = `${isWrongMode ? wrongTarget.fIdx : S.floorIdx}:${entry.id}`;
   const ov = document.getElementById('quizOverlay'), modal = document.getElementById('quizModal');
@@ -742,8 +810,8 @@ function openQuiz(isUlt, mode, wrongTarget){
   tag.className = 'tag' + (isUlt ? ' ult' : '');
   tag.textContent = isWrongMode
     ? `🔁 錯題電梯 · ${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}`
-    : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : mode==='heal' ? ' · 💚 補血詠唱' : '');
-  title.textContent = isWrongMode ? '🔁 錯題電梯特訓！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+    : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : isDodge ? ' · 💨 偷襲閃躲' : mode==='heal' ? ' · 💚 補血詠唱' : '');
+  title.textContent = isWrongMode ? '🔁 錯題電梯特訓！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
   fb.classList.add('hidden'); nx.classList.add('hidden'); body.innerHTML = '';
 
   if(q.passage==='USE_STORY' && u.story){ passage.textContent=u.story; passage.classList.remove('hidden'); }
@@ -788,6 +856,20 @@ function openQuiz(isUlt, mode, wrongTarget){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
         nx.textContent = '🎁 打開補給寶箱！';
         nx.onclick = () => { ov.classList.add('hidden'); grantSupplyReward(); };
+      } else if(isDodge){
+        fb.innerHTML = `💨 閃躲成功！<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#4ade80">成功避開偷襲，0 傷害並獲得 ⚡ 大招能量 +15%！</span>`;
+        nx.textContent = '⚡ 帥氣閃躲，輪到我反擊！';
+        nx.onclick = () => {
+          ov.classList.add('hidden');
+          S.ambushPending = false;
+          S.charge = Math.min(100, S.charge + 15);
+          sfxChest();
+          spawnBurst(cvW*0.25, cvH*0.64, '#38bdf8', 22);
+          floatDmg = { txt:'💨 MISS! 閃躲成功!', col:'#38bdf8', x:cvW*0.25, y:cvH*0.50, t0: performance.now() };
+          const cur = ROOM_TYPES[S.roomIdx];
+          setStageMsg(`💨 完美閃躲！${cur.name} 的偷襲完全沒打中！輪到你反擊！`);
+          updateUI();
+        };
       } else if(mode === 'heal'){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
         nx.textContent = '💚 施放補血（+50 HP）！';
@@ -812,10 +894,11 @@ function openQuiz(isUlt, mode, wrongTarget){
         nx.onclick = () => { ov.classList.add('hidden'); startWrongDrill(); };
         return;
       }
-      nx.textContent = mode==='supply' ? '🔄 再挑戰一次寶箱' : '🛡️ 承受敵人反擊';
+      nx.textContent = mode==='supply' ? '🔄 再挑戰一次寶箱' : isDodge ? '🛡️ 閃躲失敗，承受偷襲' : '🛡️ 承受敵人反擊';
       nx.onclick = () => {
         ov.classList.add('hidden');
         if(mode==='supply'){ setStageMsg('🔐 寶箱還沒打開！再按一次答題開鎖吧！'); updateUI(); }
+        else if(isDodge){ S.ambushPending = false; resolveEnemyHit(true); }
         else resolveEnemyCounter();
       };
     }
@@ -912,7 +995,12 @@ function resolveAttack(isUlt, mashHits){
         else { setStageMsg('🏆 終極主宰被擊敗！收集全部 11 枚頭目徽章！'); sched(() => showGrandVictory(), 900); }
       }
     } else {
-      setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      if(!isUlt && Math.random() < 0.40){
+        setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！` : `⚡ 命中（-${dmgNum}）！小心，${cfg.boss.name} 正在蓄力反擊！`);
+        resolveEnemyHit(false, true, 950);
+      } else {
+        setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      }
     }
   } else {
     // Normal corridor monster uses real HP vs real Weapon ATK!
@@ -928,8 +1016,8 @@ function resolveAttack(isUlt, mashHits){
     } else {
       // Monster counterattacks when it survives a non-ultimate hit (30% chance)
       if(!isUlt && Math.random() < 0.30){
-        setStageMsg(`⚡ 造成 ${dmgNum} 傷害！但 ${cur.name} 趁機反擊！`);
-        sched(() => resolveEnemyHit(false, true), 480);
+        setStageMsg(`⚡ 造成 ${dmgNum} 傷害！小心，${cur.name} 正在蓄力反擊！`);
+        resolveEnemyHit(false, true, 950);
       } else {
         setStageMsg(`⚡ 造成 ${dmgNum} 點傷害！${cur.name} 還剩 ${S.enemyHp} HP，再攻一次！`);
       }
@@ -943,13 +1031,11 @@ function resolveQuizHeal(){
   S.hp = Math.min(S.maxHp, S.hp + 50);
   S.charge = Math.min(100, S.charge + 25);
   spawnBurst(cvW*0.25, cvH*0.64, '#4ade80', 22);
-  floatDmg = { txt:'💚 +50 HP!', col:'#4ade80', t0: performance.now() };
+  floatDmg = { txt:'💚 +50 HP!', col:'#4ade80', x:cvW*0.25, y:cvH*0.52, t0: performance.now() };
   const cur = ROOM_TYPES[S.roomIdx];
-  setStageMsg(`💚 補血成功 (+50 HP)！小心，${cur.name} 趁你補血發動攻擊！`);
+  setStageMsg(`💚 補血成功 (+50 HP)！小心，${cur.name} 趁你補血準備反擊！`);
   updateUI();
-  sched(() => {
-    if(S.phase === 'battle') resolveEnemyHit(false, true);
-  }, 600);
+  if(S.phase === 'battle') resolveEnemyHit(false, true, 850);
 }
 
 function usePotion(){
@@ -957,7 +1043,7 @@ function usePotion(){
   ensureAudio(); sfxChest();
   S.potions--;
   S.hp = Math.min(S.maxHp, S.hp + 60);
-  floatDmg = { txt:'🧪 +60 HP!', col:'#4ade80', t0: performance.now() };
+  floatDmg = { txt:'🧪 +60 HP!', col:'#4ade80', x:cvW*0.25, y:cvH*0.52, t0: performance.now() };
   setStageMsg(`🧪 喝下體力藥水！體力恢復至 ${S.hp}/${S.maxHp}（剩 ${S.potions} 瓶）`);
   updateUI();
 }
@@ -966,9 +1052,14 @@ function showAmbushAlert(r){
   const raw = r.atk || 18, def = baseDef(), actual = Math.max(4, Math.round(raw - def));
   document.getElementById('ambushIcon').textContent = r.icon;
   document.getElementById('ambushTitle').textContent = r.kind==='boss' ? `👑 ${r.name} 先手偷襲！` : `⚡ ${r.name} 躲在門後偷襲！`;
-  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b> － 你的防具防禦 <b>${def}</b> ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b>`;
+  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b> － 你的防具防禦 <b>${def}</b> ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
   const ov = document.getElementById('ambushOverlay');
   ov.classList.remove('hidden');
+  document.getElementById('ambushDodgeBtn').onclick = () => {
+    ov.classList.add('hidden');
+    openQuiz(false, 'dodge');
+  };
+  document.getElementById('ambushOkBtn').textContent = `🛡️ 不閃躲，直接承受 (-${actual} HP)`;
   document.getElementById('ambushOkBtn').onclick = () => {
     ov.classList.add('hidden');
     S.ambushPending = false;
@@ -976,50 +1067,227 @@ function showAmbushAlert(r){
   };
 }
 
-function resolveEnemyHit(isAmbush, isCounter){
-  sfxHurt(); heroHitFx = 1.0;
+const BOSS_SKILLS = {
+  '幻影國王': { norm:['王冠閃斬！','幻影權杖擊！'], ult:'幻影王冠毀滅炮！', col:'#c084fc' },
+  '超級警長機甲': { norm:['高壓電擊棍！','警報衝撞！'], ult:'終極警長雷射網！', col:'#38bdf8' },
+  '時間守門巨像': { norm:['指針橫掃！','砂礫重錘！'], ult:'時光凍結崩擊！', col:'#facc15' },
+  '暗黑冠軍巨人': { norm:['重裝扣籃擊！','暗影勾拳！'], ult:'冠軍破地衝擊波！', col:'#fb923c' },
+  '午夜指揮家': { norm:['魔音鞭擊！','黑夜節拍斬！'], ult:'午夜交響毀滅曲！', col:'#f472b6' },
+  '失控霓虹列車長': { norm:['鐵軌撞擊！','蒸汽噴射！'], ult:'暴走霓虹貫穿炮！', col:'#22d3ee' },
+  '星際重力魔像': { norm:['隕石拳擊！','星塵衝擊！'], ult:'黑洞重力坍縮！', col:'#818cf8' },
+  '古代法老守衛': { norm:['黃金權杖擊！','沙暴吐息！'], ult:'法老咒印天罰！', col:'#fde047' },
+  '鋼鐵工匠巨獸': { norm:['鐵錘重砸！','齒輪飛射！'], ult:'熔岩鍛造爆裂擊！', col:'#f97316' },
+  '情緒迷霧魔導': { norm:['迷霧尖刺！','幻象震盪！'], ult:'深淵迷霧吞噬波！', col:'#5eead4' },
+  '瘋狂電梯終極主宰': { norm:['龍爪裂空！','高壓電弧斬！'], ult:'終極電梯墜落滅世炮！', col:'#ef4444' }
+};
+const MOB_SKILLS_BY_SHAPE = {
+  riotCop: ['警棍重砸！','防暴盾衝撞！'],
+  cop: ['手電強光擊！','飛撲壓制！'],
+  swatBot: ['鎮暴光束！','機械重擊！'],
+  ironGuard: ['鐵臂揮擊！','警戒脈衝！'],
+  theaterGhost: ['詭笑鬼爪！','布幕暗襲！'],
+  hauntedMirror: ['碎鏡射線！','倒影飛刃！'],
+  hourglass: ['逆流砂擊！','時間裂隙！'],
+  flyPage: ['紙刃亂舞！','旋風翻頁！'],
+  shadowBall: ['暗影彈跳撞！','裂齒飛咬！'],
+  glovePuppet: ['連鎖直拳！','上勾重擊！'],
+  drumImp: ['震耳鼓波！','狂亂連擊！'],
+  violinWisp: ['燃火弦音！','鬼火飛矢！'],
+  trafficEye: ['紅燈強光炮！','號誌閃衝！'],
+  conductor: ['檢票利爪！','幽靈鳴笛！'],
+  ufoBug: ['光束掃射！','觸鬚突刺！'],
+  nebulaSlime: ['星雲飛彈！','黏液重壓！'],
+  dinoSkull: ['骨牙撕咬！','火焰咆哮！'],
+  terracotta: ['陶槍突刺！','泥甲衝撞！'],
+  marionette: ['絲線絞擊！','木偶撲擊！'],
+  gearSpider: ['鋸齒旋切！','鐵足連踢！'],
+  balloonFace: ['氣壓爆裂！','蒼白俯衝！'],
+  pillBot: ['電弧針刺！','裂甲爆衝！'],
+  voltReaper: ['雷電鐮斬！','高壓閃擊！']
+};
+function getEnemySkill(cur, isAmbush){
+  const isBoss = cur.kind === 'boss';
+  const mobName = (cur.mob && cur.mob.name) || cur.name;
+  const bDef = BOSS_SKILLS[mobName];
+  if(isBoss && bDef){
+    const useUlt = isAmbush || Math.random() < 0.55;
+    const name = useUlt ? bDef.ult : bDef.norm[Math.floor(Math.random()*bDef.norm.length)];
+    return { name, isUlt: useUlt, col: useUlt ? '#fde047' : bDef.col };
+  }
+  const shape = cur.mob && cur.mob.shape;
+  const pool = MOB_SKILLS_BY_SHAPE[shape] || ['暗影突襲！','狂怒重擊！','怨靈飛撲！'];
+  const useUlt = !!(isAmbush && Math.random() < 0.4);
+  const baseName = pool[Math.floor(Math.random()*pool.length)];
+  return {
+    name: useUlt ? `必殺・${baseName}` : baseName,
+    isUlt: useUlt,
+    col: useUlt ? '#fb923c' : ((cur.mob && cur.mob.aura) || '#f87171')
+  };
+}
+
+function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
+  if(enemyActing) return;
+  enemyActing = true;
+  updateUI();
+
   const cur = ROOM_TYPES[S.roomIdx];
   const rawAtk = cur.atk || 18;
   const def = baseDef();
   const actual = Math.max(4, Math.round(rawAtk - def));
-  S.hp = Math.max(0, S.hp - actual);
-  floatDmg = { txt: `-${actual} HP${def>0 ? ' (防減'+Math.min(def,rawAtk-4)+')' : ''}`, col:'#f87171', t0: performance.now() };
-  if(S.hp <= 0){
-    S.hp = S.maxHp;
-    setStageMsg('🏥 體力歸零自動急救！武器防具與已答對題目全部保留，繼續迎戰！');
-  } else if(isAmbush){
-    setStageMsg(`⚡ 被 ${cur.name} 偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
-  } else if(isCounter){
-    setStageMsg(`💥 ${cur.name} 趁機反擊扣了 ${actual} HP！升級防具可以更抗打！`);
-  } else {
-    setStageMsg(`💥 答錯被反擊扣了 ${actual} HP（防具減傷 ${def}）！看清楚再攻！`);
-  }
-  updateUI();
+  const skill = getEnemySkill(cur, isAmbush);
+  const mobIcon = cur.icon || '👻';
+  const mobName = (cur.mob && cur.mob.name) || cur.name;
+
+  // Phase 1: Wait for player's attack animation to finish, then shout skill name & charge!
+  sched(() => {
+    if(!ROOM_TYPES[S.roomIdx] || S.phase !== 'battle'){ enemyActing = false; updateUI(); return; }
+    const esb = document.getElementById('enemySkillBanner');
+    document.getElementById('esbWho').textContent = skill.isUlt ? `🔥 ${mobIcon} ${mobName} · 必殺技！` : `${mobIcon} ${mobName}`;
+    document.getElementById('esbName').textContent = `「${skill.name}」`;
+    esb.classList.toggle('ult', skill.isUlt);
+    esb.classList.add('show');
+
+    enemyChargeFx = 1.0;
+    enemyAtkUlt = skill.isUlt;
+    enemyAtkCol = skill.col;
+    sfxEnemyCharge(skill.isUlt);
+    setStageMsg(`${mobIcon} ${mobName} 使出「${skill.name}」！`);
+  }, delayBefore);
+
+  // Phase 2: Launch visible attack animation from enemy toward hero!
+  sched(() => {
+    if(!ROOM_TYPES[S.roomIdx] || S.phase !== 'battle'){
+      const esb = document.getElementById('enemySkillBanner');
+      if(esb) esb.classList.remove('show','ult');
+      enemyActing = false; updateUI(); return;
+    }
+    enemyChargeFx = 0;
+    enemyAtkFx = 1.0;
+    stageShakeFx = skill.isUlt ? 1.0 : 0.65;
+    sfxEnemyAtk(skill.isUlt);
+  }, delayBefore + 620);
+
+  // Phase 3: Impact on hero & apply damage!
+  sched(() => {
+    if(!ROOM_TYPES[S.roomIdx] || S.phase !== 'battle'){
+      const esb = document.getElementById('enemySkillBanner');
+      if(esb) esb.classList.remove('show','ult');
+      enemyActing = false; updateUI(); return;
+    }
+    sfxHurt(); heroHitFx = 1.0;
+    spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 26 : 16);
+    S.hp = Math.max(0, S.hp - actual);
+    floatDmg = { txt: `-${actual} HP${def>0 ? ' (防減'+Math.min(def,rawAtk-4)+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
+    if(S.hp <= 0){
+      S.hp = S.maxHp;
+      setStageMsg('🏥 體力歸零自動急救！武器防具與已答對題目全部保留，繼續迎戰！');
+    } else if(isAmbush){
+      setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
+    } else if(isCounter){
+      setStageMsg(`💥 ${cur.name}「${skill.name}」反擊扣了 ${actual} HP！升級防具可以更抗打！`);
+    } else {
+      setStageMsg(`💥 答錯被「${skill.name}」反擊扣了 ${actual} HP（防具減傷 ${def}）！看清楚再攻！`);
+    }
+    updateUI();
+  }, delayBefore + 880);
+
+  // Phase 4: Hide banner & unlock player controls!
+  sched(() => {
+    const esb = document.getElementById('enemySkillBanner');
+    if(esb) esb.classList.remove('show','ult');
+    enemyActing = false;
+    updateUI();
+  }, delayBefore + 1480);
 }
-function resolveEnemyCounter(){ resolveEnemyHit(false, false); }
+function resolveEnemyCounter(){ resolveEnemyHit(false, false, 120); }
 
 function grantSupplyReward(){
   sfxChest(); chestOpenFx = 1.0;
   spawnBurst(cvW*0.54, cvH*0.52, '#fde047', 22);
   S.potions = (S.potions || 0) + 1; // Every supply room ALSO grants +1 potion!
-  let msg = '';
-  if(S.hp <= 55){
-    S.hp = Math.min(S.maxHp, S.hp + 60);
-    msg = '❤️ 喝下大急救藥水 (+60 HP) ＋ 額外獲得 🧪藥水 +1！';
-  } else if(S.weaponLv <= S.armorLv && S.weaponLv < 5){
-    S.weaponLv++;
-    msg = `🔦 武器升至 Lv.${S.weaponLv}（攻 ${baseAtk()}）＋ 附贈 🧪藥水 +1！`;
-  } else if(S.armorLv < 5){
-    S.armorLv++;
-    msg = `🛡️ 防具升級【${ARM_NAME[S.armorLv]}】Lv.${S.armorLv}（防 ${baseDef()}）＋ 附贈 🧪藥水 +1！`;
-  } else if(S.weaponLv < 5){
-    S.weaponLv++;
-    msg = `🔦 武器升至 Lv.${S.weaponLv}（攻 ${baseAtk()}）＋ 附贈 🧪藥水 +1！`;
-  } else {
-    S.charge = 100; S.coins += 150; S.hp = Math.min(S.maxHp, S.hp + 40);
-    msg = '⚡ 滿級補給！大招 100% ＋ 補血 +40 ＋ 🧪藥水 +1！';
-  }
-  S.phase = 'cleared'; setStageMsg(msg); updateUI();
+
+  const ov = document.getElementById('supplyOverlay');
+  const grid = document.getElementById('supplyGrid');
+  grid.innerHTML = '';
+
+  const curAtk = baseAtk();
+  const wpnMax = S.weaponLv >= 5;
+  const nextWpnAtk = wpnMax ? curAtk : (WPN_ATK[S.weaponLv + 1] + (S.atkBonus || 0));
+  const armMax = S.armorLv >= 5;
+  const curDef = baseDef();
+  const nextDef = armMax ? curDef : ARM_DEF[S.armorLv + 1];
+
+  const options = [
+    {
+      cls: 'atk',
+      icon: '⚔️',
+      title: '加攻擊力',
+      sub: '永久增加基礎攻擊力',
+      stat: `攻 ${curAtk} → ${curAtk + 30}`,
+      disabled: false,
+      apply: () => {
+        S.atkBonus = (S.atkBonus || 0) + 30;
+        return `⚔️ 攻擊力永久 +30！目前攻擊 ${baseAtk()} ＋ 附贈 🧪藥水 +1！`;
+      }
+    },
+    {
+      cls: 'wpn',
+      icon: '🔦',
+      title: '升級武器',
+      sub: wpnMax ? '武器已達最高等級' : `Lv.${S.weaponLv} → Lv.${S.weaponLv + 1}`,
+      stat: wpnMax ? '已滿級 Lv.5' : `攻 ${curAtk} → ${nextWpnAtk}`,
+      disabled: wpnMax,
+      apply: () => {
+        S.weaponLv++;
+        return `🔦 武器升至 Lv.${S.weaponLv}（攻 ${baseAtk()}）＋ 附贈 🧪藥水 +1！`;
+      }
+    },
+    {
+      cls: 'arm',
+      icon: '🛡️',
+      title: '升級防具',
+      sub: armMax ? '防具已達最高等級' : `${ARM_NAME[S.armorLv + 1]} Lv.${S.armorLv + 1}`,
+      stat: armMax ? '已滿級 Lv.5' : `防 ${curDef} → ${nextDef}`,
+      disabled: armMax,
+      apply: () => {
+        S.armorLv++;
+        return `🛡️ 防具升級【${ARM_NAME[S.armorLv]}】Lv.${S.armorLv}（防 ${baseDef()}）＋ 附贈 🧪藥水 +1！`;
+      }
+    },
+    {
+      cls: 'hp',
+      icon: '❤️',
+      title: '增加血量',
+      sub: '上限 +30 並立即 +60 HP',
+      stat: `上限 ${S.maxHp} → ${S.maxHp + 30}`,
+      disabled: false,
+      apply: () => {
+        S.maxHp += 30;
+        S.hp = Math.min(S.maxHp, S.hp + 60);
+        return `❤️ 血量上限 +30（目前 ${S.hp}/${S.maxHp}）＋ 附贈 🧪藥水 +1！`;
+      }
+    }
+  ];
+
+  options.forEach(opt => {
+    const b = document.createElement('button');
+    b.className = `supplyCard ${opt.cls}`;
+    b.disabled = opt.disabled;
+    b.innerHTML = `<span class="scIcon">${opt.icon}</span><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span><span class="scStat">${opt.stat}</span>`;
+    b.onclick = () => {
+      const msg = opt.apply();
+      sfxChest();
+      spawnBurst(cvW*0.54, cvH*0.52, '#4ade80', 18);
+      ov.classList.add('hidden');
+      S.phase = 'cleared';
+      setStageMsg(msg);
+      updateUI();
+    };
+    grid.appendChild(b);
+  });
+
+  ov.classList.remove('hidden');
+  updateUI();
 }
 
 function showGrandVictory(){
@@ -1045,6 +1313,11 @@ function drawStage(now){
   requestAnimationFrame(drawStage);
   const t = now/1000, cfg = curCfg();
   ctx.clearRect(0,0,cvW,cvH);
+  ctx.save();
+  if(stageShakeFx > 0.02){
+    const mag = stageShakeFx * (enemyAtkUlt ? 9 : 5);
+    ctx.translate((Math.random()-0.5)*mag*2, (Math.random()-0.5)*mag*1.4);
+  }
 
   // Per-floor themed backdrop
   const bg = ctx.createLinearGradient(0,0,0,cvH);
@@ -1087,11 +1360,27 @@ function drawStage(now){
   // Room Entity (Chest / Monster / Boss)
   const cur = ROOM_TYPES[S.roomIdx];
   const enterE = enemyEnterFx * enemyEnterFx;
-  const ex = cvW*0.58 + enterE*cvW*0.45 + (enemyHitFx>0 ? Math.sin(now/20)*10*enemyHitFx : 0);
-  const ey = floorY - 22 - Math.sin(enemyEnterFx*Math.PI)*18;
+  const chargeBack = enemyChargeFx > 0 ? 18 * (0.6 + 0.4 * Math.sin(t * 28)) : 0;
+  const atkLunge = enemyAtkFx > 0 ? -Math.sin(Math.min(1, enemyAtkFx) * Math.PI) * (enemyAtkUlt ? 64 : 48) : 0;
+  const ex = cvW*0.58 + enterE*cvW*0.45 + chargeBack + atkLunge + (enemyHitFx>0 ? Math.sin(now/20)*10*enemyHitFx : 0);
+  const ey = floorY - 22 - Math.sin(enemyEnterFx*Math.PI)*18 - (enemyChargeFx>0 ? Math.abs(Math.sin(t*18))*8 : 0);
 
   if(cur.kind === 'supply') drawChest(ex, ey, t, chestOpenFx>0 || S.phase==='cleared');
-  else if(S.phase === 'battle' || enemyHitFx > 0.05) drawEntity(cur.mob, cur.kind==='boss', ex, ey, t);
+  else if(S.phase === 'battle' || enemyHitFx > 0.05) {
+    if(enemyChargeFx > 0){
+      ctx.save();
+      const pulse = 0.55 + 0.45 * Math.sin(t * 24);
+      const rg = ctx.createRadialGradient(ex, ey-44, 6, ex, ey-44, enemyAtkUlt ? 76 + pulse*22 : 58 + pulse*16);
+      rg.addColorStop(0, enemyAtkUlt ? 'rgba(253,224,71,.75)' : 'rgba(248,113,113,.65)');
+      rg.addColorStop(0.55, enemyAtkCol);
+      rg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.globalAlpha = 0.45 + 0.35 * pulse;
+      ctx.fillStyle = rg;
+      ctx.beginPath(); ctx.arc(ex, ey-44, enemyAtkUlt ? 96 : 74, 0, Math.PI*2); ctx.fill();
+      ctx.restore();
+    }
+    drawEntity(cur.mob, cur.kind==='boss', ex, ey, t);
+  }
 
   // Hero Explorer
   const enterH = heroEnterFx * heroEnterFx;
@@ -1099,7 +1388,7 @@ function drawStage(now){
   const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3 - Math.sin(heroEnterFx*Math.PI)*14;
   drawHero(hx, hy, t);
 
-  // Energy Beam
+  // Player Energy Beam
   if(beamFx > 0.02){
     ctx.save(); ctx.globalAlpha = beamFx;
     const gx = hx+26, gy = hy-34;
@@ -1112,6 +1401,44 @@ function drawStage(now){
     ctx.restore();
   }
 
+  // Enemy / Boss Attack Animation (beam + shockwave + claw slash on hero!)
+  if(enemyAtkFx > 0.02){
+    const prog = 1 - enemyAtkFx; // 0 -> 1
+    const sx = ex - 22, sy = ey - 46;
+    const tx = hx + 4, ty = hy - 34;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, enemyAtkFx * 1.45);
+    const col = enemyAtkUlt ? '#fde047' : (enemyAtkCol || '#f87171');
+    const outerCol = enemyAtkUlt ? '#ef4444' : col;
+    ctx.strokeStyle = outerCol;
+    ctx.lineWidth = enemyAtkUlt ? 24 : 13;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = outerCol;
+    ctx.shadowBlur = enemyAtkUlt ? 30 : 16;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = enemyAtkUlt ? 9 : 4.5;
+    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
+
+    // Traveling energy orb
+    const ox = sx + (tx - sx) * Math.min(1, prog * 1.35);
+    const oy = sy + (ty - sy) * Math.min(1, prog * 1.35);
+    ctx.fillStyle = col;
+    ctx.beginPath(); ctx.arc(ox, oy, enemyAtkUlt ? 22 : 14, 0, Math.PI*2); ctx.fill();
+
+    // Impact ring & diagonal slash lines on hero
+    const ringR = 14 + prog * (enemyAtkUlt ? 76 : 52);
+    ctx.strokeStyle = col;
+    ctx.lineWidth = enemyAtkUlt ? 6 : 3.5;
+    ctx.beginPath(); ctx.arc(tx, ty, ringR, 0, Math.PI*2); ctx.stroke();
+    if(enemyAtkUlt){
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.moveTo(tx-38, ty-34); ctx.lineTo(tx+38, ty+34); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(tx+34, ty-34); ctx.lineTo(tx-34, ty+34); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   particles = particles.filter(p => p.life > 0);
   particles.forEach(p => {
     p.life -= 0.022; p.x += p.vx*0.016; p.y += p.vy*0.016; p.vy += 120*0.016;
@@ -1121,19 +1448,25 @@ function drawStage(now){
 
   if(floatDmg){
     const dt = (now - floatDmg.t0)/1000;
-    if(dt < 1.1){
-      ctx.save(); ctx.globalAlpha = 1 - dt/1.1;
-      ctx.font = '900 26px -apple-system,sans-serif'; ctx.textAlign='center';
+    if(dt < 1.15){
+      const fx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
+      const fy = (floatDmg.y !== undefined) ? floatDmg.y : (ey - 75);
+      ctx.save(); ctx.globalAlpha = 1 - dt/1.15;
+      ctx.font = '900 24px -apple-system,sans-serif'; ctx.textAlign='center';
       ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
-      ctx.strokeText(floatDmg.txt, ex, ey-75-dt*45);
-      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, ex, ey-75-dt*45);
+      ctx.strokeText(floatDmg.txt, fx, fy - dt*42);
+      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42);
       ctx.restore();
     } else floatDmg = null;
   }
 
+  ctx.restore();
+
   if(beamFx>0) beamFx = Math.max(0, beamFx-0.055);
   if(enemyHitFx>0) enemyHitFx = Math.max(0, enemyHitFx-0.05);
-  if(heroHitFx>0) heroHitFx = Math.max(0, heroHitFx-0.06);
+  if(heroHitFx>0) heroHitFx = Math.max(0, heroHitFx-0.05);
+  if(enemyAtkFx>0) enemyAtkFx = Math.max(0, enemyAtkFx-0.028);
+  if(stageShakeFx>0) stageShakeFx = Math.max(0, stageShakeFx-0.045);
   if(walkFx>0) walkFx = Math.max(0, walkFx-0.05);
   if(heroEnterFx>0) heroEnterFx = Math.max(0, heroEnterFx-0.045);
   if(enemyEnterFx>0) enemyEnterFx = Math.max(0, enemyEnterFx-0.045);
