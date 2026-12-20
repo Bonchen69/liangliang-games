@@ -341,7 +341,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 <div class="overlay hidden" id="mashOverlay">
   <div class="modal ultMode">
     <div class="tag ult">🔥 超級必殺技發動！</div>
-    <h2 style="margin:0 0 4px;color:#fef08a">狂點集氣爆發！</h2>
+    <h2 style="margin:0 0 4px;color:#fef08a">狂點爆發大招！</h2>
     <div style="font-size:13px;color:#fde68a">2 秒內連點按鈕，威力飆升！</div>
     <button class="mashBtn" id="mashBtn"><span>🔥 連點！</span><span id="mashCnt" style="font-size:16px">0 HIT</span></button>
   </div>
@@ -823,7 +823,7 @@ function renderDeck(){
   } else {
     const b1 = document.createElement('button');
     b1.className = 'arcBtn atk';
-    b1.innerHTML = `<span class="big">⚡ 普通攻擊</span><span class="sub">基礎傷害 ${baseAtk()}（集氣 +${S.weaponLv>=3?60:50}%）</span>`;
+    b1.innerHTML = `<span class="big">⚡ 普通攻擊</span><span class="sub">傷害 ${baseAtk()} · ⚡大招能量 +${S.weaponLv>=3?60:50}%</span>`;
     b1.onclick = () => openQuiz(false, 'battle');
 
     const b2 = document.createElement('button');
@@ -838,7 +838,7 @@ function renderDeck(){
     const bh = document.createElement('button');
     bh.className = 'arcBtn heal';
     bh.disabled = S.hp >= S.maxHp;
-    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血 +${healAmt()} HP</span><span class="sub">${S.hp >= S.maxHp ? '體力已滿' : `答對補血 ${healAmt()} 並集氣 +25%`}</span>`;
+    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血 +${healAmt()} HP</span><span class="sub">${S.hp >= S.maxHp ? '體力已滿' : `補血 ${healAmt()} · ⚡大招能量 +25%`}</span>`;
     bh.onclick = () => openQuiz(false, 'heal');
     deck.append(bh);
   }
