@@ -517,7 +517,7 @@ function renderDeck(){
     bh.className = 'arcBtn walk';
     bh.style.padding = '8px 10px';
     bh.disabled = S.hp >= S.maxHp;
-    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血（+50 HP）</span><span class="sub">${S.hp >= S.maxHp ? '目前體力已滿' : '答對 1 題立刻補血 50 點（安全無反擊）'}</span>`;
+    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血（+50 HP）</span><span class="sub">${S.hp >= S.maxHp ? '目前體力已滿' : '答對 1 題補血 50 點（敵人會趁機攻擊）'}</span>`;
     bh.onclick = () => openQuiz(false, 'heal');
     deck.appendChild(bh);
   }
@@ -817,8 +817,12 @@ function resolveQuizHeal(){
   S.charge = Math.min(100, S.charge + 25);
   spawnBurst(cvW*0.25, cvH*0.64, '#4ade80', 22);
   floatDmg = { txt:'💚 +50 HP!', col:'#4ade80', t0: performance.now() };
-  setStageMsg(`💚 補血成功！恢復 +50 HP（目前 ${S.hp}/${S.maxHp}），順便集氣 +25%！`);
+  const cur = ROOM_TYPES[S.roomIdx];
+  setStageMsg(`💚 補血成功 (+50 HP)！小心，${cur.name} 趁你補血發動攻擊！`);
   updateUI();
+  setTimeout(() => {
+    if(S.phase === 'battle') resolveEnemyHit(false, true);
+  }, 600);
 }
 
 function usePotion(){
