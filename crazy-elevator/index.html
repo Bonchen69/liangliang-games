@@ -61,6 +61,22 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .stageMsg{position:absolute;left:10px;right:10px;bottom:8px;z-index:4;text-align:center;pointer-events:none}
 .stageMsg span{display:inline-block;background:rgba(10,14,24,.86);border:1.5px solid rgba(250,204,21,.6);color:#fef08a;padding:5px 12px;border-radius:10px;font-size:13px;font-weight:800;max-width:100%}
 
+/* Room Transition Sliding Double Doors & Plaque */
+.doorWrap{position:absolute;inset:0;z-index:7;pointer-events:none;overflow:hidden}
+.doorHalf{position:absolute;top:0;bottom:0;width:52%;background:linear-gradient(180deg,#2b1520 0%,#1a0d16 55%,#12080e 100%);border-top:3px solid #c5963e;border-bottom:3px solid #c5963e;transition:transform .28s cubic-bezier(.4,0,.2,1);box-shadow:inset 0 0 28px rgba(0,0,0,.75)}
+.doorHalf.left{left:0;border-right:4px solid #d4a24c;transform:translateX(-105%)}
+.doorHalf.right{right:0;border-left:4px solid #d4a24c;transform:translateX(105%)}
+.doorHalf:before{content:"";position:absolute;inset:14px;border:2px solid rgba(212,162,76,.35);border-radius:8px}
+.doorWrap.closed .doorHalf.left{transform:translateX(0)}
+.doorWrap.closed .doorHalf.right{transform:translateX(0)}
+.doorPlaque{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.7);opacity:0;transition:transform .22s cubic-bezier(.2,.9,.3,1.2),opacity .2s;background:linear-gradient(180deg,#1f2937,#0f172a);border:3px solid #facc15;border-radius:18px;padding:14px 22px;text-align:center;box-shadow:0 10px 34px rgba(0,0,0,.85),0 0 26px rgba(250,204,21,.35);min-width:210px}
+.doorWrap.showPlaque .doorPlaque{transform:translate(-50%,-50%) scale(1);opacity:1}
+.doorPlaque.boss{border-color:#ef4444;background:linear-gradient(180deg,#450a0a,#1f0505);box-shadow:0 0 36px rgba(239,68,68,.7)}
+.doorPlaque.supply{border-color:#fde047;background:linear-gradient(180deg,#422006,#1c0e03);box-shadow:0 0 30px rgba(250,204,21,.55)}
+.doorPlaque .dpIcon{font-size:40px;line-height:1.1}
+.doorPlaque .dpSub{font-size:12px;font-weight:900;color:#fde68a;letter-spacing:1px;margin-top:4px}
+.doorPlaque .dpName{font-size:20px;font-weight:900;color:#fff;margin-top:2px}
+
 /* 4. Bottom Pokémon-Arcade Control Deck */
 .deck{background:linear-gradient(180deg,#253047 0%,#151c2c 100%);border-top:3px solid #94a3b8;padding:8px 10px max(10px,env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(0,0,0,.55);z-index:5}
 .chargeRow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
@@ -167,6 +183,15 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
       <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
     </div>
     <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始前進！</span></div>
+    <div class="doorWrap" id="doorWrap">
+      <div class="doorHalf left"></div>
+      <div class="doorHalf right"></div>
+      <div class="doorPlaque" id="doorPlaque">
+        <div class="dpIcon" id="dpIcon">🚪</div>
+        <div class="dpSub" id="dpSub">第 1 / 31 房</div>
+        <div class="dpName" id="dpName">戲服幽靈</div>
+      </div>
+    </div>
   </div>
 
   <!-- 4. Bottom Pokémon-Arcade Control Deck -->
@@ -275,6 +300,8 @@ function sfxLaser(ult){ beep(ult?820:540,ult?0.3:0.16,'sawtooth',ult?0.15:0.11,u
 function sfxHurt(){ beep(150,0.22,'square',0.13,-80); }
 function sfxChest(){ beep(523,0.09,'triangle',0.12); setTimeout(()=>beep(659,0.09,'triangle',0.12),80); setTimeout(()=>beep(880,0.16,'triangle',0.12),160); }
 function sfxStep(){ beep(180,0.06,'triangle',0.07,40); }
+function sfxDoorSlide(open){ beep(open?140:210,0.22,'sawtooth',0.07,open?90:-95); }
+function sfxBossWarn(){ beep(260,0.16,'sawtooth',0.12,-40); setTimeout(()=>beep(195,0.22,'sawtooth',0.12,-30),160); }
 function sfxWin(){ [523,659,784,1046].forEach((n,i)=>setTimeout(()=>beep(n,0.16,'triangle',0.13),i*100)); }
 function speakWord(w){
   try{
@@ -300,6 +327,7 @@ function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(
 
 /* Visual Animation State */
 let beamFx = 0, beamUlt = false, enemyHitFx = 0, heroHitFx = 0, walkFx = 0, chestOpenFx = 0;
+let heroEnterFx = 0, enemyEnterFx = 0, transitioning = false;
 let floatDmg = null; // { txt, col, t0 }
 let particles = [];
 
@@ -410,27 +438,61 @@ function renderDeck(){
 }
 
 function enterRoom(idx){
-  ensureAudio(); sfxStep();
-  S.roomIdx = idx;
-  walkFx = 1.0; chestOpenFx = 0;
+  if(transitioning) return;
+  transitioning = true;
+  ensureAudio(); sfxDoorSlide(false);
   const r = ROOM_TYPES[idx];
-  if(r.kind === 'supply'){
-    S.phase = 'supply';
-    setStageMsg('🎁 發現安全補給房！答對 1 題英文就能打開寶箱拿裝備！');
-  } else if(r.kind === 'boss'){
-    S.phase = 'battle';
-    // Ensure remaining unmastered questions are ALL cleared in boss fight (at least 5)
-    const rem = ALL_QS.filter(x => !S.done.includes(x.id)).length;
-    S.enemyMaxHp = Math.max(5, rem);
-    S.enemyHp = S.enemyMaxHp;
-    setStageMsg(`👑 11F 大頭目「幻影國王」現身！答對 ${S.enemyHp} 題徹底擊敗他！`);
-  } else {
-    S.phase = 'battle';
-    S.enemyMaxHp = r.hp;
-    S.enemyHp = r.hp;
-    setStageMsg(`${r.icon} 遭遇 ${r.name}！選擇「⚡ 普通攻擊」或「🔥 搓大招」答題擊退！`);
-  }
-  updateUI();
+  const dw = document.getElementById('doorWrap');
+  const dp = document.getElementById('doorPlaque');
+  document.getElementById('dpIcon').textContent = r.icon;
+  document.getElementById('dpSub').textContent = r.kind==='boss' ? '⚠️ BOSS WARNING ⚠️' : `11F · 第 ${idx+1} / ${ROOM_TYPES.length} 房`;
+  document.getElementById('dpName').textContent = r.name;
+  dp.className = 'doorPlaque' + (r.kind==='boss' ? ' boss' : r.kind==='supply' ? ' supply' : '');
+
+  // Disable buttons during transition
+  Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
+  dw.classList.add('closed');
+
+  setTimeout(() => {
+    dw.classList.add('showPlaque');
+    if(r.kind==='boss') sfxBossWarn();
+    else sfxStep();
+
+    // Swap room state behind closed doors
+    S.roomIdx = idx;
+    chestOpenFx = 0;
+    if(r.kind === 'supply'){
+      S.phase = 'supply';
+      setStageMsg('🎁 發現安全補給房！答對 1 題英文就能打開寶箱拿裝備！');
+    } else if(r.kind === 'boss'){
+      S.phase = 'battle';
+      const rem = ALL_QS.filter(x => !S.done.includes(x.id)).length;
+      S.enemyMaxHp = Math.max(5, rem);
+      S.enemyHp = S.enemyMaxHp;
+      setStageMsg(`👑 11F 大頭目「幻影國王」現身！答對 ${S.enemyHp} 題徹底擊敗他！`);
+    } else {
+      S.phase = 'battle';
+      S.enemyMaxHp = r.hp;
+      S.enemyHp = r.hp;
+      setStageMsg(`${r.icon} 遭遇 ${r.name}！選擇「⚡ 普通攻擊」或「🔥 搓大招」答題擊退！`);
+    }
+    updateUI();
+    Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
+  }, 240);
+
+  setTimeout(() => {
+    dw.classList.remove('showPlaque');
+    dw.classList.remove('closed');
+    sfxDoorSlide(true);
+    heroEnterFx = 1.0;
+    enemyEnterFx = 1.0;
+    walkFx = 1.0;
+  }, 760);
+
+  setTimeout(() => {
+    transitioning = false;
+    updateUI();
+  }, 1020);
 }
 
 /* ==================== 5. 答題與搓大招系統（全部 6 種題型） ==================== */
@@ -751,8 +813,9 @@ function drawStage(now){
 
   // Current Room Entity (Chest OR Enemy OR Boss)
   const cur = ROOM_TYPES[S.roomIdx];
-  const ex = cvW * 0.58 + (enemyHitFx > 0 ? Math.sin(now/20)*10*enemyHitFx : 0);
-  const ey = floorY - 22;
+  const enterE = enemyEnterFx * enemyEnterFx;
+  const ex = cvW * 0.58 + enterE * cvW * 0.45 + (enemyHitFx > 0 ? Math.sin(now/20)*10*enemyHitFx : 0);
+  const ey = floorY - 22 - Math.sin(enemyEnterFx * Math.PI) * 18;
 
   if(cur.kind === 'supply'){
     drawChest(ex, ey, t, chestOpenFx > 0 || S.phase === 'cleared');
@@ -760,9 +823,10 @@ function drawStage(now){
     drawEnemy(cur.sub, ex, ey, t);
   }
 
-  // Hero Explorer (bottom-left foreground)
-  const hx = cvW * 0.25 + (walkFx > 0 ? Math.sin(walkFx*Math.PI)*18 : 0) + (heroHitFx > 0 ? Math.sin(now/20)*8 : 0);
-  const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3;
+  // Hero Explorer (bottom-left foreground, runs in from left on room enter)
+  const enterH = heroEnterFx * heroEnterFx;
+  const hx = cvW * 0.25 - enterH * cvW * 0.38 + (heroHitFx > 0 ? Math.sin(now/20)*8 : 0);
+  const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3 - Math.sin(heroEnterFx * Math.PI) * 14;
   drawHero(hx, hy, t);
 
   // Energy Blaster Beam
@@ -808,6 +872,8 @@ function drawStage(now){
   if(enemyHitFx > 0) enemyHitFx = Math.max(0, enemyHitFx - 0.05);
   if(heroHitFx > 0) heroHitFx = Math.max(0, heroHitFx - 0.06);
   if(walkFx > 0) walkFx = Math.max(0, walkFx - 0.05);
+  if(heroEnterFx > 0) heroEnterFx = Math.max(0, heroEnterFx - 0.045);
+  if(enemyEnterFx > 0) enemyEnterFx = Math.max(0, enemyEnterFx - 0.045);
 }
 
 function drawHero(x, y, t){
