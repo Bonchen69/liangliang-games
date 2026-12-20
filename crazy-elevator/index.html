@@ -35,7 +35,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .barWrap{flex:1;height:10px;background:#0b101b;border-radius:99px;border:1.5px solid #475569;overflow:hidden}
 .barWrap i{display:block;height:100%;transition:width .25s}
 #topHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
-.gearPills{display:flex;gap:3px;flex-wrap:nowrap;align-items:center;overflow-x:auto}
+.gearPills{display:flex;gap:3px;row-gap:3px;flex-wrap:wrap;align-items:center}
 .gPill{background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 5px;font-size:10px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.15;flex:0 0 auto}
 .gPill.coinBtn{cursor:pointer;border-color:#facc15;color:#fef08a;background:linear-gradient(180deg,#422006,#1c1917)}
 .gPill.coinBtn:active{transform:scale(.94)}
@@ -825,9 +825,9 @@ function updateUI(){
   document.getElementById('hudUnitNum').textContent = 'UNIT ' + u.n + ' ▾';
   document.getElementById('topHpFill').style.width = Math.max(0,(S.hp/S.maxHp)*100) + '%';
   document.getElementById('topHpTxt').textContent = `${Math.max(0, Math.round(S.hp))}/${S.maxHp}`;
-  document.getElementById('gearWpn').textContent = `🔦攻${baseAtk()}`;
-  document.getElementById('gearArm').textContent = `🛡️防${baseDef()}`;
-  document.getElementById('gearSpd').textContent = `👟敏${baseSpd()}`;
+  document.getElementById('gearWpn').textContent = `🔦${baseAtk()}`;
+  document.getElementById('gearArm').textContent = `🛡️${baseDef()}`;
+  document.getElementById('gearSpd').textContent = `👟${baseSpd()}`;
   document.getElementById('gearShield').classList.toggle('hidden', !S.shield);
   document.getElementById('gearLives').textContent = `💗${S.lives}`;
   document.getElementById('gearCoin').textContent = `💰${S.coins}`;
@@ -1752,8 +1752,8 @@ const STORY = {
     { bg:'gold', l:'👦', r:'👧', s:'l', w:'Ben', t:'Goodbye, 亮亮! Good luck in your test!' },
     { s:'r', w:'Lucy', t:'We will be in your book. 記得常常來看我們喔！' },
     { l:'🧒', r:'🛎️', s:'r', w:'叮叮', t:'叮！我也要回去當電梯鈴了。亮亮，你是最棒的勇者！' },
-    { bg:'home', c:'🏫', l:'', r:'', fx:'flash', s:'c', w:'旁白', t:'叮——電梯門打開。是熟悉的補習班一樓，媽媽正在門口等他。' },
-    { c:'', l:'🧒', r:'👩', s:'r', w:'媽媽', t:'亮亮，今天怎麼這麼晚才下來？' },
+    { bg:'home', c:'🚘', l:'', r:'', fx:'flash', s:'c', w:'旁白', t:'叮——電梯門打開。是熟悉的補習班一樓，門口停著一台黑色的車——是爸爸來接他了！' },
+    { c:'', l:'🧒', r:'👨', s:'r', w:'爸爸', t:'亮亮，今天怎麼這麼晚才下來？快上車，我們回家囉！' },
     { s:'l', w:'亮亮', t:'I was studying English… in a crazy elevator! 嘿嘿！' },
     { bg:'exam', c:'🏅', l:'', r:'', s:'c', w:'旁白', t:'一個月後，Flyers 成績單寄來了——上面寫著：Excellent!' },
     { c:'🎉', fx:'flash', w:'旁白', t:'THE END · 謝謝你陪亮亮闖完瘋狂電梯！' }
