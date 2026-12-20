@@ -150,8 +150,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         <span id="topHpTxt">100</span>
       </div>
       <div class="gearPills">
-        <span class="gPill" id="gearWpn">🔦 Lv.1 · 攻100</span>
-        <span class="gPill" id="gearShd">🛡️ 護盾1</span>
+        <span class="gPill" id="gearWpn">🔦 攻100</span>
+        <span class="gPill" id="gearArm">🛡️ 防0</span>
         <span class="gPill" id="gearCoin">💰 0</span>
       </div>
     </div>
@@ -301,25 +301,31 @@ function getUnitQs(u){
   return list;
 }
 
-const WPN_ATK = [0, 100, 150, 210, 280, 360];
+const WPN_ATK = [0, 100, 155, 220, 295, 380];
+const ARM_DEF = [0, 0, 8, 16, 25, 36];
+const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '傳說聖甲'];
 function baseAtk(){ return WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100; }
+function baseDef(){ return ARM_DEF[Math.min(5, Math.max(1, S.armorLv))] || 0; }
 
 function buildFloorRooms(fIdx){
   const cfg = FLOOR_CONFIGS[fIdx];
   const totalQs = getUnitQs(ALL_UNITS[fIdx]).length;
-  // Tighter room count (6~8 corridor rooms + 1 Boss) with much higher monster HP so each fight is meaty!
   const corridorCount = totalQs >= 30 ? 8 : 6;
-  const mobBaseHp = fIdx < 3 ? 450 : fIdx < 7 ? 620 : 780;
+  // Monsters scale in both HP and ATK as you descend from 11F (fIdx=0) to 1F (fIdx=10)!
+  const mobBaseHp = 450 + fIdx * 52;
+  const mobAtk = 18 + fIdx * 3.4;
+  const bossAtk = 24 + fIdx * 3.8;
   const rooms = [];
   for(let i=0; i<corridorCount; i++){
     if(i === 2 || i === 5) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
     else {
       const m = cfg.mobs[i % cfg.mobs.length];
       const hp = mobBaseHp + (i % 2 === 1 ? 100 : 0);
-      rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp });
+      const ambush = (i === 1 || i === 4 || (i === 7));
+      rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp, atk:Math.round(mobAtk), ambush });
     }
   }
-  rooms.push({ kind:'boss', mob:cfg.boss, icon:cfg.boss.icon, name:`${cfg.boss.name}（大頭目）`, hp:5 });
+  rooms.push({ kind:'boss', mob:cfg.boss, icon:cfg.boss.icon, name:`${cfg.boss.name}（大頭目）`, hp:5, atk:Math.round(bossAtk), ambush:true });
   return rooms;
 }
 
@@ -357,7 +363,7 @@ function speakWord(w){
 
 /* ==================== 3. 遊戲狀態與存檔 ==================== */
 function defaultState(){
-  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, weaponLv:1, shield:1, coins:0, charge:50, done:{}, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, weaponLv:1, armorLv:1, coins:0, charge:50, done:{}, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -423,8 +429,8 @@ function updateUI(){
   document.getElementById('hudUnitNum').textContent = 'UNIT ' + u.n;
   document.getElementById('topHpFill').style.width = Math.max(0,(S.hp/S.maxHp)*100) + '%';
   document.getElementById('topHpTxt').textContent = Math.max(0, Math.round(S.hp));
-  document.getElementById('gearWpn').textContent = `🔦 Lv.${S.weaponLv} · 攻${baseAtk()}`;
-  document.getElementById('gearShd').textContent = `🛡️ 護盾${S.shield}`;
+  document.getElementById('gearWpn').textContent = `🔦 Lv.${S.weaponLv} 攻${baseAtk()}`;
+  document.getElementById('gearArm').textContent = `🛡️ Lv.${S.armorLv} 防${baseDef()}`;
   document.getElementById('gearCoin').textContent = `💰 ${S.coins}`;
 
   const chBar = document.getElementById('chargeBar');
@@ -437,8 +443,8 @@ function updateUI(){
   if((cur.kind==='enemy'||cur.kind==='boss') && S.phase==='battle'){
     eh.classList.remove('hidden');
     document.getElementById('enemyName').textContent = cur.kind==='boss'
-      ? `${cur.icon} ${cur.name}（剩 ${S.enemyHp} 題）`
-      : `${cur.icon} ${cur.name} · HP ${S.enemyHp}/${S.enemyMaxHp}`;
+      ? `${cur.icon} ${cur.name}（剩 ${S.enemyHp} 題 · 攻${cur.atk}）`
+      : `${cur.icon} ${cur.name} · HP ${S.enemyHp}/${S.enemyMaxHp} · 攻${cur.atk}`;
     document.getElementById('enemyHpFill').style.width = Math.max(0,(S.enemyHp/S.enemyMaxHp)*100) + '%';
   } else eh.classList.add('hidden');
 
@@ -476,7 +482,7 @@ function renderDeck(){
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
-    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">獲得武器升級 / 能量護盾 / 體力藥水 / 滿氣電池</span>`;
+    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">隨機獲得：武器升級 / 防具升級 / 體力藥水 / 滿氣電池</span>`;
     btn.onclick = () => openQuiz(false, 'supply');
     deck.appendChild(btn);
   } else {
@@ -503,30 +509,30 @@ function enterRoom(idx){
   const r = ROOM_TYPES[idx], cfg = curCfg();
   const dw = document.getElementById('doorWrap'), dp = document.getElementById('doorPlaque');
   document.getElementById('dpIcon').textContent = r.icon;
-  document.getElementById('dpSub').textContent = r.kind==='boss' ? '⚠️ BOSS WARNING ⚠️' : `${cfg.floor}F · 第 ${idx+1} / ${ROOM_TYPES.length} 房`;
+  document.getElementById('dpSub').textContent = r.kind==='boss' ? '⚠️ BOSS 偷襲警戒 ⚠️' : (r.ambush ? '⚡ 小心！怪物偷襲房！' : `${cfg.floor}F · 第 ${idx+1} / ${ROOM_TYPES.length} 房`);
   document.getElementById('dpName').textContent = r.name;
-  dp.className = 'doorPlaque' + (r.kind==='boss' ? ' boss' : r.kind==='supply' ? ' supply' : '');
+  dp.className = 'doorPlaque' + (r.kind==='boss'||r.ambush ? ' boss' : r.kind==='supply' ? ' supply' : '');
 
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
   setTimeout(() => {
     dw.classList.add('showPlaque');
-    if(r.kind==='boss') sfxBossWarn(); else sfxStep();
+    if(r.kind==='boss' || r.ambush) sfxBossWarn(); else sfxStep();
     S.roomIdx = idx; chestOpenFx = 0;
     if(r.kind === 'supply'){
       S.phase = 'supply';
-      setStageMsg('🎁 發現安全補給房！答對 1 題英文即可打開寶箱拿裝備！');
+      setStageMsg('🎁 發現安全補給房！答對 1 題英文即可打開寶箱拿武器或防具！');
     } else if(r.kind === 'boss'){
       S.phase = 'battle';
       const doneSet = new Set(curDoneList());
       const rem = curQs().filter(x => !doneSet.has(x.id)).length;
       S.enemyMaxHp = Math.max(5, rem); S.enemyHp = S.enemyMaxHp;
-      setStageMsg(`👑 ${cfg.floor}F 大頭目「${cfg.boss.name}」現身！答對 ${S.enemyHp} 題擊敗他！`);
+      setStageMsg(`👑 ${cfg.floor}F 大頭目「${cfg.boss.name}」發動先手偷襲！`);
     } else {
       S.phase = 'battle';
       S.enemyMaxHp = r.hp; S.enemyHp = r.hp;
-      setStageMsg(`${r.icon} 遭遇 ${r.name}！選擇「⚡ 普通攻擊」或「🔥 搓大招」答題擊退！`);
+      setStageMsg(r.ambush ? `⚡ 不妙！${r.name} 躲在門後偷襲先攻！` : `${r.icon} 遭遇 ${r.name}！選擇攻擊方式答題擊退！`);
     }
     updateUI();
     Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
@@ -539,7 +545,14 @@ function enterRoom(idx){
     sfxDoorSlide(true); heroEnterFx = 1.0; enemyEnterFx = 1.0; walkFx = 1.0;
   }, 1050);
 
-  setTimeout(() => { transitioning = false; updateUI(); }, 1360);
+  setTimeout(() => {
+    transitioning = false;
+    if((r.kind==='enemy' || r.kind==='boss') && r.ambush){
+      resolveEnemyHit(true);
+    } else {
+      updateUI();
+    }
+  }, 1380);
 }
 
 /* Elevator Descent Between Floors */
@@ -755,36 +768,61 @@ function resolveAttack(isUlt, mashHits){
       S.phase = 'cleared';
       setStageMsg(isUlt ? `🔥 必殺技一擊必殺 ${cur.name}（-${dmgNum}）！繼續前進！` : `💥 擊敗 ${cur.name}！點擊下方前進下一房！`);
     } else {
-      setStageMsg(`⚡ 造成 ${dmgNum} 點傷害！${cur.name} 還剩 ${S.enemyHp} HP，再攻一次！`);
+      // Monster counterattacks when it survives a non-ultimate hit (35% chance on normal hits)
+      if(!isUlt && Math.random() < 0.45){
+        setStageMsg(`⚡ 造成 ${dmgNum} 傷害！但 ${cur.name} 趁機反擊！`);
+        setTimeout(() => resolveEnemyHit(false, true), 480);
+      } else {
+        setStageMsg(`⚡ 造成 ${dmgNum} 點傷害！${cur.name} 還剩 ${S.enemyHp} HP，再攻一次！`);
+      }
     }
   }
   updateUI();
 }
 
-function resolveEnemyCounter(){
+function resolveEnemyHit(isAmbush, isCounter){
   sfxHurt(); heroHitFx = 1.0;
-  if(S.shield > 0){
-    S.shield--;
-    floatDmg = { txt:'🛡️ 護盾抵擋！', col:'#93c5fd', t0: performance.now() };
-    setStageMsg('🛡️ 能量護盾擋住了敵人的反擊！');
+  const cur = ROOM_TYPES[S.roomIdx];
+  const rawAtk = cur.atk || 18;
+  const def = baseDef();
+  const actual = Math.max(4, Math.round(rawAtk - def));
+  S.hp = Math.max(0, S.hp - actual);
+  floatDmg = { txt: `-${actual} HP${def>0 ? ' (防減'+Math.min(def,rawAtk-4)+')' : ''}`, col:'#f87171', t0: performance.now() };
+  if(S.hp <= 0){
+    S.hp = S.maxHp;
+    setStageMsg('🏥 體力歸零自動急救！武器防具與已答對題目全部保留，繼續迎戰！');
+  } else if(isAmbush){
+    setStageMsg(`⚡ 被 ${cur.name} 偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
+  } else if(isCounter){
+    setStageMsg(`💥 ${cur.name} 趁機反擊扣了 ${actual} HP！升級防具可以更抗打！`);
   } else {
-    S.hp = Math.max(0, S.hp - 20);
-    floatDmg = { txt:'-20 HP', col:'#f87171', t0: performance.now() };
-    if(S.hp <= 0){ S.hp = S.maxHp; setStageMsg('🏥 體力恢復！已掌握的題目都保留著，重新挑戰！'); }
-    else setStageMsg('💥 被反擊扣血！看清楚題目再發動攻擊！');
+    setStageMsg(`💥 答錯被反擊扣了 ${actual} HP（防具減傷 ${def}）！看清楚再攻！`);
   }
   updateUI();
 }
+function resolveEnemyCounter(){ resolveEnemyHit(false, false); }
 
 function grantSupplyReward(){
   sfxChest(); chestOpenFx = 1.0;
   spawnBurst(cvW*0.54, cvH*0.52, '#fde047', 22);
-  const roll = (S.roomIdx + S.floorIdx) % 4;
   let msg = '';
-  if(roll === 2 && S.weaponLv < 5){ S.weaponLv++; msg = `🔦 武器升級！驅鬼槍 Lv.${S.weaponLv}（基礎攻擊力提升至 ${baseAtk()}！）`; }
-  else if(S.hp < 85){ S.hp = Math.min(S.maxHp, S.hp + 40); msg = '❤️ 喝下體力藥水！HP +40！'; }
-  else if(S.shield < 3){ S.shield++; msg = `🛡️ 獲得能量護盾（目前 ${S.shield} 層）！`; }
-  else { S.charge = 100; S.coins += 100; msg = '⚡ 獲得滿氣電池＋金幣 +100！下場直接開大招！'; }
+  // Balanced progression: upgrade Weapon & Armor across the 11 floors, heal when low!
+  if(S.hp <= 60){
+    S.hp = Math.min(S.maxHp, S.hp + 50);
+    msg = '❤️ 喝下急救藥水！體力大幅恢復 +50 HP！';
+  } else if(S.weaponLv <= S.armorLv && S.weaponLv < 5){
+    S.weaponLv++;
+    msg = `🔦 武器升級！驅鬼槍 Lv.${S.weaponLv}（基礎攻擊力提升至 ${baseAtk()}，跨樓層繼承！）`;
+  } else if(S.armorLv < 5){
+    S.armorLv++;
+    msg = `🛡️ 防具升級！裝備【${ARM_NAME[S.armorLv]}】Lv.${S.armorLv}（防禦力 ${baseDef()}，跨樓層繼承！）`;
+  } else if(S.weaponLv < 5){
+    S.weaponLv++;
+    msg = `🔦 武器升級！驅鬼槍 Lv.${S.weaponLv}（基礎攻擊力 ${baseAtk()}！）`;
+  } else {
+    S.charge = 100; S.coins += 150; S.hp = Math.min(S.maxHp, S.hp + 30);
+    msg = '⚡ 滿級補給！大招能量 100% ＋ 金幣 +150 ＋ 補血 +30！';
+  }
   S.phase = 'cleared'; setStageMsg(msg); updateUI();
 }
 
@@ -917,8 +955,9 @@ function drawHero(x, y, t){
   ctx.fillStyle = '#334155'; ctx.fillRect(0,-6,24,12);
   ctx.fillStyle = S.weaponLv>=3 ? '#facc15' : '#38bdf8'; ctx.fillRect(18,-8,8,16);
   ctx.restore();
-  if(S.shield > 0){
-    ctx.strokeStyle = 'rgba(96,165,250,.55)'; ctx.lineWidth = 2.5;
+  if(S.armorLv >= 2){
+    const auraCol = S.armorLv >= 5 ? 'rgba(250,204,21,.7)' : S.armorLv >= 4 ? 'rgba(192,132,252,.65)' : 'rgba(96,165,250,.55)';
+    ctx.strokeStyle = auraCol; ctx.lineWidth = 2 + S.armorLv*0.4;
     ctx.beginPath(); ctx.arc(x,y-28,38+Math.sin(t*4)*2,0,Math.PI*2); ctx.stroke();
   }
 }
