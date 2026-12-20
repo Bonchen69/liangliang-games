@@ -439,44 +439,49 @@ function getUnitQs(u){
   return list;
 }
 
-const WPN_ATK = [0, 100, 155, 220, 295, 380];
-const ARM_DEF = [0, 0, 8, 16, 25, 36];
-const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '傳說聖甲'];
-const SHOE_SPD = [0, 100, 120, 142, 166, 195];
-const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '傳說神靴'];
-function baseAtk(){ return (WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
-function baseDef(){ return ARM_DEF[Math.min(5, Math.max(1, S.armorLv))] || 0; }
-function baseSpd(){ return (SHOE_SPD[Math.min(5, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
+const WPN_ATK = [0, 100, 145, 195, 250, 310, 380, 460, 550];
+const ARM_DEF = [0, 0, 7, 14, 22, 31, 41, 52, 64];
+const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
+const SHOE_SPD = [0, 100, 114, 129, 145, 162, 180, 200, 222];
+const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
+function baseAtk(){ return (WPN_ATK[Math.min(8, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
+function baseDef(){ return ARM_DEF[Math.min(8, Math.max(1, S.armorLv))] || 0; }
+function baseSpd(){ return (SHOE_SPD[Math.min(8, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
 const FAST_SHAPES = new Set(['voltReaper','gearSpider','shadowBall','ufoBug','flyPage','marionette','dragon']);
 const SLOW_SHAPES = new Set(['ironGuard','terracotta','hourglass','dinoSkull','nebulaSlime','golem','titan']);
-function calcMobSpd(shape, fIdx, isBoss){
-  const base = (isBoss ? 84 : 70) + fIdx * 4;
-  if(FAST_SHAPES.has(shape)) return Math.round(base * 1.22);
-  if(SLOW_SHAPES.has(shape)) return Math.round(base * 0.82);
-  return Math.round(base);
+function getArchetype(shape){
+  if(FAST_SHAPES.has(shape)) return { tag:'⚡疾速', spdMult:1.28, hpMult:0.86, atkMult:0.92 };
+  if(SLOW_SHAPES.has(shape)) return { tag:'💪強攻', spdMult:0.80, hpMult:1.18, atkMult:1.24 };
+  return { tag:'', spdMult:1.0, hpMult:1.0, atkMult:1.0 };
 }
 
 function buildFloorRooms(fIdx){
   const cfg = FLOOR_CONFIGS[fIdx];
   const totalQs = getUnitQs(ALL_UNITS[fIdx]).length;
   const corridorCount = totalQs >= 30 ? 8 : 6;
-  // Monsters scale in both HP and ATK as you descend from 11F (fIdx=0) to 1F (fIdx=10)!
-  const mobBaseHp = 450 + fIdx * 52;
-  const mobAtk = 18 + fIdx * 3.4;
-  const bossAtk = 24 + fIdx * 3.8;
+  // Steep RPG scaling from 11F (fIdx=0) to 1F (fIdx=10) so build choices (ATK/DEF/SPD/HP) truly matter!
+  const mobBaseHp = 450 + fIdx * 105 + Math.round(fIdx * fIdx * 4.5);
+  const mobBaseAtk = 20 + fIdx * 5.2 + fIdx * fIdx * 0.14;
+  const bossBaseAtk = 26 + fIdx * 6.0 + fIdx * fIdx * 0.16;
+  const mobBaseSpd = 74 + fIdx * 8.2;
+  const bossBaseSpd = 88 + fIdx * 9.0;
   const rooms = [];
   for(let i=0; i<corridorCount; i++){
     if(i === 2 || i === 5) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
     else {
       const m = cfg.mobs[i % cfg.mobs.length];
-      const hp = mobBaseHp + (i % 2 === 1 ? 100 : 0);
+      const arch = getArchetype(m.shape);
+      const hp = Math.round((mobBaseHp + (i % 2 === 1 ? 120 : 0)) * arch.hpMult);
+      const atk = Math.round(mobBaseAtk * arch.atkMult);
+      const spd = Math.round(mobBaseSpd * arch.spdMult);
       const ambush = (i === 1 || i === 4 || (i === 7));
-      const spd = calcMobSpd(m.shape, fIdx, false);
-      rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp, atk:Math.round(mobAtk), spd, ambush });
+      rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp, atk, spd, archTag:arch.tag, ambush });
     }
   }
-  const bossSpd = calcMobSpd(cfg.boss.shape, fIdx, true);
-  rooms.push({ kind:'boss', mob:cfg.boss, icon:cfg.boss.icon, name:`${cfg.boss.name}（大頭目）`, hp:5, atk:Math.round(bossAtk), spd:bossSpd, ambush:true });
+  const bArch = getArchetype(cfg.boss.shape);
+  const bossAtk = Math.round(bossBaseAtk * (bArch.atkMult > 1 ? 1.12 : bArch.atkMult));
+  const bossSpd = Math.round(bossBaseSpd * bArch.spdMult);
+  rooms.push({ kind:'boss', mob:cfg.boss, icon:cfg.boss.icon, name:`${cfg.boss.name}（大頭目）`, hp:5, atk:bossAtk, spd:bossSpd, archTag:bArch.tag, ambush:true });
   return rooms;
 }
 
@@ -556,9 +561,9 @@ function loadState(){
     s.atkBonus = (typeof s.atkBonus === 'number' && !isNaN(s.atkBonus)) ? Math.max(0, Math.round(s.atkBonus)) : 0;
     s.spdBonus = (typeof s.spdBonus === 'number' && !isNaN(s.spdBonus)) ? Math.max(0, Math.round(s.spdBonus)) : 0;
     s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : s.maxHp;
-    s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(5, s.weaponLv)) : 1;
-    s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(5, s.armorLv)) : 1;
-    s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(5, s.shoeLv)) : 1;
+    s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(8, s.weaponLv)) : 1;
+    s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(8, s.armorLv)) : 1;
+    s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(8, s.shoeLv)) : 1;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
     s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
     s.charge = (typeof s.charge === 'number' && !isNaN(s.charge)) ? Math.max(0, Math.min(100, s.charge)) : 50;
@@ -702,9 +707,10 @@ function updateUI(){
   const eh = document.getElementById('enemyHud');
   if((cur.kind==='enemy'||cur.kind==='boss') && S.phase==='battle'){
     eh.classList.remove('hidden');
+    const tag = cur.archTag ? ` ${cur.archTag}` : '';
     document.getElementById('enemyName').textContent = cur.kind==='boss'
-      ? `${cur.icon} ${cur.name}（剩 ${S.enemyHp} 題 · 攻${cur.atk} · 敏${curEnemySpd()}）`
-      : `${cur.icon} ${cur.name} · HP ${S.enemyHp}/${S.enemyMaxHp} · 攻${cur.atk} · 敏${curEnemySpd()}`;
+      ? `${cur.icon} ${cur.name}${tag}（剩 ${S.enemyHp} 題 · 攻${cur.atk} · 敏${curEnemySpd()}）`
+      : `${cur.icon} ${cur.name}${tag} · HP ${S.enemyHp}/${S.enemyMaxHp} · 攻${cur.atk} · 敏${curEnemySpd()}`;
     document.getElementById('enemyHpFill').style.width = Math.max(0,(S.enemyHp/S.enemyMaxHp)*100) + '%';
   } else eh.classList.add('hidden');
 
@@ -1308,12 +1314,12 @@ function grantSupplyReward(){
   grid.innerHTML = '';
 
   const curAtk = baseAtk();
-  const wpnMax = S.weaponLv >= 5;
+  const wpnMax = S.weaponLv >= 8;
   const nextWpnAtk = wpnMax ? curAtk : (WPN_ATK[S.weaponLv + 1] + (S.atkBonus || 0));
-  const armMax = S.armorLv >= 5;
+  const armMax = S.armorLv >= 8;
   const curDef = baseDef();
   const nextDef = armMax ? curDef : ARM_DEF[S.armorLv + 1];
-  const shoeMax = S.shoeLv >= 5;
+  const shoeMax = S.shoeLv >= 8;
   const curSpd = baseSpd();
   const nextSpd = shoeMax ? curSpd : (SHOE_SPD[S.shoeLv + 1] + (S.spdBonus || 0));
 
@@ -1323,7 +1329,7 @@ function grantSupplyReward(){
       icon: '🔦',
       title: '升級武器',
       sub: wpnMax ? '武器已達最高等級' : `Lv.${S.weaponLv} → Lv.${S.weaponLv + 1}`,
-      stat: wpnMax ? '已滿級 Lv.5' : `攻 ${curAtk} → ${nextWpnAtk}`,
+      stat: wpnMax ? '已滿級 Lv.8' : `攻 ${curAtk} → ${nextWpnAtk}`,
       disabled: wpnMax,
       apply: () => {
         S.weaponLv++;
@@ -1335,7 +1341,7 @@ function grantSupplyReward(){
       icon: '🛡️',
       title: '升級防具',
       sub: armMax ? '防具已達最高等級' : `${ARM_NAME[S.armorLv + 1]} Lv.${S.armorLv + 1}`,
-      stat: armMax ? '已滿級 Lv.5' : `防 ${curDef} → ${nextDef}`,
+      stat: armMax ? '已滿級 Lv.8' : `防 ${curDef} → ${nextDef}`,
       disabled: armMax,
       apply: () => {
         S.armorLv++;
@@ -1347,7 +1353,7 @@ function grantSupplyReward(){
       icon: '👟',
       title: '升級鞋子',
       sub: shoeMax ? '鞋子已達最高等級' : `${SHOE_NAME[S.shoeLv + 1]} Lv.${S.shoeLv + 1}`,
-      stat: shoeMax ? '已滿級 Lv.5' : `敏 ${curSpd} → ${nextSpd}`,
+      stat: shoeMax ? '已滿級 Lv.8' : `敏 ${curSpd} → ${nextSpd}`,
       disabled: shoeMax,
       apply: () => {
         S.shoeLv++;
