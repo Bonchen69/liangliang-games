@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#0d111a">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='14' fill='%231e293b'/><text x='50%' y='54%' dominant-baseline='middle' text-anchor='middle' font-size='40'>🛗</text></svg>">
 <title>瘋狂電梯 · Flyers+ 11 層樓直線闖關完整版</title>
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
@@ -15,19 +16,24 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 #app{max-width:540px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#111624 0%,#0b0f19 100%);border-left:2px solid #28334a;border-right:2px solid #28334a;position:relative;overflow:hidden}
 
 /* 1. Top Metallic Gold HUD */
-.topBar{display:flex;align-items:center;gap:6px;padding:max(8px,env(safe-area-inset-top)) 8px 6px;background:linear-gradient(180deg,#1f2738,#121826);border-bottom:2px solid #c5963e;box-shadow:0 3px 12px rgba(0,0,0,.5);z-index:5}
-.floorHex{background:linear-gradient(180deg,#f5c451,#a66c14);color:#1d1204;border:2px solid #fff0b3;border-radius:10px;padding:4px 8px;text-align:center;line-height:1.05;box-shadow:0 2px 0 #5e3806;flex:0 0 auto;min-width:54px}
-.floorHex b{display:block;font-size:17px;font-weight:900}
-.floorHex span{display:block;font-size:9.5px;font-weight:900;letter-spacing:.4px}
+.topBar{display:flex;align-items:center;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:linear-gradient(180deg,#1f2738,#121826);border-bottom:2px solid #c5963e;box-shadow:0 3px 12px rgba(0,0,0,.5);z-index:5;flex-shrink:0}
+.floorHex{background:linear-gradient(180deg,#f5c451,#a66c14);color:#1d1204;border:2px solid #fff0b3;border-radius:10px;padding:4px 7px;text-align:center;line-height:1.05;box-shadow:0 2px 0 #5e3806;flex:0 0 auto;min-width:50px}
+.floorHex b{display:block;font-size:16px;font-weight:900}
+.floorHex span{display:block;font-size:9px;font-weight:900;letter-spacing:.3px}
 .topStats{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
-.statRow{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:800}
+.statRow{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:800}
 .barWrap{flex:1;height:10px;background:#0b101b;border-radius:99px;border:1.5px solid #475569;overflow:hidden}
 .barWrap i{display:block;height:100%;transition:width .25s}
 #topHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
-.gearPills{display:flex;gap:4px;flex-wrap:nowrap;overflow:hidden}
-.gPill{background:#0f172a;border:1px solid #475569;border-radius:7px;padding:2px 6px;font-size:11px;font-weight:800;color:#fde68a;white-space:nowrap}
+.gearPills{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.gPill{background:#0f172a;border:1px solid #475569;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.2}
+#gearPot{padding:4px 9px;min-height:28px;display:inline-flex;align-items:center}
 .topBtns{display:flex;gap:4px;flex:0 0 auto}
-.tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;padding:5px 7px;font-size:13px;font-weight:800}
+.tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:10px;min-width:38px;min-height:38px;padding:0 7px;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+
+/* Main Content Wrapper (supports portrait column & landscape 2-column split) */
+.mainSplit{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+.stageCol{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 
 /* 2. Dragon-Quest-Style Linear Room Track */
 .trackWrap{background:linear-gradient(180deg,#161d2e,#0e1422);border-bottom:2px solid #334155;padding:7px 10px 6px;z-index:4}
@@ -50,8 +56,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .sf.cur{background:linear-gradient(90deg,#facc15,#ea580c);color:#1c1917;box-shadow:0 0 6px #facc15}
 .sf.done{background:#15803d;color:#dcfce7}
 
-.enemyHud{position:absolute;left:10px;right:46px;top:8px;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center}
-.enemyName{background:rgba(15,23,42,.86);border:1.5px solid #f87171;color:#fef2f2;padding:3px 12px;border-radius:99px;font-size:13px;font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.5)}
+.enemyHud{position:absolute;left:8px;right:44px;top:6px;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+.enemyName{background:rgba(15,23,42,.88);border:1.5px solid #f87171;color:#fef2f2;padding:3px 10px;border-radius:99px;font-size:clamp(11px,3.1vw,13px);font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.5);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .enemyHpWrap{width:min(220px,62vw);height:11px;background:#1f2937;border:1.5px solid #991b1b;border-radius:99px;overflow:hidden;margin-top:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .enemyHpWrap i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .25s}
 
@@ -108,7 +114,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .timerWrap{height:10px;background:#0b101b;border-radius:99px;overflow:hidden;border:1px solid #f59e0b;margin:6px 0}
 .timerWrap i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#facc15);transition:width .1s linear}
 .timerTxt{font-size:13px;font-weight:900;color:#fde047;margin-bottom:6px}
-.passageBox{text-align:left;font-size:13.5px;line-height:1.55;color:#e2e8f0;background:rgba(2,6,23,.72);border-left:4px solid #22d3ee;padding:8px 10px;border-radius:8px;margin-bottom:8px;max-height:118px;overflow:auto}
+.passageBox{text-align:left;font-size:14px;line-height:1.58;color:#e2e8f0;background:rgba(2,6,23,.72);border-left:4px solid #22d3ee;padding:9px 11px;border-radius:8px;margin-bottom:8px;max-height:175px;overflow:auto}
 .qPrompt{background:#0f172a;border:1.5px solid #3b82f6;border-radius:12px;padding:10px;font-size:17px;font-weight:800;color:#e0f2fe;margin:6px 0 10px;line-height:1.45}
 .choices{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .choice{background:#1e293b;border:2px solid #475569;color:#f8fafc;border-radius:12px;padding:12px 9px;font-size:16px;font-weight:800;line-height:1.35}
@@ -117,8 +123,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .choice.bad{background:#7f1d1d;border-color:#ef4444;color:#fee2e2}
 .spellSlots{min-height:44px;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;border-bottom:3px solid #facc15;padding:5px;margin-bottom:9px}
 .spellSlots span{min-width:28px;height:34px;padding:0 5px;border-radius:7px;background:#334155;color:#fef08a;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900}
-.letters{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:9px}
-.letters button{min-width:38px;height:40px;border-radius:9px;background:#1e293b;border:2px solid #64748b;color:#f8fafc;font-size:19px;font-weight:900}
+.letters{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin-bottom:9px}
+.letters button{min-width:44px;height:46px;border-radius:10px;background:#1e293b;border:2px solid #64748b;color:#f8fafc;font-size:21px;font-weight:900}
 .letters button:disabled{opacity:.25}
 .orderBox{min-height:52px;display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;border:2.5px dashed #facc15;border-radius:12px;padding:8px;margin-bottom:9px;background:rgba(2,6,23,.5)}
 .wordBank{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:9px}
@@ -137,6 +143,33 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .mashBtn:active{transform:scale(.92)}
 @keyframes mashPulse{50%{transform:scale(1.06)}}
 .progItem{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:rgba(30,41,59,.7);margin-bottom:4px;font-size:13px;text-align:left}
+.tabBar{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:6px 0 10px}
+.tabBtn{background:#0f172a;border:1.5px solid #475569;color:#cbd5e1;border-radius:10px;padding:8px 4px;font-size:12.5px;font-weight:800}
+.tabBtn.active{background:linear-gradient(180deg,#1e3a8a,#172554);border-color:#60a5fa;color:#fff}
+.badgeGrid{display:grid;grid-template-columns:1fr 1fr;gap:7px;text-align:left}
+.badgeCard{background:#0f172a;border:1.5px solid #334155;border-radius:10px;padding:8px;display:flex;align-items:center;gap:8px;opacity:.45;filter:grayscale(1)}
+.badgeCard.got{opacity:1;filter:none;border-color:#facc15;background:linear-gradient(135deg,#291e08,#141a29);box-shadow:0 0 12px rgba(250,204,21,.22)}
+.badgeCard .bi{font-size:26px;line-height:1}
+.badgeCard .bt{font-size:12px;font-weight:900;color:#fef08a}
+.badgeCard .bs{font-size:10.5px;color:#94a3b8}
+
+/* Mobile / Tablet Landscape Responsive Split Layout (fixes squished 844x390 stage!) */
+@media (orientation: landscape) and (max-height: 520px){
+  #app{max-width:100%;border-left:none;border-right:none}
+  .topBar{padding:4px 8px}
+  .gearPills{flex-wrap:nowrap}
+  .mainSplit{flex-direction:row}
+  .stageCol{flex:1 1 62%;min-width:0}
+  .trackWrap{padding:4px 8px}
+  .node{width:28px;height:28px;font-size:13px}
+  .deck{flex:0 0 38%;max-width:310px;border-top:none;border-left:3px solid #64748b;display:flex;flex-direction:column;justify-content:center;padding:8px 10px;overflow-y:auto}
+  .deckBtns{grid-template-columns:1fr;gap:7px}
+  .arcBtn.walk,.arcBtn.chest{grid-column:1/2}
+  .arcBtn{padding:9px 8px}
+  .arcBtn .big{font-size:15px}
+  .shaft{top:4px;gap:1px}
+  .sf{height:11px;font-size:8px}
+}
 </style>
 </head>
 <body>
@@ -163,41 +196,45 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     </div>
   </div>
 
-  <div class="trackWrap">
-    <div class="trackMeta">
-      <span id="roomTitle">🚪 11F 劇院後台</span>
-      <b id="masteryTxt">Unit 1 · 0/35</b>
-    </div>
-    <div class="trackNodes" id="trackNodes"></div>
-  </div>
+  <div class="mainSplit">
+    <div class="stageCol">
+      <div class="trackWrap">
+        <div class="trackMeta">
+          <span id="roomTitle">🚪 11F 劇院後台</span>
+          <b id="masteryTxt">Unit 1 · 0/35</b>
+        </div>
+        <div class="trackNodes" id="trackNodes"></div>
+      </div>
 
-  <div class="stageArea">
-    <canvas id="stageCanvas"></canvas>
-    <div class="shaft" id="shaft"></div>
-    <div class="enemyHud hidden" id="enemyHud">
-      <div class="enemyName" id="enemyName">🎭 戲服幽靈</div>
-      <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
-    </div>
-    <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
-    <div class="doorFlash" id="doorFlash"></div>
-    <div class="doorWrap" id="doorWrap">
-      <div class="doorHalf left"></div>
-      <div class="doorHalf right"></div>
-      <div class="doorPlaque" id="doorPlaque">
-        <div class="dpIcon" id="dpIcon">🚪</div>
-        <div class="dpSub" id="dpSub">11F</div>
-        <div class="dpName" id="dpName">戲服幽靈</div>
+      <div class="stageArea">
+        <canvas id="stageCanvas"></canvas>
+        <div class="shaft" id="shaft"></div>
+        <div class="enemyHud hidden" id="enemyHud">
+          <div class="enemyName" id="enemyName">🎭 戲服幽靈</div>
+          <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
+        </div>
+        <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
+        <div class="doorFlash" id="doorFlash"></div>
+        <div class="doorWrap" id="doorWrap">
+          <div class="doorHalf left"></div>
+          <div class="doorHalf right"></div>
+          <div class="doorPlaque" id="doorPlaque">
+            <div class="dpIcon" id="dpIcon">🚪</div>
+            <div class="dpSub" id="dpSub">11F</div>
+            <div class="dpName" id="dpName">戲服幽靈</div>
+          </div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="deck">
-    <div class="chargeRow">
-      <span class="chargeLabel">⚡ 大招能量</span>
-      <div class="chargeBar" id="chargeBar"><i id="chargeFill" style="width:0%"></i></div>
-      <span class="chargePct" id="chargePct">0%</span>
+    <div class="deck">
+      <div class="chargeRow">
+        <span class="chargeLabel">⚡ 大招能量</span>
+        <div class="chargeBar" id="chargeBar"><i id="chargeFill" style="width:0%"></i></div>
+        <span class="chargePct" id="chargePct">0%</span>
+      </div>
+      <div class="deckBtns" id="deckBtns"></div>
     </div>
-    <div class="deckBtns" id="deckBtns"></div>
   </div>
 </div>
 
@@ -228,12 +265,18 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   </div>
 </div>
 
-<!-- Progress List Modal -->
+<!-- Progress / Badges / Wrong-Question Review Modal -->
 <div class="overlay hidden" id="listOverlay">
   <div class="modal">
     <div class="tag" id="listTag">11F · Unit 1</div>
-    <h2 id="listTitle" style="margin:0 0 8px">已掌握 0 / 35 題</h2>
-    <div id="listBody" style="max-height:56dvh;overflow:auto"></div>
+    <div class="tabBar">
+      <button class="tabBtn active" id="tabProg">📋 本層題目</button>
+      <button class="tabBtn" id="tabBadges">🏆 頭目徽章</button>
+      <button class="tabBtn" id="tabWrong">🔁 錯題電梯</button>
+    </div>
+    <h2 id="listTitle" style="margin:0 0 8px;font-size:17px">已掌握 0 / 35 題</h2>
+    <div id="listBody" style="max-height:52dvh;overflow:auto"></div>
+    <button class="primaryBtn hidden" id="startWrongBtn">🚀 開始錯題電梯特訓</button>
     <button class="primaryBtn" id="closeListBtn">關閉</button>
   </div>
 </div>
@@ -253,7 +296,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 <div class="overlay hidden" id="endOverlay">
   <div class="modal ultMode">
     <div class="tag ult" id="endTag">過關！</div>
-    <h1 id="endTitle" style="margin:0 0 6px;color:#fef08a">🏆 全 11 層制霸！</h1>
+    <h1 id="endTitle" style="margin:0 0 6px;color:#fef08a;font-size:clamp(20px,5.6vw,25px);white-space:nowrap">🏆 全 11 層制霸！</h1>
     <p id="endBody" style="font-size:14.5px;line-height:1.6;color:#e2e8f0"></p>
     <button class="primaryBtn goGreen" id="endBtn">🚀 繼續</button>
   </div>
@@ -373,21 +416,62 @@ function speakWord(w){
   }catch(_){}
 }
 
-/* ==================== 3. 遊戲狀態與存檔 ==================== */
+/* ==================== 3. 遊戲狀態、存檔防呆與計時器管理 ==================== */
+let activeTimers = [];
+function sched(fn, ms){
+  const id = setTimeout(() => { activeTimers = activeTimers.filter(x => x !== id); fn(); }, ms);
+  activeTimers.push(id);
+  return id;
+}
+function clearAllTimers(){
+  activeTimers.forEach(id => clearTimeout(id));
+  activeTimers = [];
+  clearInterval(timerInt);
+  transitioning = false;
+  const dw = document.getElementById('doorWrap');
+  if(dw){ dw.classList.remove('closed','showPlaque'); }
+  const df = document.getElementById('doorFlash');
+  if(df){ df.classList.remove('on'); }
+  ['ambushOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+    const el = document.getElementById(id); if(el) el.classList.add('hidden');
+  });
+}
+
 function defaultState(){
-  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, weaponLv:1, armorLv:1, potions:2, coins:0, charge:50, done:{}, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, weaponLv:1, armorLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
     const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
-    if(!d || typeof d.floorIdx !== 'number') return defaultState();
+    if(!d || typeof d !== 'object') return defaultState();
     const s = Object.assign(defaultState(), d);
-    if(!s.done || typeof s.done !== 'object') s.done = {};
+    // Strict bounds validation to prevent white-screen on corrupted saves
+    if(!Number.isInteger(s.floorIdx) || s.floorIdx < 0 || s.floorIdx >= ALL_UNITS.length) return defaultState();
+    const rooms = buildFloorRooms(s.floorIdx);
+    if(!Number.isInteger(s.roomIdx) || s.roomIdx < 0 || s.roomIdx >= rooms.length) s.roomIdx = 0;
+    if(!['ready','battle','supply','cleared'].includes(s.phase)) s.phase = 'ready';
+    s.maxHp = 100;
+    s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : 100;
+    s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(5, s.weaponLv)) : 1;
+    s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(5, s.armorLv)) : 1;
+    s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
+    s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
+    s.charge = (typeof s.charge === 'number' && !isNaN(s.charge)) ? Math.max(0, Math.min(100, s.charge)) : 50;
+    if(!s.done || typeof s.done !== 'object' || Array.isArray(s.done)) s.done = {};
+    if(!Array.isArray(s.badges)) s.badges = [];
+    if(!Array.isArray(s.wrongIds)) s.wrongIds = [];
+    s.ambushPending = !!s.ambushPending;
+    s.muted = !!s.muted;
+    const curR = rooms[s.roomIdx];
+    if(s.phase === 'battle' && (!s.enemyMaxHp || s.enemyMaxHp <= 0 || !s.enemyHp || s.enemyHp <= 0)){
+      s.enemyMaxHp = curR.hp || 450; s.enemyHp = s.enemyMaxHp;
+    }
     return s;
   }catch(_){ return defaultState(); }
 }
 let S = loadState();
-function save(){ try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(_){} }
+muted = !!S.muted;
+function save(){ try{ S.muted = muted; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(_){} }
 
 function curUnit(){ return ALL_UNITS[S.floorIdx]; }
 function curCfg(){ return FLOOR_CONFIGS[S.floorIdx]; }
@@ -538,10 +622,11 @@ function enterRoom(idx){
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
-  setTimeout(() => {
+  sched(() => {
     dw.classList.add('showPlaque');
     if(r.kind==='boss' || r.ambush) sfxBossWarn(); else sfxStep();
     S.roomIdx = idx; chestOpenFx = 0;
+    S.ambushPending = !!((r.kind==='enemy' || r.kind==='boss') && r.ambush);
     if(r.kind === 'supply'){
       S.phase = 'supply';
       setStageMsg('🎁 發現安全補給房！答對 1 題英文即可打開寶箱拿武器或防具！');
@@ -560,16 +645,16 @@ function enterRoom(idx){
     Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   }, 300);
 
-  setTimeout(() => {
+  sched(() => {
     dw.classList.remove('showPlaque'); dw.classList.remove('closed');
     const df = document.getElementById('doorFlash'); df.classList.add('on');
-    setTimeout(() => df.classList.remove('on'), 180);
+    sched(() => df.classList.remove('on'), 180);
     sfxDoorSlide(true); heroEnterFx = 1.0; enemyEnterFx = 1.0; walkFx = 1.0;
   }, 1050);
 
-  setTimeout(() => {
+  sched(() => {
     transitioning = false;
-    if((r.kind==='enemy' || r.kind==='boss') && r.ambush){
+    if(S.ambushPending){
       showAmbushAlert(r);
     } else {
       updateUI();
@@ -593,9 +678,9 @@ function descendToNextFloor(){
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
-  setTimeout(() => {
+  sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
-    S.floorIdx = nextIdx; S.roomIdx = 0; S.phase = 'ready';
+    S.floorIdx = nextIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
     S.hp = S.maxHp; // Full HP refresh on new floor
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🎉 抵達 ${nextCfg.floor}F ${nextCfg.theme}（Unit ${nextUnit.n}）！點擊前進展開挑戰！`);
@@ -603,14 +688,14 @@ function descendToNextFloor(){
     Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   }, 340);
 
-  setTimeout(() => {
+  sched(() => {
     dw.classList.remove('showPlaque'); dw.classList.remove('closed');
     const df = document.getElementById('doorFlash'); df.classList.add('on');
-    setTimeout(() => df.classList.remove('on'), 220);
+    sched(() => df.classList.remove('on'), 220);
     sfxDoorSlide(true); heroEnterFx = 1.0;
   }, 1500);
 
-  setTimeout(() => { transitioning = false; updateUI(); }, 1820);
+  sched(() => { transitioning = false; updateUI(); }, 1820);
 }
 
 /* ==================== 5. 答題與搓大招系統 ==================== */
@@ -622,9 +707,14 @@ function pickQuestion(){
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function openQuiz(isUlt, mode){
+function openQuiz(isUlt, mode, wrongTarget){
   ensureAudio();
-  const u = curUnit(), cfg = curCfg(), entry = pickQuestion(), q = entry.q;
+  const isWrongMode = (mode === 'wrong' && wrongTarget);
+  const u = isWrongMode ? ALL_UNITS[wrongTarget.fIdx] : curUnit();
+  const cfg = isWrongMode ? FLOOR_CONFIGS[wrongTarget.fIdx] : curCfg();
+  const entry = isWrongMode ? wrongTarget.entry : pickQuestion();
+  const q = entry.q;
+  const wrongKey = `${isWrongMode ? wrongTarget.fIdx : S.floorIdx}:${entry.id}`;
   const ov = document.getElementById('quizOverlay'), modal = document.getElementById('quizModal');
   const tag = document.getElementById('quizTag'), title = document.getElementById('quizTitle');
   const tBox = document.getElementById('timerBox'), tFill = document.getElementById('timerFill'), tTxt = document.getElementById('timerTxt');
@@ -633,8 +723,10 @@ function openQuiz(isUlt, mode){
 
   modal.classList.toggle('ultMode', isUlt);
   tag.className = 'tag' + (isUlt ? ' ult' : '');
-  tag.textContent = `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : mode==='heal' ? ' · 💚 補血詠唱' : '');
-  title.textContent = mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  tag.textContent = isWrongMode
+    ? `🔁 錯題電梯 · ${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}`
+    : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : mode==='heal' ? ' · 💚 補血詠唱' : '');
+  title.textContent = isWrongMode ? '🔁 錯題電梯特訓！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
   fb.classList.add('hidden'); nx.classList.add('hidden'); body.innerHTML = '';
 
   if(q.passage==='USE_STORY' && u.story){ passage.textContent=u.story; passage.classList.remove('hidden'); }
@@ -662,8 +754,18 @@ function openQuiz(isUlt, mode){
     speakWord(q.sentence || q.ans);
 
     if(ok){
+      if(isWrongMode){
+        S.wrongIds = S.wrongIds.filter(k => k !== wrongKey);
+        save();
+        fb.className = 'fb ok';
+        fb.innerHTML = `✅ 錯題克服！<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#4ade80">（剩餘錯題：${S.wrongIds.length} 題）</span>`;
+        nx.textContent = S.wrongIds.length > 0 ? '🔁 繼續下一題錯題' : '🎉 錯題全清！返回遊戲';
+        nx.onclick = () => { ov.classList.add('hidden'); if(S.wrongIds.length > 0) startWrongDrill(); else updateUI(); };
+        return;
+      }
       const dl = curDoneList();
       if(!dl.includes(entry.id)) dl.push(entry.id);
+      S.wrongIds = S.wrongIds.filter(k => k !== wrongKey);
       fb.className = 'fb ok';
       if(mode === 'supply'){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
@@ -684,8 +786,15 @@ function openQuiz(isUlt, mode){
         nx.onclick = () => { ov.classList.add('hidden'); resolveAttack(false, 0); };
       }
     } else {
+      if(!S.wrongIds.includes(wrongKey)) S.wrongIds.push(wrongKey);
+      save();
       fb.className = 'fb bad';
-      fb.innerHTML = `❌ 答錯了！你答了「${pickedText||'（未作答）'}」<br>正確答案：<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#fca5a5">（此題會留在待考清單，之後再考到答對為止！）</span>`;
+      fb.innerHTML = `❌ 答錯了！你答了「${pickedText||'（未作答）'}」<br>正確答案：<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#fca5a5">（已加入 🔁 錯題電梯，隨時可集中複習！）</span>`;
+      if(isWrongMode){
+        nx.textContent = '🔁 再挑戰下一題錯題';
+        nx.onclick = () => { ov.classList.add('hidden'); startWrongDrill(); };
+        return;
+      }
       nx.textContent = mode==='supply' ? '🔄 再挑戰一次寶箱' : '🛡️ 承受敵人反擊';
       nx.onclick = () => {
         ov.classList.add('hidden');
@@ -753,7 +862,7 @@ function startUltimateMash(){
   const ov = document.getElementById('mashOverlay'), btn = document.getElementById('mashBtn'), cntEl = document.getElementById('mashCnt');
   let hits = 0; cntEl.textContent = '0 HIT'; ov.classList.remove('hidden');
   btn.onclick = () => { hits++; cntEl.textContent = hits + ' HIT!'; beep(420 + hits*35, 0.05, 'triangle', 0.1); };
-  setTimeout(() => { ov.classList.add('hidden'); btn.onclick = null; resolveAttack(true, hits); }, 1900);
+  sched(() => { ov.classList.add('hidden'); btn.onclick = null; resolveAttack(true, hits); }, 1900);
 }
 
 function spawnBurst(x, y, col, n=18){
@@ -781,8 +890,9 @@ function resolveAttack(isUlt, mashHits){
         setStageMsg(`👑 ${cfg.boss.name} 還在撐！還有 ${left} 題未掌握，繼續答對！`);
       } else {
         S.phase = 'cleared'; sfxWin();
-        if(S.floorIdx < 10) setStageMsg(`🏆 擊敗 ${cfg.boss.name}！點擊下方搭乘電梯前往 ${cfg.floor-1}F！`);
-        else { setStageMsg('🏆 終極主宰被擊敗！全部 11 層樓通關！'); setTimeout(() => showGrandVictory(), 900); }
+        if(!S.badges.includes(S.floorIdx)) S.badges.push(S.floorIdx);
+        if(S.floorIdx < 10) setStageMsg(`🏆 擊敗 ${cfg.boss.name}！獲得【${cfg.boss.icon} ${cfg.boss.name}徽章】！點擊搭電梯前往 ${cfg.floor-1}F！`);
+        else { setStageMsg('🏆 終極主宰被擊敗！收集全部 11 枚頭目徽章！'); sched(() => showGrandVictory(), 900); }
       }
     } else {
       setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
@@ -802,7 +912,7 @@ function resolveAttack(isUlt, mashHits){
       // Monster counterattacks when it survives a non-ultimate hit (30% chance)
       if(!isUlt && Math.random() < 0.30){
         setStageMsg(`⚡ 造成 ${dmgNum} 傷害！但 ${cur.name} 趁機反擊！`);
-        setTimeout(() => resolveEnemyHit(false, true), 480);
+        sched(() => resolveEnemyHit(false, true), 480);
       } else {
         setStageMsg(`⚡ 造成 ${dmgNum} 點傷害！${cur.name} 還剩 ${S.enemyHp} HP，再攻一次！`);
       }
@@ -820,7 +930,7 @@ function resolveQuizHeal(){
   const cur = ROOM_TYPES[S.roomIdx];
   setStageMsg(`💚 補血成功 (+50 HP)！小心，${cur.name} 趁你補血發動攻擊！`);
   updateUI();
-  setTimeout(() => {
+  sched(() => {
     if(S.phase === 'battle') resolveEnemyHit(false, true);
   }, 600);
 }
@@ -844,6 +954,7 @@ function showAmbushAlert(r){
   ov.classList.remove('hidden');
   document.getElementById('ambushOkBtn').onclick = () => {
     ov.classList.add('hidden');
+    S.ambushPending = false;
     resolveEnemyHit(true);
   };
 }
@@ -1320,28 +1431,91 @@ function drawMobUnique(ctx, m, x, cy, t, hit){
 
 /* ==================== 7. 按鈕與清單 ==================== */
 document.getElementById('gearPot').onclick = () => usePotion();
-document.getElementById('muteBtn').onclick = () => { muted=!muted; document.getElementById('muteBtn').textContent=muted?'🔇':'🔊'; };
-document.getElementById('listBtn').onclick = () => {
+document.getElementById('muteBtn').textContent = muted ? '🔇' : '🔊';
+document.getElementById('muteBtn').onclick = () => { muted=!muted; document.getElementById('muteBtn').textContent=muted?'🔇':'🔊'; save(); };
+
+let listTab = 'prog';
+function renderListModal(){
   const u = curUnit(), cfg = curCfg(), qs = curQs(), ds = new Set(curDoneList());
-  document.getElementById('listTag').textContent = `${cfg.floor}F · Unit ${u.n} ${u.en}`;
-  document.getElementById('listTitle').textContent = `已掌握 ${ds.size} / ${qs.length} 題`;
-  document.getElementById('listBody').innerHTML = qs.map(x => {
-    const ok = ds.has(x.id);
-    return `<div class="progItem"><span>${x.icon} [${CAT_LABEL[x.cat]||''}] ${x.label} <small style="color:#94a3b8">(${x.q.type})</small></span><span style="font-weight:900;color:${ok?'#4ade80':'#94a3b8'}">${ok?'✅ 已學會':'⏳ 未過'}</span></div>`;
-  }).join('');
-  document.getElementById('listOverlay').classList.remove('hidden');
-};
+  document.getElementById('tabProg').classList.toggle('active', listTab==='prog');
+  document.getElementById('tabBadges').classList.toggle('active', listTab==='badges');
+  document.getElementById('tabWrong').classList.toggle('active', listTab==='wrong');
+  const swb = document.getElementById('startWrongBtn');
+  swb.classList.add('hidden');
+
+  if(listTab === 'prog'){
+    document.getElementById('listTag').textContent = `${cfg.floor}F · Unit ${u.n} ${u.en}`;
+    document.getElementById('listTitle').textContent = `本層已掌握 ${ds.size} / ${qs.length} 題`;
+    document.getElementById('listBody').innerHTML = qs.map(x => {
+      const ok = ds.has(x.id);
+      return `<div class="progItem"><span>${x.icon} [${CAT_LABEL[x.cat]||''}] ${x.label} <small style="color:#94a3b8">(${x.q.type})</small></span><span style="font-weight:900;color:${ok?'#4ade80':'#94a3b8'}">${ok?'✅ 已學會':'⏳ 未過'}</span></div>`;
+    }).join('');
+  } else if(listTab === 'badges'){
+    document.getElementById('listTag').textContent = '🏆 頭目徽章收藏冊';
+    document.getElementById('listTitle').textContent = `已收集 ${S.badges.length} / 11 枚頭目徽章`;
+    document.getElementById('listBody').innerHTML = `<div class="badgeGrid">` + FLOOR_CONFIGS.map((fc, i) => {
+      const got = S.badges.includes(i);
+      return `<div class="badgeCard ${got?'got':''}"><div class="bi">${fc.boss.icon}</div><div><div class="bt">${fc.floor}F ${fc.boss.name}</div><div class="bs">${got ? '✅ 已擊敗收藏' : '🔒 未擊敗'}</div></div></div>`;
+    }).join('') + `</div>`;
+  } else {
+    document.getElementById('listTag').textContent = '🔁 錯題電梯特訓';
+    document.getElementById('listTitle').textContent = `目前累積 ${S.wrongIds.length} 題錯題`;
+    if(S.wrongIds.length === 0){
+      document.getElementById('listBody').innerHTML = '<p style="color:#4ade80;font-weight:800;padding:16px 0">🎉 太棒了！目前沒有任何錯題！</p>';
+    } else {
+      document.getElementById('listBody').innerHTML = S.wrongIds.map(k => {
+        const [fi, qid] = k.split(':'); const fIdx = Number(fi);
+        const entry = getUnitQs(ALL_UNITS[fIdx]).find(x => x.id === qid);
+        if(!entry) return '';
+        return `<div class="progItem"><span>${FLOOR_CONFIGS[fIdx].floor}F · ${entry.icon} ${entry.label}</span><span style="color:#fca5a5;font-weight:800">待複習</span></div>`;
+      }).join('');
+      swb.classList.remove('hidden');
+      swb.onclick = () => { document.getElementById('listOverlay').classList.add('hidden'); startWrongDrill(); };
+    }
+  }
+}
+
+function startWrongDrill(){
+  if(!S.wrongIds.length) return;
+  const k = S.wrongIds[Math.floor(Math.random() * S.wrongIds.length)];
+  const [fi, qid] = k.split(':'); const fIdx = Number(fi);
+  const entry = getUnitQs(ALL_UNITS[fIdx]).find(x => x.id === qid);
+  if(!entry){ S.wrongIds = S.wrongIds.filter(x => x !== k); save(); return; }
+  openQuiz(false, 'wrong', { fIdx, entry });
+}
+
+document.getElementById('tabProg').onclick = () => { listTab='prog'; renderListModal(); };
+document.getElementById('tabBadges').onclick = () => { listTab='badges'; renderListModal(); };
+document.getElementById('tabWrong').onclick = () => { listTab='wrong'; renderListModal(); };
+document.getElementById('listBtn').onclick = () => { renderListModal(); document.getElementById('listOverlay').classList.remove('hidden'); };
 document.getElementById('closeListBtn').onclick = () => document.getElementById('listOverlay').classList.add('hidden');
 document.getElementById('resetBtn').onclick = () => {
   if(confirm('確定要重置全部 11 層樓進度，從 11F（Unit 1）重新開始嗎？')){
-    S = defaultState(); ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
+    clearAllTimers();
+    const keepMute = muted;
+    S = defaultState(); S.muted = keepMute; muted = keepMute;
+    ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
     setStageMsg('已重置！從 11F 劇院後台（Unit 1）重新出發！');
   }
 };
 document.getElementById('endBtn').onclick = () => {
-  document.getElementById('endOverlay').classList.add('hidden');
-  S = defaultState(); ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
+  clearAllTimers();
+  const keepMute = muted;
+  S = defaultState(); S.muted = keepMute; muted = keepMute;
+  ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
+  setStageMsg('已重置！從 11F 劇院後台（Unit 1）重新出發！');
 };
+
+/* Restore contextual message & pending ambush cleanly on page reload */
+(function restoreOnLoad(){
+  const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
+  if(S.phase === 'battle') setStageMsg(`${cur.icon} 繼續迎戰 ${cur.name}！`);
+  else if(S.phase === 'supply') setStageMsg('🎁 安全補給房！答對 1 題開啟寶箱！');
+  else if(S.phase === 'cleared') setStageMsg('✅ 本房已清理！點擊下方前進下一房！');
+  else setStageMsg(`🚪 ${cfg.floor}F ${cfg.theme}（Unit ${curUnit().n}）· 點擊下方開始闖關！`);
+  updateUI();
+  if(S.ambushPending && S.phase === 'battle') sched(() => showAmbushAlert(cur), 200);
+})();
 
 /* 鎖定 iPad / 手機 Safari 雙指縮放、雙擊放大與桌面快捷鍵縮放 */
 ['gesturestart','gesturechange','gestureend'].forEach(ev => {
@@ -1359,7 +1533,6 @@ window.addEventListener('keydown', e => {
   if((e.ctrlKey || e.metaKey) && ['+','-','=','0'].includes(e.key)) e.preventDefault();
 });
 
-updateUI();
 requestAnimationFrame(drawStage);
 })();
 </script>
