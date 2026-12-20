@@ -63,14 +63,15 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 
 .stageMsg{position:absolute;left:10px;right:10px;bottom:8px;z-index:4;text-align:center;pointer-events:none}
 .stageMsg span{display:inline-block;background:rgba(10,14,24,.88);border:1.5px solid rgba(250,204,21,.62);color:#fef08a;padding:5px 12px;border-radius:10px;font-size:13px;font-weight:800;max-width:100%}
-.enemySkillBanner{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%) scale(.7);z-index:7;pointer-events:none;opacity:0;transition:transform .2s cubic-bezier(.2,1.15,.35,1.25),opacity .18s;max-width:92%;text-align:center}
-.enemySkillBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1}
-.enemySkillBanner .esbBox{display:inline-block;padding:8px 18px;border-radius:14px;background:linear-gradient(135deg,rgba(127,29,29,.95),rgba(15,23,42,.95));border:2.5px solid #fb923c;box-shadow:0 8px 28px rgba(0,0,0,.85),0 0 22px rgba(249,115,22,.65)}
-.enemySkillBanner.ult .esbBox{background:linear-gradient(135deg,rgba(153,27,27,.97),rgba(88,28,135,.97));border-color:#fde047;box-shadow:0 8px 34px rgba(0,0,0,.9),0 0 32px rgba(250,204,21,.8)}
-.enemySkillBanner .esbWho{font-size:11.5px;font-weight:900;color:#fecaca;letter-spacing:.4px}
+.enemySkillBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.65);z-index:7;pointer-events:none;opacity:0;transition:transform .22s cubic-bezier(.2,1.2,.35,1.25),opacity .18s;max-width:92%;text-align:center}
+.enemySkillBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1;animation:esbPulse .45s ease-in-out infinite alternate}
+@keyframes esbPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
+.enemySkillBanner .esbBox{display:inline-block;padding:10px 20px;border-radius:16px;background:linear-gradient(135deg,rgba(153,27,27,.97),rgba(15,23,42,.97));border:3px solid #fb923c;box-shadow:0 10px 32px rgba(0,0,0,.9),0 0 28px rgba(249,115,22,.85)}
+.enemySkillBanner.ult .esbBox{background:linear-gradient(135deg,rgba(185,28,28,.98),rgba(88,28,135,.98));border-color:#fde047;box-shadow:0 10px 38px rgba(0,0,0,.95),0 0 38px rgba(250,204,21,.95)}
+.enemySkillBanner .esbWho{font-size:12px;font-weight:900;color:#fecaca;letter-spacing:.5px}
 .enemySkillBanner.ult .esbWho{color:#fef08a}
-.enemySkillBanner .esbName{font-size:clamp(18px,5vw,23px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.85),0 0 12px rgba(248,113,113,.85);margin-top:1px;white-space:nowrap}
-.enemySkillBanner.ult .esbName{color:#fef9c3;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 16px rgba(250,204,21,.9)}
+.enemySkillBanner .esbName{font-size:clamp(20px,5.4vw,26px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 16px rgba(248,113,113,.95);margin-top:2px;white-space:nowrap}
+.enemySkillBanner.ult .esbName{color:#fef9c3;text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 20px rgba(250,204,21,1)}
 
 /* High-Contrast Brushed-Steel + Gold Double Doors */
 .doorWrap{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
@@ -997,7 +998,7 @@ function resolveAttack(isUlt, mashHits){
     } else {
       if(!isUlt && Math.random() < 0.40){
         setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！` : `⚡ 命中（-${dmgNum}）！小心，${cfg.boss.name} 正在蓄力反擊！`);
-        resolveEnemyHit(false, true, 950);
+        resolveEnemyHit(false, true, 1300);
       } else {
         setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
       }
@@ -1017,7 +1018,7 @@ function resolveAttack(isUlt, mashHits){
       // Monster counterattacks when it survives a non-ultimate hit (30% chance)
       if(!isUlt && Math.random() < 0.30){
         setStageMsg(`⚡ 造成 ${dmgNum} 傷害！小心，${cur.name} 正在蓄力反擊！`);
-        resolveEnemyHit(false, true, 950);
+        resolveEnemyHit(false, true, 1300);
       } else {
         setStageMsg(`⚡ 造成 ${dmgNum} 點傷害！${cur.name} 還剩 ${S.enemyHp} HP，再攻一次！`);
       }
@@ -1035,7 +1036,7 @@ function resolveQuizHeal(){
   const cur = ROOM_TYPES[S.roomIdx];
   setStageMsg(`💚 補血成功 (+50 HP)！小心，${cur.name} 趁你補血準備反擊！`);
   updateUI();
-  if(S.phase === 'battle') resolveEnemyHit(false, true, 850);
+  if(S.phase === 'battle') resolveEnemyHit(false, true, 1150);
 }
 
 function usePotion(){
@@ -1163,9 +1164,9 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     }
     enemyChargeFx = 0;
     enemyAtkFx = 1.0;
-    stageShakeFx = skill.isUlt ? 1.0 : 0.65;
+    stageShakeFx = skill.isUlt ? 1.0 : 0.7;
     sfxEnemyAtk(skill.isUlt);
-  }, delayBefore + 620);
+  }, delayBefore + 950);
 
   // Phase 3: Impact on hero & apply damage!
   sched(() => {
@@ -1175,7 +1176,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       enemyActing = false; updateUI(); return;
     }
     sfxHurt(); heroHitFx = 1.0;
-    spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 26 : 16);
+    spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 30 : 20);
     S.hp = Math.max(0, S.hp - actual);
     floatDmg = { txt: `-${actual} HP${def>0 ? ' (防減'+Math.min(def,rawAtk-4)+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
     if(S.hp <= 0){
@@ -1189,7 +1190,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       setStageMsg(`💥 答錯被「${skill.name}」反擊扣了 ${actual} HP（防具減傷 ${def}）！看清楚再攻！`);
     }
     updateUI();
-  }, delayBefore + 880);
+  }, delayBefore + 1350);
 
   // Phase 4: Hide banner & unlock player controls!
   sched(() => {
@@ -1197,9 +1198,9 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     if(esb) esb.classList.remove('show','ult');
     enemyActing = false;
     updateUI();
-  }, delayBefore + 1480);
+  }, delayBefore + 2150);
 }
-function resolveEnemyCounter(){ resolveEnemyHit(false, false, 120); }
+function resolveEnemyCounter(){ resolveEnemyHit(false, false, 350); }
 
 function grantSupplyReward(){
   sfxChest(); chestOpenFx = 1.0;
@@ -1460,13 +1461,21 @@ function drawStage(now){
     } else floatDmg = null;
   }
 
+  // Subtle red impact flash overlay during enemy attack
+  if(enemyAtkFx > 0.25){
+    ctx.save();
+    ctx.fillStyle = enemyAtkUlt ? 'rgba(250,204,21,0.16)' : 'rgba(239,68,68,0.18)';
+    ctx.fillRect(0, 0, cvW, cvH);
+    ctx.restore();
+  }
+
   ctx.restore();
 
   if(beamFx>0) beamFx = Math.max(0, beamFx-0.055);
   if(enemyHitFx>0) enemyHitFx = Math.max(0, enemyHitFx-0.05);
-  if(heroHitFx>0) heroHitFx = Math.max(0, heroHitFx-0.05);
-  if(enemyAtkFx>0) enemyAtkFx = Math.max(0, enemyAtkFx-0.028);
-  if(stageShakeFx>0) stageShakeFx = Math.max(0, stageShakeFx-0.045);
+  if(heroHitFx>0) heroHitFx = Math.max(0, heroHitFx-0.04);
+  if(enemyAtkFx>0) enemyAtkFx = Math.max(0, enemyAtkFx-0.018);
+  if(stageShakeFx>0) stageShakeFx = Math.max(0, stageShakeFx-0.032);
   if(walkFx>0) walkFx = Math.max(0, walkFx-0.05);
   if(heroEnterFx>0) heroEnterFx = Math.max(0, heroEnterFx-0.045);
   if(enemyEnterFx>0) enemyEnterFx = Math.max(0, enemyEnterFx-0.045);
