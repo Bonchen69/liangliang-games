@@ -512,14 +512,14 @@ function renderDeck(){
     b2.onclick = () => openQuiz(true, 'battle');
     deck.append(b1, b2);
 
-    if((S.potions || 0) > 0 && S.hp < S.maxHp){
-      const bp = document.createElement('button');
-      bp.className = 'arcBtn walk';
-      bp.style.padding = '7px 10px';
-      bp.innerHTML = `<span class="big" style="font-size:14px">🧪 喝體力藥水（+60 HP · 剩 ${S.potions} 瓶）</span>`;
-      bp.onclick = () => usePotion();
-      deck.appendChild(bp);
-    }
+    // Always-available Heal by Answering button (+50 HP) during battle!
+    const bh = document.createElement('button');
+    bh.className = 'arcBtn walk';
+    bh.style.padding = '8px 10px';
+    bh.disabled = S.hp >= S.maxHp;
+    bh.innerHTML = `<span class="big" style="font-size:15px">💚 答題補血（+50 HP）</span><span class="sub">${S.hp >= S.maxHp ? '目前體力已滿' : '答對 1 題立刻補血 50 點（安全無反擊）'}</span>`;
+    bh.onclick = () => openQuiz(false, 'heal');
+    deck.appendChild(bh);
   }
 }
 
@@ -633,8 +633,8 @@ function openQuiz(isUlt, mode){
 
   modal.classList.toggle('ultMode', isUlt);
   tag.className = 'tag' + (isUlt ? ' ult' : '');
-  tag.textContent = `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : '');
-  title.textContent = mode==='supply' ? '🎁 解開寶箱密碼' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  tag.textContent = `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : mode==='heal' ? ' · 💚 補血詠唱' : '');
+  title.textContent = mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? '💚 答對恢復 +50 HP！' : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
   fb.classList.add('hidden'); nx.classList.add('hidden'); body.innerHTML = '';
 
   if(q.passage==='USE_STORY' && u.story){ passage.textContent=u.story; passage.classList.remove('hidden'); }
@@ -669,6 +669,10 @@ function openQuiz(isUlt, mode){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
         nx.textContent = '🎁 打開補給寶箱！';
         nx.onclick = () => { ov.classList.add('hidden'); grantSupplyReward(); };
+      } else if(mode === 'heal'){
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
+        nx.textContent = '💚 施放補血（+50 HP）！';
+        nx.onclick = () => { ov.classList.add('hidden'); resolveQuizHeal(); };
       } else if(isUlt && ultInTime){
         fb.innerHTML = `🔥 限時內答對！<b>${q.ans}</b><br>${q.explain||''}`;
         nx.textContent = '🔥 開始連點搓大招！';
@@ -804,6 +808,16 @@ function resolveAttack(isUlt, mashHits){
       }
     }
   }
+  updateUI();
+}
+
+function resolveQuizHeal(){
+  ensureAudio(); sfxChest();
+  S.hp = Math.min(S.maxHp, S.hp + 50);
+  S.charge = Math.min(100, S.charge + 25);
+  spawnBurst(cvW*0.25, cvH*0.64, '#4ade80', 22);
+  floatDmg = { txt:'💚 +50 HP!', col:'#4ade80', t0: performance.now() };
+  setStageMsg(`💚 補血成功！恢復 +50 HP（目前 ${S.hp}/${S.maxHp}），順便集氣 +25%！`);
   updateUI();
 }
 
