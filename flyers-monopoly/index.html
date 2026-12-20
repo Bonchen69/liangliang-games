@@ -102,6 +102,9 @@ button{font-family:inherit;cursor:pointer;border:none}
 @keyframes hop{50%{margin-top:-10px}}
 .belowBtns{display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
 .smallBtn{background:#fff;border-radius:10px;padding:6px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 0 #e0cfa0}
+.clearBannerBtn{display:none;width:100%;margin:4px 0 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#ffb703,#fb8500);color:#fff;font-size:17px;font-weight:900;box-shadow:0 4px 0 #c85f00;text-align:center;animation:pulseClear 1.4s ease-in-out infinite}
+.clearBannerBtn.show{display:block}
+@keyframes pulseClear{0%,100%{transform:scale(1)}50%{transform:scale(1.02)}}
 .dadBtn{background:transparent;color:#aaa;font-size:11px;padding:4px 8px;text-decoration:underline;box-shadow:none}
 
 /* ---------- 彈窗 ---------- */
@@ -355,6 +358,7 @@ input,textarea{ -webkit-user-select:text; user-select:text}
     <div class="mItem hw hidden" id="mHwItem"><div class="ml"><span>🔥 功課特訓</span><span id="mhw">0/8</span></div><div class="bar"><i id="bhw"></i></div></div>
     <div class="mHint">👆 點這裡看必學保底清單</div>
   </div>
+  <button class="clearBannerBtn" id="clearActionBtn"></button>
   <div class="hud">
     <div class="pCard" id="hudP"><div class="face">🏀</div><div><div class="nm">亮亮</div><div class="info"><span class="money" id="moneyP">$1500</span> · 地 <span id="propP">0</span></div></div></div>
     <div class="pCard" id="hudA"><div class="face">🤖</div><div><div class="nm">機器人小智</div><div class="info"><span class="money" id="moneyA">$1500</span> · 地 <span id="propA">0</span></div></div></div>
@@ -744,7 +748,23 @@ function renderMastery(){
     $('bhw').style.width = (hw[0]/hw[1]*100) + '%';
   }
 }
-function renderAll(){ renderTiles(); renderHUD(); renderMastery(); placeTokens(false); }
+function renderClearBtn(){
+  const b = $('clearActionBtn'); if(!b || !U || !S) return;
+  if(!allMastered()){ b.classList.remove('show'); return; }
+  const nextU = ALL_UNITS.find(x => x.n === U.n + 1);
+  b.classList.add('show');
+  if(!S.cleared){
+    b.textContent = '👑 全部學會了！點我挑戰過關魔王測驗 ⚔️';
+    b.onclick = () => { if(!busy) startBoss(false); };
+  } else if(nextU){
+    b.textContent = '🚀 本課已過關！點我前進第 ' + nextU.n + ' 課 ▶';
+    b.onclick = () => { startGame(nextU.n); };
+  } else {
+    b.textContent = '🏆 11 課全部通關！回到地圖 🗺️';
+    b.onclick = () => { showMap(); };
+  }
+}
+function renderAll(){ renderTiles(); renderHUD(); renderMastery(); renderClearBtn(); placeTokens(false); }
 function allMastered(){ return Object.keys(U.items).every(k => S.items[k].status === 'done'); }
 
 function floatMoney(p, txt){
@@ -862,7 +882,7 @@ function startGame(unitNum){
   renderAll();
   setTurnUI();
   setTimeout(() => placeTokens(false), 50);
-  if(S.turn === 'A'){ busy = true; setTimeout(aiTurn, 600); }
+  S.turn = 'P'; busy = false; setTurnUI();
 }
 
 function setTurnUI(){
@@ -1328,11 +1348,18 @@ async function doCard(card){
 async function endPlayerTurn(){
   rescueUsed = false;
   $('rollBtn').textContent = '🎲 擲骰子';
+  renderClearBtn();
   save();
-  if(allMastered() && !S.cleared && !bossShown){
+  if(allMastered() && !S.cleared){
+    const unitBefore = U.n;
     bossShown = true; S.bossTried = true;
     await sleep(300);
     await startBoss(false);
+    if(U.n !== unitBefore || $('gameScreen').classList.contains('hidden')) return;
+    if(S.cleared){
+      S.turn = 'P'; busy = false; renderAll(); setTurnUI(); save();
+      return;
+    }
   }
   S.turn = 'A'; busy = true; setTurnUI();
   banner('🤖 機器人小智的回合');
@@ -1342,6 +1369,7 @@ async function endPlayerTurn(){
 
 async function aiTurn(){
   busy = true; setTurnUI();
+  try {
   const n = await rollDice();
   log('🤖 小智擲出 ' + n + ' 點');
   await moveSteps('A', n);
@@ -1366,7 +1394,13 @@ async function aiTurn(){
   }
   renderAll();
   await sleep(400);
-  S.turn = 'P'; busy = false; setTurnUI(); save();
+  } catch(e) {
+    console.error('aiTurn error:', e);
+  } finally {
+    if(!$('gameScreen').classList.contains('hidden')){
+      S.turn = 'P'; busy = false; setTurnUI(); save();
+    }
+  }
 }
 
 /* ================= 魔王測驗 ================= */
