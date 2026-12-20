@@ -188,8 +188,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .supplyCard.wpn{border-color:#38bdf8;box-shadow:0 4px 0 #0c4a6e}
 .supplyCard.arm{border-color:#a78bfa;box-shadow:0 4px 0 #2e1065}
 .supplyCard.hp{border-color:#4ade80;box-shadow:0 4px 0 #14532d}
-.supplyCard.spd{border-color:#22d3ee;box-shadow:0 4px 0 #164e63;grid-column:1 / 3;flex-direction:row;justify-content:center;gap:10px;padding:10px 12px}
-.supplyCard.spd .scText{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:1px}
+.supplyCard.spd{border-color:#22d3ee;box-shadow:0 4px 0 #164e63}
 .supplyCard .scIcon{font-size:30px;line-height:1.1}
 .supplyCard .scTitle{font-size:15px;font-weight:900;color:#fef08a}
 .supplyCard .scSub{font-size:11.5px;font-weight:700;color:#cbd5e1;line-height:1.35}
@@ -431,9 +430,11 @@ function getUnitQs(u){
 const WPN_ATK = [0, 100, 155, 220, 295, 380];
 const ARM_DEF = [0, 0, 8, 16, 25, 36];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '傳說聖甲'];
+const SHOE_SPD = [0, 100, 120, 142, 166, 195];
+const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '傳說神靴'];
 function baseAtk(){ return (WPN_ATK[Math.min(5, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(5, Math.max(1, S.armorLv))] || 0; }
-function baseSpd(){ return 100 + (S.spdBonus || 0) + (Math.max(1, S.weaponLv) - 1) * 5; }
+function baseSpd(){ return (SHOE_SPD[Math.min(5, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
 const FAST_SHAPES = new Set(['voltReaper','gearSpider','shadowBall','ufoBug','flyPage','marionette','dragon']);
 const SLOW_SHAPES = new Set(['ironGuard','terracotta','hourglass','dinoSkull','nebulaSlime','golem','titan']);
 function calcMobSpd(shape, fIdx, isBoss){
@@ -527,7 +528,7 @@ function clearAllTimers(){
 }
 
 function defaultState(){
-  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -545,6 +546,7 @@ function loadState(){
     s.hp = (typeof s.hp === 'number' && !isNaN(s.hp)) ? Math.max(1, Math.min(s.maxHp, s.hp)) : s.maxHp;
     s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(5, s.weaponLv)) : 1;
     s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(5, s.armorLv)) : 1;
+    s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(5, s.shoeLv)) : 1;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
     s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
     s.charge = (typeof s.charge === 'number' && !isNaN(s.charge)) ? Math.max(0, Math.min(100, s.charge)) : 50;
@@ -674,7 +676,7 @@ function updateUI(){
   document.getElementById('topHpTxt').textContent = `${Math.max(0, Math.round(S.hp))}/${S.maxHp}`;
   document.getElementById('gearWpn').textContent = `🔦 Lv.${S.weaponLv} 攻${baseAtk()}`;
   document.getElementById('gearArm').textContent = `🛡️ Lv.${S.armorLv} 防${baseDef()}`;
-  document.getElementById('gearSpd').textContent = `💨 敏${baseSpd()}`;
+  document.getElementById('gearSpd').textContent = `👟 Lv.${S.shoeLv} 敏${baseSpd()}`;
   document.getElementById('gearPot').textContent = `🧪 ${S.potions||0}`;
   document.getElementById('gearCoin').textContent = `💰 ${S.coins}`;
 
@@ -739,7 +741,7 @@ function renderDeck(){
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
-    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">自由選擇：加攻 / 武器 / 防具 / 血量 / 敏捷</span>`;
+    btn.innerHTML = `<span class="big">🎁 答對 1 題開啟補給寶箱！</span><span class="sub">自由選擇：升級武器 / 升級防具 / 升級鞋子 / 增加血量</span>`;
     btn.onclick = () => openQuiz(false, 'supply');
     deck.appendChild(btn);
   } else {
@@ -1326,20 +1328,11 @@ function grantSupplyReward(){
   const armMax = S.armorLv >= 5;
   const curDef = baseDef();
   const nextDef = armMax ? curDef : ARM_DEF[S.armorLv + 1];
+  const shoeMax = S.shoeLv >= 5;
+  const curSpd = baseSpd();
+  const nextSpd = shoeMax ? curSpd : (SHOE_SPD[S.shoeLv + 1] + (S.spdBonus || 0));
 
   const options = [
-    {
-      cls: 'atk',
-      icon: '⚔️',
-      title: '加攻擊力',
-      sub: '永久增加基礎攻擊力',
-      stat: `攻 ${curAtk} → ${curAtk + 30}`,
-      disabled: false,
-      apply: () => {
-        S.atkBonus = (S.atkBonus || 0) + 30;
-        return `⚔️ 攻擊力永久 +30！目前攻擊 ${baseAtk()} ＋ 附贈 🧪藥水 +1！`;
-      }
-    },
     {
       cls: 'wpn',
       icon: '🔦',
@@ -1365,6 +1358,18 @@ function grantSupplyReward(){
       }
     },
     {
+      cls: 'spd',
+      icon: '👟',
+      title: '升級鞋子',
+      sub: shoeMax ? '鞋子已達最高等級' : `${SHOE_NAME[S.shoeLv + 1]} Lv.${S.shoeLv + 1}`,
+      stat: shoeMax ? '已滿級 Lv.5' : `敏 ${curSpd} → ${nextSpd}`,
+      disabled: shoeMax,
+      apply: () => {
+        S.shoeLv++;
+        return `👟 鞋子升級【${SHOE_NAME[S.shoeLv]}】Lv.${S.shoeLv}（敏 ${baseSpd()}）＋ 附贈 🧪藥水 +1！`;
+      }
+    },
+    {
       cls: 'hp',
       icon: '❤️',
       title: '增加血量',
@@ -1376,18 +1381,6 @@ function grantSupplyReward(){
         S.hp = Math.min(S.maxHp, S.hp + 60);
         return `❤️ 血量上限 +30（目前 ${S.hp}/${S.maxHp}）＋ 附贈 🧪藥水 +1！`;
       }
-    },
-    {
-      cls: 'spd',
-      icon: '💨',
-      title: '增加敏捷',
-      sub: '行動條跑得更快，搶先與連續攻擊！',
-      stat: `敏 ${baseSpd()} → ${baseSpd() + 18}`,
-      disabled: false,
-      apply: () => {
-        S.spdBonus = (S.spdBonus || 0) + 18;
-        return `💨 敏捷永久 +18（目前 敏${baseSpd()}）＋ 附贈 🧪藥水 +1！`;
-      }
     }
   ];
 
@@ -1395,9 +1388,7 @@ function grantSupplyReward(){
     const b = document.createElement('button');
     b.className = `supplyCard ${opt.cls}`;
     b.disabled = opt.disabled;
-    b.innerHTML = opt.cls === 'spd'
-      ? `<span class="scIcon">${opt.icon}</span><div class="scText"><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span></div><span class="scStat">${opt.stat}</span>`
-      : `<span class="scIcon">${opt.icon}</span><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span><span class="scStat">${opt.stat}</span>`;
+    b.innerHTML = `<span class="scIcon">${opt.icon}</span><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span><span class="scStat">${opt.stat}</span>`;
     b.onclick = () => {
       const msg = opt.apply();
       sfxChest();
