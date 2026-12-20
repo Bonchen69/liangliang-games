@@ -572,7 +572,7 @@ const ARM_DEF = [0, 0, 6, 11, 18, 25, 33, 42, 51];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
 const SHOE_SPD = [0, 100, 113, 127, 141, 156, 172, 189, 206];
 const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
-const HP_MAX = [0, 100, 130, 160, 190, 220, 250, 280, 310];
+const HP_MAX = [0, 100, 120, 140, 160, 180, 200, 220, 240];
 function baseAtk(){ return (WPN_ATK[Math.min(8, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(8, Math.max(1, S.armorLv))] || 0; }
 function baseSpd(){ return (SHOE_SPD[Math.min(8, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
@@ -689,7 +689,7 @@ function loadState(){
     const rooms = buildFloorRooms(s.floorIdx);
     if(!Number.isInteger(s.roomIdx) || s.roomIdx < 0 || s.roomIdx >= rooms.length) s.roomIdx = 0;
     if(!['ready','battle','supply','cleared'].includes(s.phase)) s.phase = 'ready';
-    const inferredHpLv = Math.max(1, Math.min(8, Math.round((((typeof s.maxHp === 'number' && !isNaN(s.maxHp)) ? s.maxHp : 100) - 100) / 30) + 1));
+    const inferredHpLv = Math.max(1, Math.min(8, Math.round((((typeof s.maxHp === 'number' && !isNaN(s.maxHp)) ? s.maxHp : 100) - 100) / 20) + 1));
     s.hpLv = Number.isInteger(s.hpLv) ? Math.max(1, Math.min(8, s.hpLv)) : inferredHpLv;
     s.maxHp = HP_MAX[s.hpLv] || 100;
     s.atkBonus = (typeof s.atkBonus === 'number' && !isNaN(s.atkBonus)) ? Math.max(0, Math.round(s.atkBonus)) : 0;
@@ -791,7 +791,7 @@ function curEnemySpd(){
   return base;
 }
 let bossAtkCount = 0;
-function healAmt(){ return Math.max(50, Math.round(S.maxHp * 0.4)); }
+function healAmt(){ return Math.max(50, Math.round(S.maxHp * 0.3)); }
 function calcEnemyDmg(raw){ return Math.max(Math.round(raw * 0.4), Math.round(raw - baseDef())); }
 function bossUltNext(){
   const cur = ROOM_TYPES[S.roomIdx];
@@ -1679,13 +1679,13 @@ function grantSupplyReward(){
       cls: 'hp',
       icon: '❤️',
       title: '增加血量',
-      sub: hpMax ? '血量已達最高等級' : `Lv.${S.hpLv} → Lv.${S.hpLv + 1}（立即 +60）`,
+      sub: hpMax ? '血量已達最高等級' : `Lv.${S.hpLv} → Lv.${S.hpLv + 1}（立即 +50）`,
       stat: hpMax ? '已滿級 Lv.8' : `上限 ${S.maxHp} → ${nextMaxHp}`,
       disabled: hpMax,
       apply: () => {
         S.hpLv++;
         S.maxHp = HP_MAX[S.hpLv];
-        S.hp = Math.min(S.maxHp, S.hp + 60);
+        S.hp = Math.min(S.maxHp, S.hp + 50);
         return `❤️ 血量升至 Lv.${S.hpLv}（上限 ${S.maxHp}，目前 ${S.hp}/${S.maxHp}）！`;
       }
     }
