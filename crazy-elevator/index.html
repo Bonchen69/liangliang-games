@@ -253,6 +253,15 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .chapGrid{display:flex;flex-direction:column;gap:6px;max-height:58dvh;overflow:auto;margin:6px 0 4px}
 .chapBtn{background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f59e0b;border-radius:12px;padding:10px 12px;color:#fef08a;font-size:14px;font-weight:900;text-align:left}
 .chapBtn:disabled{opacity:.4;filter:grayscale(.9);border-color:#475569;color:#94a3b8;cursor:not-allowed}
+/* Dedicated Upgrade Evolution Animation Modal */
+.upgModal{border-color:#facc15;background:radial-gradient(circle at 50% 30%,#312e81 0%,#0f172a 68%,#05070d 100%);box-shadow:0 0 46px rgba(250,204,21,.6)}
+.upgStage{position:relative;width:100%;height:210px;border-radius:14px;overflow:hidden;background:radial-gradient(circle at 50% 60%,rgba(250,204,21,.22),rgba(15,23,42,.92) 70%);border:2px solid rgba(250,204,21,.5);margin:8px 0}
+#upgCanvas{width:100%;height:100%;display:block;image-rendering:pixelated}
+.upgFlash{position:absolute;inset:0;background:#fffef0;opacity:0;pointer-events:none;transition:opacity .45s ease}
+.upgFlash.on{opacity:.95;transition:opacity .05s}
+.upgLvRow{display:inline-flex;align-items:center;gap:8px;background:rgba(15,23,42,.88);border:1.5px solid #facc15;border-radius:99px;padding:4px 14px;font-size:14px;font-weight:900;color:#fef08a;margin-bottom:4px}
+.upgName{font-size:21px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(250,204,21,.6);margin:2px 0}
+.upgStat{font-size:13.5px;font-weight:800;color:#86efac;margin-bottom:6px}
 
 /* Treasure Chest 4-Choice Reward Grid */
 .supplyGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 4px}
@@ -428,6 +437,21 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   </div>
 </div>
 
+<!-- Upgrade Evolution Animation Modal -->
+<div class="overlay hidden" id="upgradeOverlay">
+  <div class="modal upgModal">
+    <div class="tag ult" id="upgTag">✨ 裝備進化！</div>
+    <div class="upgStage">
+      <canvas id="upgCanvas"></canvas>
+      <div class="upgFlash" id="upgFlash"></div>
+    </div>
+    <div class="upgLvRow" id="upgLvRow">Lv.1 ➔ Lv.2</div>
+    <div class="upgName" id="upgName">🪵 木劍</div>
+    <div class="upgStat" id="upgStat">攻擊力 100 → 145</div>
+    <button class="primaryBtn goGreen" id="upgOkBtn">✨ 太帥了！繼續冒險</button>
+  </div>
+</div>
+
 <!-- Supply Chest Choice Modal -->
 <div class="overlay hidden" id="supplyOverlay">
   <div class="modal ultMode">
@@ -568,11 +592,13 @@ function getUnitQs(u){
 }
 
 const WPN_ATK = [0, 100, 145, 195, 250, 310, 380, 460, 550];
+const WPN_NAME = ['', '手電筒', '木劍', '精鋼鐵劍', '騎士長劍', '烈焰魔劍', '雷電光劍', '星辰聖劍', '傳說王者聖劍'];
 const ARM_DEF = [0, 0, 6, 11, 18, 25, 33, 42, 51];
-const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
+const ARM_NAME = ['', '學生便服', '皮革背心', '鋼板胸甲', '騎士銀甲', '秘銀戰甲', '聖騎士金甲', '龍鱗紫金甲', '傳說永恆聖甲'];
 const SHOE_SPD = [0, 100, 113, 127, 141, 156, 172, 189, 206];
-const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
+const SHOE_NAME = ['', '光腳', '藍白拖鞋', '帆布鞋', '運動球鞋', '直排溜冰鞋', '街頭滑板', '哪吒風火輪', '極光風火輪'];
 const HP_MAX = [0, 100, 120, 140, 160, 180, 200, 220, 240];
+const HP_NAME = ['', '瘦小少年', '活力少年', '健壯少年', '運動體格', '精實勇者', '肌肉戰士', '鋼鐵壯漢', '傳說巨漢體格'];
 function baseAtk(){ return (WPN_ATK[Math.min(8, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(8, Math.max(1, S.armorLv))] || 0; }
 function baseSpd(){ return (SHOE_SPD[Math.min(8, Math.max(1, S.shoeLv))] || 100) + (S.spdBonus || 0); }
@@ -671,7 +697,7 @@ function clearAllTimers(){
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','supplyOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['ambushOverlay','supplyOverlay','upgradeOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
@@ -775,7 +801,7 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['quizOverlay','mashOverlay','supplyOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
+  return ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -1641,14 +1667,19 @@ function grantSupplyReward(){
   const options = [
     {
       cls: 'wpn',
-      icon: '🔦',
+      icon: '⚔️',
       title: '升級武器',
-      sub: wpnMax ? '武器已達最高等級' : `Lv.${S.weaponLv} → Lv.${S.weaponLv + 1}`,
+      sub: wpnMax ? '武器已達最高等級' : `${WPN_NAME[S.weaponLv + 1]} Lv.${S.weaponLv + 1}`,
       stat: wpnMax ? '已滿級 Lv.8' : `攻 ${curAtk} → ${nextWpnAtk}`,
       disabled: wpnMax,
       apply: () => {
+        const prev = snapshotHero();
         S.weaponLv++;
-        return `🔦 武器升至 Lv.${S.weaponLv}（攻 ${baseAtk()}）！`;
+        const next = snapshotHero();
+        return {
+          msg: `⚔️ 武器進化【${WPN_NAME[S.weaponLv]}】Lv.${S.weaponLv}（攻 ${baseAtk()}）！`,
+          anim: { tag:'⚔️ 武器進化！', oldLv:prev.weaponLv, newLv:next.weaponLv, name:`⚔️ ${WPN_NAME[S.weaponLv]}`, stat:`攻擊力 ${curAtk} ➔ ${baseAtk()}`, prev, next }
+        };
       }
     },
     {
@@ -1659,34 +1690,50 @@ function grantSupplyReward(){
       stat: armMax ? '已滿級 Lv.8' : `防 ${curDef} → ${nextDef}`,
       disabled: armMax,
       apply: () => {
+        const prev = snapshotHero();
         S.armorLv++;
-        return `🛡️ 防具升級【${ARM_NAME[S.armorLv]}】Lv.${S.armorLv}（防 ${baseDef()}）！`;
+        const next = snapshotHero();
+        return {
+          msg: `🛡️ 防具進化【${ARM_NAME[S.armorLv]}】Lv.${S.armorLv}（防 ${baseDef()}）！`,
+          anim: { tag:'🛡️ 防具進化！', oldLv:prev.armorLv, newLv:next.armorLv, name:`🛡️ ${ARM_NAME[S.armorLv]}`, stat:`防禦力 ${curDef} ➔ ${baseDef()}`, prev, next }
+        };
       }
     },
     {
       cls: 'spd',
       icon: '👟',
-      title: '升級鞋子',
-      sub: shoeMax ? '鞋子已達最高等級' : `${SHOE_NAME[S.shoeLv + 1]} Lv.${S.shoeLv + 1}`,
+      title: '升級敏捷',
+      sub: shoeMax ? '敏捷已達最高等級' : `${SHOE_NAME[S.shoeLv + 1]} Lv.${S.shoeLv + 1}`,
       stat: shoeMax ? '已滿級 Lv.8' : `敏 ${curSpd} → ${nextSpd}`,
       disabled: shoeMax,
       apply: () => {
+        const prev = snapshotHero();
         S.shoeLv++;
-        return `👟 鞋子升級【${SHOE_NAME[S.shoeLv]}】Lv.${S.shoeLv}（敏 ${baseSpd()}）！`;
+        const next = snapshotHero();
+        return {
+          msg: `👟 裝備進化【${SHOE_NAME[S.shoeLv]}】Lv.${S.shoeLv}（敏 ${baseSpd()}）！`,
+          anim: { tag:'👟 敏捷進化！', oldLv:prev.shoeLv, newLv:next.shoeLv, name:`👟 ${SHOE_NAME[S.shoeLv]}`, stat:`敏捷 ${curSpd} ➔ ${baseSpd()}`, prev, next }
+        };
       }
     },
     {
       cls: 'hp',
-      icon: '❤️',
-      title: '增加血量',
-      sub: hpMax ? '血量已達最高等級' : `Lv.${S.hpLv} → Lv.${S.hpLv + 1}（立即 +50）`,
+      icon: '💪',
+      title: '強化體格',
+      sub: hpMax ? '體格已達最高等級' : `${HP_NAME[S.hpLv + 1]} Lv.${S.hpLv + 1}（補+50）`,
       stat: hpMax ? '已滿級 Lv.8' : `上限 ${S.maxHp} → ${nextMaxHp}`,
       disabled: hpMax,
       apply: () => {
+        const prev = snapshotHero();
+        const oldMax = S.maxHp;
         S.hpLv++;
         S.maxHp = HP_MAX[S.hpLv];
         S.hp = Math.min(S.maxHp, S.hp + 50);
-        return `❤️ 血量升至 Lv.${S.hpLv}（上限 ${S.maxHp}，目前 ${S.hp}/${S.maxHp}）！`;
+        const next = snapshotHero();
+        return {
+          msg: `💪 體格進化【${HP_NAME[S.hpLv]}】Lv.${S.hpLv}（上限 ${S.maxHp}）！`,
+          anim: { tag:'💪 體格進化！', oldLv:prev.hpLv, newLv:next.hpLv, name:`💪 ${HP_NAME[S.hpLv]}`, stat:`血量上限 ${oldMax} ➔ ${S.maxHp}（立即補血 +50）`, prev, next }
+        };
       }
     }
   ];
@@ -1707,14 +1754,13 @@ function grantSupplyReward(){
     b.disabled = opt.disabled;
     b.innerHTML = `<span class="scIcon">${opt.icon}</span><span class="scTitle">${opt.title}</span><span class="scSub">${opt.sub}</span><span class="scStat">${opt.stat}</span>`;
     b.onclick = () => {
-      const msg = opt.apply();
+      const res = opt.apply();
       if(!S.openedChests.includes(cKey)) S.openedChests.push(cKey);
-      sfxChest();
-      spawnBurst(cvW*0.54, cvH*0.52, '#4ade80', 18);
       ov.classList.add('hidden');
       S.phase = 'cleared';
-      setStageMsg(msg);
+      setStageMsg(res.msg);
       updateUI();
+      playUpgradeAnim(res.anim);
     };
     grid.appendChild(b);
   });
@@ -2359,31 +2405,474 @@ function drawStage(now){
   if(bossIntroFx>0) bossIntroFx = Math.max(0, bossIntroFx - dt / 1.95);
 }
 
+function snapshotHero(){
+  return { weaponLv:S.weaponLv, armorLv:S.armorLv, shoeLv:S.shoeLv, hpLv:S.hpLv, shield:S.shield };
+}
+
+/* ==================== 專屬裝備／體格進化動畫 ==================== */
+let upgRaf = 0;
+function playUpgradeAnim(info){
+  const ov = document.getElementById('upgradeOverlay');
+  const ucv = document.getElementById('upgCanvas');
+  const fl = document.getElementById('upgFlash');
+  const okBtn = document.getElementById('upgOkBtn');
+  document.getElementById('upgTag').textContent = info.tag;
+  document.getElementById('upgLvRow').textContent = `Lv.${info.oldLv} ➔ Lv.${info.newLv}`;
+  document.getElementById('upgName').textContent = '進化蓄力中…';
+  document.getElementById('upgStat').textContent = info.stat;
+  okBtn.disabled = true;
+  okBtn.style.opacity = '0.5';
+  ov.classList.remove('hidden');
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const rect = ucv.parentElement.getBoundingClientRect();
+  const w = Math.max(240, rect.width || 300), h = Math.max(180, rect.height || 210);
+  ucv.width = Math.round(w * dpr); ucv.height = Math.round(h * dpr);
+  const uctx = ucv.getContext('2d');
+  uctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  uctx.imageSmoothingEnabled = false;
+
+  const t0 = performance.now();
+  let transformed = false;
+  const sparks = Array.from({length: 28}, (_, i) => ({
+    ang: (i / 28) * Math.PI * 2,
+    r: 20 + Math.random() * 75,
+    sp: 2 + Math.random() * 3,
+    col: i % 3 === 0 ? '#fde047' : i % 3 === 1 ? '#38bdf8' : '#f472b6',
+    sz: 3 + (i % 3) * 2
+  }));
+
+  // Charge-up chime
+  beep(330, 0.14, 'triangle', 0.11, 140);
+  setTimeout(() => beep(440, 0.14, 'triangle', 0.11, 180), 220);
+  setTimeout(() => beep(587, 0.16, 'triangle', 0.12, 220), 460);
+
+  cancelAnimationFrame(upgRaf);
+  function loop(now){
+    const el = (now - t0) / 1000;
+    const t = now / 1000;
+    uctx.clearRect(0, 0, w, h);
+
+    // Pedestal & radial glow
+    const cx = w * 0.5, cy = h * 0.74;
+    const rg = uctx.createRadialGradient(cx, cy - 36, 10, cx, cy - 36, 108);
+    rg.addColorStop(0, transformed ? 'rgba(250,204,21,0.42)' : 'rgba(56,189,248,0.32)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    uctx.fillStyle = rg;
+    uctx.fillRect(0, 0, w, h);
+
+    // Pixel magic pedestal
+    uctx.fillStyle = 'rgba(250,204,21,0.22)';
+    uctx.beginPath(); uctx.ellipse(cx, cy + 16, 62, 13, 0, 0, Math.PI * 2); uctx.fill();
+    uctx.strokeStyle = transformed ? '#fde047' : '#38bdf8';
+    uctx.lineWidth = 2.5;
+    uctx.beginPath(); uctx.ellipse(cx, cy + 16, 62 + Math.sin(t * 6) * 4, 13, 0, 0, Math.PI * 2); uctx.stroke();
+
+    // Charge-up light pillars before transformation
+    if(el < 0.85){
+      const cp = el / 0.85;
+      uctx.fillStyle = `rgba(254,240,138,${0.12 + cp * 0.45})`;
+      const bw = 34 + cp * 48;
+      uctx.fillRect(cx - bw / 2, 0, bw, h);
+    }
+
+    // Transformation moment at 0.85s!
+    if(!transformed && el >= 0.85){
+      transformed = true;
+      fl.classList.add('on');
+      setTimeout(() => fl.classList.remove('on'), 120);
+      sfxWin();
+      document.getElementById('upgName').textContent = info.name;
+      okBtn.disabled = false;
+      okBtn.style.opacity = '1';
+    }
+
+    // Pixel sparkles (inward during charge, outward celebration after!)
+    sparks.forEach(sp => {
+      let sx, sy;
+      if(!transformed){
+        const r = sp.r * (1 - el / 0.85) + 12;
+        sx = cx + Math.cos(sp.ang + el * sp.sp * 2) * r;
+        sy = cy - 42 + Math.sin(sp.ang + el * sp.sp * 2) * r * 0.65;
+      } else {
+        const dt2 = el - 0.85;
+        const r = 18 + (dt2 * 78 + sp.r) % 95;
+        sx = cx + Math.cos(sp.ang + dt2 * 1.4) * r;
+        sy = cy - 46 + Math.sin(sp.ang + dt2 * 1.4) * r * 0.6 - Math.sin(dt2 * 4) * 8;
+      }
+      uctx.fillStyle = sp.col;
+      uctx.fillRect(Math.round(sx), Math.round(sy), sp.sz, sp.sz);
+    });
+
+    // Draw Zoomed-In Pixel Hero (OLD before 0.85s -> NEW after 0.85s!)
+    const bounce = transformed ? Math.abs(Math.sin((el - 0.85) * 6.5)) * 10 * Math.max(0.25, 1 - (el - 0.85) * 0.35) : Math.sin(el * 28) * 2;
+    drawHeroPixel(uctx, cx - 4, cy - bounce, t, transformed ? info.next : info.prev, 1.42);
+
+    if(!ov.classList.contains('hidden')) upgRaf = requestAnimationFrame(loop);
+  }
+  upgRaf = requestAnimationFrame(loop);
+
+  okBtn.onclick = () => {
+    cancelAnimationFrame(upgRaf);
+    ov.classList.add('hidden');
+    spawnBurst(cvW * 0.25, cvH * 0.62, '#fde047', 22);
+    updateUI();
+  };
+}
+
+/* ==================== 勇者鬥惡龍風格高解析像素主角（4屬性×8階段全視覺進化） ==================== */
 function drawHero(x, y, t){
-  ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x, y+18, 28, 8, 0, 0, Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#334155'; ctx.fillRect(x-13,y-10,10,22); ctx.fillRect(x+3,y-10,10,22);
-  const shoeCol = S.shoeLv >= 7 ? '#fde047' : S.shoeLv >= 5 ? '#38bdf8' : S.shoeLv >= 3 ? '#22d3ee' : '#78350f';
-  ctx.fillStyle = shoeCol; ctx.fillRect(x-15,y+10,13,8); ctx.fillRect(x+3,y+10,13,8);
-  if(S.shield){
-    ctx.save();
-    ctx.strokeStyle = 'rgba(56,189,248,.9)'; ctx.lineWidth = 3.5;
-    ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
-    ctx.beginPath(); ctx.arc(x, y-28, 44 + Math.sin(t*6)*2, 0, Math.PI*2); ctx.stroke();
-    ctx.restore();
+  drawHeroPixel(ctx, x, y, t, S, 1.0);
+}
+
+function drawHeroPixel(c, x, y, t, st, zoom=1.0){
+  const wLv = Math.min(8, Math.max(1, st.weaponLv || 1));
+  const aLv = Math.min(8, Math.max(1, st.armorLv || 1));
+  const sLv = Math.min(8, Math.max(1, st.shoeLv || 1));
+  const hLv = Math.min(8, Math.max(1, st.hpLv || 1));
+
+  // Height & muscle scaling driven by hpLv (1..8)!
+  const hScale = 0.86 + (hLv - 1) * 0.056; // 0.86 (kid) -> 1.25 (tall heroic)
+  const wScale = 0.90 + (hLv - 1) * 0.044; // 0.90 (slim) -> 1.21 (broad & muscular)
+  const u = 3.1 * zoom;                    // Crisp pixel unit size
+  const rideLift = (sLv >= 7 ? 7 : sLv === 6 ? 5 : sLv === 5 ? 3 : 0) * zoom;
+  const stepPhase = (corridorWalkFx > 0 || heroEnterFx > 0) ? Math.sin(t * 20) : Math.sin(t * 3.5) * 0.25;
+
+  c.save();
+  c.imageSmoothingEnabled = false;
+
+  // Ground shadow
+  c.fillStyle = 'rgba(0,0,0,.46)';
+  c.beginPath();
+  c.ellipse(x, y + 17 * zoom, (22 + hLv * 1.4) * zoom, 6.5 * zoom, 0, 0, Math.PI * 2);
+  c.fill();
+
+  // Vitality / Legendary Aura (high HP or high Armor)
+  if(hLv >= 6 || aLv >= 6){
+    c.save();
+    const auraCol = aLv >= 8 ? 'rgba(253,224,71,.75)' : aLv >= 7 ? 'rgba(192,132,252,.65)' : hLv >= 7 ? 'rgba(74,222,128,.6)' : 'rgba(56,189,248,.55)';
+    c.strokeStyle = auraCol;
+    c.lineWidth = (2 + (aLv >= 7 ? 1.5 : 0.6)) * zoom;
+    c.shadowColor = auraCol; c.shadowBlur = 12 * zoom;
+    c.beginPath();
+    c.ellipse(x, y - 24 * hScale * zoom, (28 + hLv * 1.2) * zoom, (34 * hScale) * zoom, 0, 0, Math.PI * 2);
+    c.stroke();
+    c.restore();
   }
-  ctx.fillStyle = '#92400e'; ctx.fillRect(x-20,y-40,14,28);
-  ctx.fillStyle = '#c2410c'; ctx.fillRect(x-12,y-42,26,34);
-  ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(x+2,y-54,15,0,Math.PI*2); ctx.fill();
-  ctx.fillStyle = '#451a03'; ctx.beginPath(); ctx.arc(x,y-58,15,Math.PI*0.95,Math.PI*2.15); ctx.fill();
-  ctx.save(); ctx.translate(x+14,y-32); ctx.rotate(-0.32);
-  ctx.fillStyle = '#334155'; ctx.fillRect(0,-6,24,12);
-  ctx.fillStyle = S.weaponLv>=3 ? '#facc15' : '#38bdf8'; ctx.fillRect(18,-8,8,16);
-  ctx.restore();
-  if(S.armorLv >= 2){
-    const auraCol = S.armorLv >= 5 ? 'rgba(250,204,21,.7)' : S.armorLv >= 4 ? 'rgba(192,132,252,.65)' : 'rgba(96,165,250,.55)';
-    ctx.strokeStyle = auraCol; ctx.lineWidth = 2 + S.armorLv*0.4;
-    ctx.beginPath(); ctx.arc(x,y-28,38+Math.sin(t*4)*2,0,Math.PI*2); ctx.stroke();
+
+  // Active Shop Shield bubble
+  if(st.shield){
+    c.save();
+    c.strokeStyle = 'rgba(56,189,248,.92)'; c.lineWidth = 3 * zoom;
+    c.shadowColor = '#38bdf8'; c.shadowBlur = 14 * zoom;
+    c.beginPath(); c.arc(x, y - 28 * zoom, 42 * zoom + Math.sin(t * 6) * 2, 0, Math.PI * 2); c.stroke();
+    c.restore();
   }
+
+  // Helper: draw crisp pixel block in hero-local pixel grid (origin at feet center)
+  const ox = x, oy = y + 14 * zoom - rideLift;
+  const px = (gx, gy, gw, gh, col) => {
+    c.fillStyle = col;
+    c.fillRect(
+      Math.round(ox + gx * u * wScale),
+      Math.round(oy + gy * u * hScale),
+      Math.max(1, Math.round(gw * u * wScale)),
+      Math.max(1, Math.round(gh * u * hScale))
+    );
+  };
+  // Unscaled-height helper for shoes/vehicles so wheels stay crisp circles/pixels
+  const fx = (gx, gy, gw, gh, col) => {
+    c.fillStyle = col;
+    c.fillRect(
+      Math.round(ox + gx * u),
+      Math.round(oy + gy * u),
+      Math.max(1, Math.round(gw * u)),
+      Math.max(1, Math.round(gh * u))
+    );
+  };
+  const OUT = '#111827';
+
+  // === 1. BACK CAPE / BACKPACK (behind body) ===
+  if(aLv === 1){
+    // School backpack
+    px(-8, -14, 5, 8, OUT);
+    px(-7, -13, 3, 6, '#92400e');
+    px(-7, -12, 3, 1, '#f59e0b');
+  } else if(aLv >= 5){
+    // Flowing Dragon Quest Hero Cape!
+    const flutter = Math.round(Math.sin(t * 7) * 1.2);
+    const capeCol = aLv >= 8 ? '#facc15' : aLv >= 7 ? '#581c87' : '#dc2626';
+    const capeDark = aLv >= 8 ? '#b45309' : aLv >= 7 ? '#3b0764' : '#991b1b';
+    px(-10 + flutter, -14, 7, 12, OUT);
+    px(-9 + flutter, -13, 5, 10, capeCol);
+    px(-9 + flutter, -5, 5, 2, capeDark);
+  }
+
+  // === 2. AGILITY / FOOTWEAR & VEHICLES (Lv.1 光腳 → Lv.8 極光風火輪) ===
+  const lOff = Math.round(stepPhase * 1.4);
+  const rOff = -lOff;
+  if(sLv === 6){
+    // Lv.6 街頭滑板 (Skateboard under feet!)
+    const sbTilt = Math.sin(t * 5) * 0.8;
+    fx(-9, 1 + sbTilt, 18, 2.5, OUT);
+    fx(-8, 1.3 + sbTilt, 16, 1.6, '#14b8a6');
+    fx(-6, 1.3 + sbTilt, 12, 0.8, '#fde047');
+    fx(-7, 3.2 + sbTilt, 3, 2.2, '#f97316');
+    fx(4, 3.2 + sbTilt, 3, 2.2, '#f97316');
+    fx(-6, 3.8 + sbTilt, 1, 1, '#fff');
+    fx(5, 3.8 + sbTilt, 1, 1, '#fff');
+  } else if(sLv >= 7){
+    // Lv.7 哪吒風火輪 / Lv.8 極光風火輪 (Twin blazing spinning fire wheels!)
+    const isL8 = sLv >= 8;
+    const flk = Math.floor(t * 14) % 2;
+    [-4.5, 4.5].forEach(wx => {
+      c.save();
+      c.shadowColor = isL8 ? '#38bdf8' : '#f97316'; c.shadowBlur = 12 * zoom;
+      fx(wx - 3, 0, 6, 6, isL8 ? '#0ea5e9' : '#dc2626');
+      fx(wx - 2, 1, 4, 4, isL8 ? '#fef08a' : '#f97316');
+      fx(wx - 1, 2, 2, 2, '#ffffff');
+      // Trailing pixel flames
+      fx(wx - 5 - flk, 1, 2, 2, isL8 ? '#67e8f9' : '#fde047');
+      fx(wx - 6 + flk, 3, 2, 1.5, isL8 ? '#fde047' : '#ef4444');
+      if(isL8){
+        // Lv.8 Pixel speed wings behind ankles
+        fx(-11, -3 + flk, 5, 2, '#fef08a');
+        fx(-13, -5 + flk, 4, 2, '#67e8f9');
+      }
+      c.restore();
+    });
+  }
+
+  // === 3. LEGS & FEET ===
+  const pantCol = aLv >= 7 ? '#1e1b4b' : aLv >= 5 ? '#1e3a8a' : aLv >= 3 ? '#334155' : '#1e293b';
+  // Left leg
+  px(-4.5, -5, 4, 5, OUT); px(-3.8, -4.5, 2.6, 4.2, pantCol);
+  // Right leg
+  px(0.5, -5, 4, 5, OUT); px(1.2, -4.5, 2.6, 4.2, pantCol);
+
+  // Feet / Shoes (Lv.1..5+ on feet)
+  const drawFoot = (fxPos, dy) => {
+    if(sLv === 1){
+      // Lv.1 光腳 (barefoot!)
+      fx(fxPos - 0.5, -0.5 + dy, 4.8, 2.5, OUT);
+      fx(fxPos, 0 + dy, 3.8, 1.7, '#f6c79c');
+      fx(fxPos + 2.8, 0.4 + dy, 1, 1.2, '#e0a579');
+    } else if(sLv === 2){
+      // Lv.2 藍白拖鞋
+      fx(fxPos - 0.5, -0.5 + dy, 5.2, 2.7, OUT);
+      fx(fxPos, 0.5 + dy, 4.2, 1.3, '#ffffff');
+      fx(fxPos + 0.6, -0.1 + dy, 2.8, 1.1, '#2563eb');
+    } else if(sLv === 3){
+      // Lv.3 帆布鞋
+      fx(fxPos - 0.5, -0.8 + dy, 5.2, 3, OUT);
+      fx(fxPos, -0.2 + dy, 4.2, 1.8, '#1e3a8a');
+      fx(fxPos + 2.8, 0.3 + dy, 1.4, 1.2, '#ffffff');
+      fx(fxPos, 1.2 + dy, 4.2, 0.7, '#e2e8f0');
+    } else if(sLv === 4){
+      // Lv.4 運動球鞋
+      fx(fxPos - 0.6, -1.1 + dy, 5.5, 3.3, OUT);
+      fx(fxPos, -0.6 + dy, 4.4, 2.1, '#ef4444');
+      fx(fxPos + 0.8, 0 + dy, 2.6, 0.8, '#fde047');
+      fx(fxPos, 1.1 + dy, 4.5, 0.8, '#ffffff');
+    } else if(sLv === 5){
+      // Lv.5 直排溜冰鞋 (inline skates!)
+      fx(fxPos - 0.6, -1.4 + dy, 5.6, 3.2, OUT);
+      fx(fxPos, -0.9 + dy, 4.4, 2.1, '#38bdf8');
+      fx(fxPos + 0.5, -0.3 + dy, 3.2, 0.7, '#e0f2fe');
+      fx(fxPos + 0.2, 1.6 + dy, 1.2, 1.3, '#fde047');
+      fx(fxPos + 1.8, 1.6 + dy, 1.2, 1.3, '#22d3ee');
+      fx(fxPos + 3.4, 1.6 + dy, 1.2, 1.3, '#fde047');
+    } else {
+      // Lv.6..8 sleek hero boots atop skateboard / fire-wheels
+      const bCol = sLv >= 8 ? '#fde047' : sLv === 7 ? '#ef4444' : '#0f766e';
+      fx(fxPos - 0.5, -1.2, 5.2, 2.8, OUT);
+      fx(fxPos, -0.7, 4.2, 1.8, bCol);
+      fx(fxPos + 0.5, 0.3, 3.2, 0.7, '#fef08a');
+    }
+  };
+  drawFoot(-4.5, lOff * 0.35);
+  drawFoot(0.5, rOff * 0.35);
+
+  // === 4. TORSO / ARMOR (Lv.1..8) + MUSCLE DEFINITION (hpLv 4..8) ===
+  const armPal = [
+    null,
+    { main:'#ea580c', hi:'#fb923c', trim:'#fde047', belt:'#78350f' }, // Lv1 學生便服
+    { main:'#a16207', hi:'#ca8a04', trim:'#fef3c7', belt:'#451a03' }, // Lv2 皮革背心
+    { main:'#64748b', hi:'#cbd5e1', trim:'#94a3b8', belt:'#1e293b' }, // Lv3 鋼板胸甲
+    { main:'#cbd5e1', hi:'#f8fafc', trim:'#38bdf8', belt:'#1d4ed8' }, // Lv4 騎士銀甲
+    { main:'#0284c7', hi:'#67e8f9', trim:'#e0f2fe', belt:'#f59e0b' }, // Lv5 秘銀戰甲
+    { main:'#f8fafc', hi:'#ffffff', trim:'#facc15', belt:'#b45309' }, // Lv6 聖騎士金甲
+    { main:'#581c87', hi:'#a855f7', trim:'#fde047', belt:'#dc2626' }, // Lv7 龍鱗紫金甲
+    { main:'#facc15', hi:'#fef9c3', trim:'#38bdf8', belt:'#ffffff' }  // Lv8 傳說永恆聖甲
+  ][aLv];
+
+  // Torso base
+  px(-5.8, -14.5, 11.6, 10, OUT);
+  px(-4.8, -13.5, 9.6, 8, armPal.main);
+  // Chest highlight / armor breastplate pixels
+  px(-3.6, -12.6, 7.2, 3.2, armPal.hi);
+  // Center emblem for Lv.3+ armor
+  if(aLv >= 3){
+    px(-1.2, -12.2, 2.4, 2.6, armPal.trim);
+  }
+  // Sculpted muscle chest / abs pixels for high hpLv (Lv.5+)!
+  if(hLv >= 5){
+    px(-3.5, -9.2, 2.8, 1.3, armPal.hi);
+    px(0.7, -9.2, 2.8, 1.3, armPal.hi);
+    if(hLv >= 7){
+      px(-2.8, -7.6, 2.2, 1.1, armPal.hi);
+      px(0.6, -7.6, 2.2, 1.1, armPal.hi);
+    }
+  }
+  // Belt + buckle
+  px(-4.8, -6.5, 9.6, 1.4, armPal.belt);
+  px(-1.2, -6.7, 2.4, 1.8, '#fde047');
+
+  // Shoulder Pauldrons (armor Lv.3+) & Broad Muscular Shoulders (hpLv 4+)
+  if(aLv >= 3 || hLv >= 4){
+    const pCol = aLv >= 3 ? armPal.hi : '#f6c79c';
+    const pW = hLv >= 6 ? 4.4 : 3.4;
+    px(-6.5 - (pW - 3), -14.8, pW + 1, 4.2, OUT);
+    px(-5.8 - (pW - 3), -14, pW - 0.4, 2.8, pCol);
+    px(4.5, -14.8, pW + 1, 4.2, OUT);
+    px(5.1, -14, pW - 0.4, 2.8, pCol);
+  }
+  // Blue scarf for Lv.4 Knight
+  if(aLv === 4){
+    px(-5.5, -14.6, 11, 2.2, '#38bdf8');
+    px(-7.5, -13.5, 2.5, 4.5, '#0284c7');
+  }
+
+  // Left arm (biceps grow with hpLv!)
+  const armW = hLv >= 6 ? 3.8 : hLv >= 4 ? 3.2 : 2.6;
+  px(-6.2 - (armW - 2.6), -11.5, armW + 1.2, 6.2, OUT);
+  px(-5.5 - (armW - 2.6), -10.8, armW, 4.8, hLv >= 5 ? '#f6c79c' : armPal.main);
+  if(hLv >= 6) px(-5.2 - (armW - 2.6), -10.2, 1.8, 2.0, '#fde68a'); // bicep shine!
+
+  // === 5. HEAD (Dragon Quest Pixel Hero Face & Spiky Hair!) ===
+  px(-5.2, -23.5, 10.4, 9.2, OUT);
+  px(-4.2, -22.5, 8.4, 7.4, '#f6c79c'); // face
+  px(-4.2, -16.8, 8.4, 1.6, '#e5b085'); // chin shading
+  // Expressive DQ pixel eyes (facing right)
+  px(-1.4, -20.2, 1.8, 2.6, '#0f172a');
+  px(-1.2, -20.0, 0.8, 0.9, '#ffffff');
+  px(2.0, -20.2, 1.8, 2.6, '#0f172a');
+  px(2.2, -20.0, 0.8, 0.9, '#ffffff');
+  // Determined pixel smile
+  px(0.2, -16.8, 2.4, 0.9, '#9a3412');
+
+  // Spiky DQ Hero Hair
+  px(-5.8, -25.2, 11.6, 4.5, OUT);
+  px(-4.8, -24.5, 9.6, 3.2, '#451a03');
+  px(-5.2, -23.0, 2.2, 4.2, '#451a03'); // sideburn
+  px(-3.0, -24.2, 4.5, 1.2, '#78350f'); // hair shine
+  px(2.5, -26.0, 2.6, 2.0, '#451a03');  // hero hair spike!
+
+  // Headgear (Armor Lv.6 Circlet / Lv.7 Dragon Helm / Lv.8 Royal Crown!)
+  if(aLv === 6){
+    px(-5.0, -23.0, 10.0, 1.8, '#facc15');
+    px(0.2, -23.4, 2.0, 2.2, '#38bdf8');
+  } else if(aLv === 7){
+    px(-5.8, -25.4, 11.6, 3.4, '#581c87');
+    px(-6.8, -27.2, 2.2, 3.2, '#fde047'); // left horn
+    px(4.6, -27.2, 2.2, 3.2, '#fde047');  // right horn
+    px(-0.2, -24.2, 2.2, 1.8, '#ef4444');
+  } else if(aLv >= 8){
+    px(-5.2, -26.5, 10.4, 3.8, OUT);
+    px(-4.4, -25.8, 8.8, 2.6, '#facc15');
+    px(-4.4, -27.2, 2.0, 2.0, '#fde047');
+    px(-1.0, -27.8, 2.2, 2.6, '#fde047');
+    px(2.4, -27.2, 2.0, 2.0, '#fde047');
+    px(-0.6, -25.4, 1.8, 1.6, '#38bdf8');
+  }
+
+  // === 6. RIGHT ARM & 8-STAGE PIXEL WEAPON (Lv.1 手電筒 → Lv.8 傳說王者聖劍) ===
+  const wSwing = beamFx > 0.05 ? 0.55 : Math.sin(t * 3.5) * 0.06;
+  const handX = ox + 5.2 * u * wScale;
+  const handY = oy - 10.5 * u * hScale;
+  // Right hand pixel
+  px(4.2, -11.5, 3.6, 3.6, OUT);
+  px(4.8, -10.9, 2.4, 2.4, '#f6c79c');
+
+  c.save();
+  c.translate(Math.round(handX), Math.round(handY));
+  c.rotate(-0.42 + wSwing);
+  const wx = (gx, gy, gw, gh, col) => {
+    c.fillStyle = col;
+    c.fillRect(Math.round(gx * u), Math.round(gy * u), Math.max(1, Math.round(gw * u)), Math.max(1, Math.round(gh * u)));
+  };
+  if(wLv === 1){
+    // Lv.1 手電筒
+    wx(-1, -1.8, 7.5, 3.6, OUT);
+    wx(0, -1.2, 5.5, 2.4, '#334155');
+    wx(5.2, -1.6, 2.0, 3.2, '#38bdf8');
+    wx(6.8, -1.0, 1.2, 2.0, '#bae6fd');
+  } else if(wLv === 2){
+    // Lv.2 木劍
+    wx(-1.5, -1, 3, 2, '#78350f');
+    wx(1, -2.5, 1.5, 5, '#451a03');
+    wx(2.5, -1.6, 9.5, 3.2, OUT);
+    wx(2.5, -1.0, 8.8, 2.0, '#d97706');
+    wx(2.5, -1.0, 8.2, 0.8, '#fbbf24');
+  } else if(wLv === 3){
+    // Lv.3 精鋼鐵劍
+    wx(-2, -1, 3.5, 2, '#92400e');
+    wx(1, -3, 1.8, 6, '#facc15');
+    wx(2.8, -1.8, 11.5, 3.6, OUT);
+    wx(2.8, -1.2, 10.6, 2.4, '#cbd5e1');
+    wx(2.8, -1.2, 10.0, 1.0, '#ffffff');
+  } else if(wLv === 4){
+    // Lv.4 騎士長劍
+    wx(-2.2, -1.1, 3.8, 2.2, '#1d4ed8');
+    wx(1.2, -3.5, 2.0, 7, '#facc15');
+    wx(3.2, -2.0, 13.5, 4.0, OUT);
+    wx(3.2, -1.4, 12.6, 2.8, '#e2e8f0');
+    wx(3.2, -0.5, 11.2, 0.9, '#38bdf8');
+  } else if(wLv === 5){
+    // Lv.5 烈焰魔劍
+    c.shadowColor = '#f97316'; c.shadowBlur = 10 * zoom;
+    wx(-2.2, -1.1, 3.8, 2.2, '#7f1d1d');
+    wx(1.2, -3.8, 2.2, 7.6, '#f59e0b');
+    wx(3.4, -2.4, 14.2, 4.8, '#991b1b');
+    wx(3.4, -1.6, 13.4, 3.2, '#f97316');
+    wx(4.0, -0.7, 12.2, 1.4, '#fef08a');
+    wx(9 + Math.sin(t*14)*2, -3.6, 1.6, 1.6, '#fde047');
+  } else if(wLv === 6){
+    // Lv.6 雷電光劍
+    c.shadowColor = '#38bdf8'; c.shadowBlur = 12 * zoom;
+    wx(-2.2, -1.1, 3.8, 2.2, '#0f172a');
+    wx(1.2, -3.8, 2.2, 7.6, '#38bdf8');
+    wx(3.4, -2.2, 15.0, 4.4, '#0284c7');
+    wx(3.4, -1.3, 14.4, 2.6, '#67e8f9');
+    wx(3.8, -0.5, 13.6, 1.0, '#ffffff');
+    wx(11, -3.8 + (Math.floor(t*16)%2)*6, 2.0, 1.4, '#fde047');
+  } else if(wLv === 7){
+    // Lv.7 星辰聖劍
+    c.shadowColor = '#c084fc'; c.shadowBlur = 14 * zoom;
+    wx(-2.5, -1.2, 4.2, 2.4, '#3b0764');
+    wx(1.4, -4.4, 2.4, 8.8, '#e879f9');
+    wx(3.8, -2.6, 16.0, 5.2, '#312e81');
+    wx(3.8, -1.8, 15.2, 3.6, '#818cf8');
+    wx(4.4, -0.7, 14.0, 1.4, '#f5d0fe');
+    wx(8, -1.0, 1.4, 1.4, '#ffffff');
+    wx(14, 0.2, 1.4, 1.4, '#fde047');
+  } else {
+    // Lv.8 傳說王者聖劍 (Dragon Quest Legendary Greatsword!)
+    c.shadowColor = '#fde047'; c.shadowBlur = 18 * zoom;
+    wx(-3.0, -1.3, 4.8, 2.6, '#991b1b');
+    wx(-3.8, -2.0, 1.8, 4.0, '#facc15'); // pommel
+    wx(1.4, -5.2, 2.8, 10.4, '#facc15'); // winged gold crossguard
+    wx(0.6, -6.0, 2.0, 2.2, '#fef08a');
+    wx(0.6, 3.8, 2.0, 2.2, '#fef08a');
+    wx(1.8, -1.0, 1.8, 2.0, '#ef4444');  // ruby gem
+    wx(4.2, -3.0, 17.5, 6.0, '#b45309');
+    wx(4.2, -2.1, 16.6, 4.2, '#fde047');
+    wx(4.6, -0.9, 15.6, 1.8, '#ffffff');
+    wx(13 + Math.sin(t*12)*3, -4.4, 1.8, 1.8, '#ffffff');
+    wx(16 - Math.sin(t*12)*2, 3.2, 1.8, 1.8, '#67e8f9');
+  }
+  c.restore();
+  c.restore();
 }
 
 function drawChest(x, y, t, opened){
