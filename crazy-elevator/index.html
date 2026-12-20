@@ -271,37 +271,37 @@ const CAT_LABEL = { v:'單字', g:'文法', r:'課文', hw:'功課特訓' };
 /* 11 層樓獨立場景色系、專屬小怪與大頭目 */
 const FLOOR_CONFIGS = [
   { floor:11, theme:'劇院後台',   bg:['#1e0e1e','#2d1420','#120a0d'], floorC:['#5e3920','#26140b'], spot1:'rgba(254,240,138,.22)', spot2:'rgba(168,85,247,.20)', accent:'#881b2c', prop:'curtain',
-    mobs:[{icon:'🎭',name:'戲服幽靈',col:'#94a3b8',aura:'#67e8f9',eye:'#facc15',shape:'ghost'},{icon:'🪞',name:'魔鏡影子',col:'#3b0764',aura:'#a855f7',eye:'#e879f9',shape:'mirror'},{icon:'👮',name:'劇院巡邏警衛',col:'#1e3a8a',aura:'#ef4444',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🎭',name:'戲服幽靈',col:'#94a3b8',aura:'#67e8f9',eye:'#facc15',shape:'theaterGhost'},{icon:'🪞',name:'魔鏡影子',col:'#3b0764',aura:'#a855f7',eye:'#e879f9',shape:'hauntedMirror'},{icon:'👮',name:'劇院巡警',col:'#1e3a8a',aura:'#ef4444',eye:'#fff',shape:'cop'}],
     boss:{icon:'👑',name:'幻影國王',col:'#581c87',aura:'#38bdf8',accent:'#facc15',shape:'king'} },
   { floor:10, theme:'警衛辦公樓', bg:['#0f172a','#1e293b','#0b1120'], floorC:['#334155','#1e293b'], spot1:'rgba(96,165,250,.22)',  spot2:'rgba(239,68,68,.18)',  accent:'#1e3a8a', prop:'office',
-    mobs:[{icon:'👮',name:'紅藍巡警',col:'#1e3a8a',aura:'#3b82f6',eye:'#fff',shape:'cop'},{icon:'🤖',name:'鐵皮警衛機',col:'#475569',aura:'#38bdf8',eye:'#22d3ee',shape:'mech'}],
+    mobs:[{icon:'👮',name:'防暴巡警',col:'#1e3a8a',aura:'#3b82f6',eye:'#38bdf8',shape:'riotCop'},{icon:'🤖',name:'鐵皮監視機',col:'#475569',aura:'#ef4444',eye:'#ef4444',shape:'ironGuard'}],
     boss:{icon:'🚨',name:'超級警長機甲',col:'#1d4ed8',aura:'#ef4444',accent:'#fde047',shape:'mechBoss'} },
   { floor:9,  theme:'時光檔案室', bg:['#1c140d','#2d2013','#120d08'], floorC:['#6b4c2a','#2c1d0f'], spot1:'rgba(253,224,71,.20)',  spot2:'rgba(217,119,6,.18)',  accent:'#92400e', prop:'clock',
-    mobs:[{icon:'⏳',name:'沙漏幽魂',col:'#a16207',aura:'#fde047',eye:'#fef08a',shape:'ghost'},{icon:'📅',name:'飛頁怪',col:'#cbd5e1',aura:'#f59e0b',eye:'#ef4444',shape:'mirror'},{icon:'👮',name:'時間巡邏員',col:'#1e3a8a',aura:'#facc15',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'⏳',name:'沙漏幽魂',col:'#a16207',aura:'#fde047',eye:'#fef08a',shape:'hourglass'},{icon:'📅',name:'飛頁怪',col:'#cbd5e1',aura:'#f59e0b',eye:'#ef4444',shape:'flyPage'},{icon:'👮',name:'時間巡警',col:'#1e3a8a',aura:'#facc15',eye:'#fde047',shape:'riotCop'}],
     boss:{icon:'🕰️',name:'時間守門巨像',col:'#78350f',aura:'#facc15',accent:'#38bdf8',shape:'golem'} },
   { floor:8,  theme:'廢棄體育館', bg:['#0b1f17','#133326','#08140f'], floorC:['#9a6332','#4f3015'], spot1:'rgba(74,222,128,.20)',  spot2:'rgba(251,146,60,.18)', accent:'#15803d', prop:'gym',
-    mobs:[{icon:'🏀',name:'彈跳暗影球',col:'#ea580c',aura:'#fb923c',eye:'#fef08a',shape:'orb'},{icon:'🥊',name:'拳套傀儡',col:'#b91c1c',aura:'#f87171',eye:'#fde047',shape:'mech'},{icon:'👮',name:'場館警衛',col:'#1e3a8a',aura:'#34d399',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🏀',name:'暗影裂齒球',col:'#c2410c',aura:'#fb923c',eye:'#fef08a',shape:'shadowBall'},{icon:'🥊',name:'提線拳套傀儡',col:'#991b1b',aura:'#f87171',eye:'#fde047',shape:'glovePuppet'},{icon:'👮',name:'場館警衛',col:'#1e3a8a',aura:'#34d399',eye:'#fff',shape:'riotCop'}],
     boss:{icon:'🏆',name:'暗黑冠軍巨人',col:'#7c2d12',aura:'#fbbf24',accent:'#fef08a',shape:'titan'} },
   { floor:7,  theme:'暗夜祭典廳', bg:['#240b24','#3b1238','#140714'], floorC:['#581c4f','#240a21'], spot1:'rgba(232,121,249,.22)', spot2:'rgba(250,204,21,.20)', accent:'#a21caf', prop:'festival',
-    mobs:[{icon:'🥁',name:'戰鼓精靈',col:'#be123c',aura:'#fb7185',eye:'#fde047',shape:'orb'},{icon:'🎻',name:'音符鬼火',col:'#7e22ce',aura:'#e879f9',eye:'#67e8f9',shape:'ghost'},{icon:'👮',name:'祭典維安警',col:'#1e3a8a',aura:'#e879f9',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🥁',name:'鬼面戰鼓精靈',col:'#be123c',aura:'#fb7185',eye:'#fde047',shape:'drumImp'},{icon:'🎻',name:'燃火音符鬼',col:'#7e22ce',aura:'#e879f9',eye:'#67e8f9',shape:'violinWisp'},{icon:'👮',name:'祭典維安警',col:'#1e3a8a',aura:'#e879f9',eye:'#fff',shape:'riotCop'}],
     boss:{icon:'🎪',name:'午夜指揮家',col:'#6b21a8',aura:'#f472b6',accent:'#fde047',shape:'king'} },
   { floor:6,  theme:'地下捷運站', bg:['#11131a','#1f2430','#090b10'], floorC:['#475569','#1e293b'], spot1:'rgba(250,204,21,.20)',  spot2:'rgba(34,211,238,.20)', accent:'#ca8a04', prop:'subway',
-    mobs:[{icon:'🚦',name:'紅綠燈怪',col:'#334155',aura:'#22c55e',eye:'#ef4444',shape:'mirror'},{icon:'🚇',name:'幽靈車長',col:'#0f766e',aura:'#2dd4bf',eye:'#fde047',shape:'ghost'},{icon:'👮',name:'捷運巡警',col:'#1e3a8a',aura:'#38bdf8',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🚦',name:'三眼號誌怪',col:'#1e293b',aura:'#22c55e',eye:'#ef4444',shape:'trafficEye'},{icon:'🚇',name:'無臉幽靈車長',col:'#0f766e',aura:'#2dd4bf',eye:'#4ade80',shape:'conductor'},{icon:'👮',name:'捷運巡警',col:'#1e3a8a',aura:'#38bdf8',eye:'#fff',shape:'riotCop'}],
     boss:{icon:'🚂',name:'失控霓虹列車長',col:'#0f172a',aura:'#22d3ee',accent:'#facc15',shape:'mechBoss'} },
   { floor:5,  theme:'太空實驗室', bg:['#061224','#0c2442','#040a14'], floorC:['#1e3a5f','#0b192c'], spot1:'rgba(56,189,248,.24)',  spot2:'rgba(129,140,248,.22)',accent:'#0284c7', prop:'space',
-    mobs:[{icon:'🛸',name:'迷你飛碟怪',col:'#475569',aura:'#38bdf8',eye:'#4ade80',shape:'orb'},{icon:'👾',name:'星雲史萊姆',col:'#4f46e5',aura:'#818cf8',eye:'#fef08a',shape:'ghost'},{icon:'👮',name:'太空站警衛',col:'#1e3a8a',aura:'#38bdf8',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🛸',name:'觸鬚飛碟怪',col:'#334155',aura:'#38bdf8',eye:'#4ade80',shape:'ufoBug'},{icon:'👾',name:'多眼星雲怪',col:'#312e81',aura:'#818cf8',eye:'#fef08a',shape:'nebulaSlime'},{icon:'👮',name:'太空站特警',col:'#1e3a8a',aura:'#38bdf8',eye:'#38bdf8',shape:'swatBot'}],
     boss:{icon:'🌌',name:'星際重力魔像',col:'#1e1b4b',aura:'#38bdf8',accent:'#c084fc',shape:'golem'} },
   { floor:4,  theme:'古董博物館', bg:['#21170e','#362516','#140d07'], floorC:['#78593a','#382616'], spot1:'rgba(251,191,36,.22)',  spot2:'rgba(249,115,22,.18)', accent:'#b45309', prop:'museum',
-    mobs:[{icon:'🦖',name:'恐龍化石靈',col:'#d6d3d1',aura:'#fbbf24',eye:'#ef4444',shape:'mech'},{icon:'🏺',name:'陶俑衛兵',col:'#9a3412',aura:'#fb923c',eye:'#fde047',shape:'mirror'},{icon:'👮',name:'博物館夜警',col:'#1e3a8a',aura:'#fbbf24',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🦖',name:'燃眼暴龍骨靈',col:'#e7e5e4',aura:'#f97316',eye:'#ef4444',shape:'dinoSkull'},{icon:'🏺',name:'裂紋陶俑衛兵',col:'#7c2d12',aura:'#fb923c',eye:'#fde047',shape:'terracotta'},{icon:'👮',name:'古館重裝警',col:'#1e3a8a',aura:'#fbbf24',eye:'#fde047',shape:'swatBot'}],
     boss:{icon:'🗿',name:'古代法老守衛',col:'#92400e',aura:'#fde047',accent:'#38bdf8',shape:'king'} },
   { floor:3,  theme:'手作工坊區', bg:['#1c1612','#2e231c','#120d0a'], floorC:['#574335','#291f18'], spot1:'rgba(251,146,60,.22)',  spot2:'rgba(250,204,21,.18)', accent:'#c2410c', prop:'workshop',
-    mobs:[{icon:'🪵',name:'活體木偶',col:'#92400e',aura:'#fb923c',eye:'#fef08a',shape:'mech'},{icon:'⚙️',name:'齒輪蜘蛛',col:'#52525b',aura:'#f59e0b',eye:'#ef4444',shape:'orb'},{icon:'👮',name:'工坊安全官',col:'#1e3a8a',aura:'#fb923c',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'🪵',name:'歪頭提線木偶',col:'#78350f',aura:'#fb923c',eye:'#fef08a',shape:'marionette'},{icon:'⚙️',name:'六足齒輪蜘蛛',col:'#27272a',aura:'#ef4444',eye:'#ef4444',shape:'gearSpider'},{icon:'👮',name:'工坊重裝官',col:'#1e3a8a',aura:'#fb923c',eye:'#f97316',shape:'swatBot'}],
     boss:{icon:'🔩',name:'鋼鐵工匠巨獸',col:'#3f3f46',aura:'#f97316',accent:'#facc15',shape:'titan'} },
   { floor:2,  theme:'靜謐診療翼', bg:['#0a1f22','#133438','#071416'], floorC:['#264d52','#12292c'], spot1:'rgba(94,234,212,.22)',  spot2:'rgba(167,139,250,.20)',accent:'#0f766e', prop:'clinic',
-    mobs:[{icon:'👻',name:'氣球幽靈',col:'#67e8f9',aura:'#5eead4',eye:'#1e293b',shape:'ghost'},{icon:'💊',name:'膠囊機器人',col:'#e11d48',aura:'#fda4af',eye:'#fef08a',shape:'mech'},{icon:'👮',name:'醫院巡邏警',col:'#1e3a8a',aura:'#2dd4bf',eye:'#fff',shape:'cop'}],
+    mobs:[{icon:'👻',name:'蒼白詭笑氣球',col:'#cbd5e1',aura:'#5eead4',eye:'#0f172a',shape:'balloonFace'},{icon:'💊',name:'電弧裂甲醫機',col:'#be123c',aura:'#38bdf8',eye:'#fef08a',shape:'pillBot'},{icon:'👮',name:'深層特警',col:'#0f172a',aura:'#ef4444',eye:'#ef4444',shape:'swatBot'}],
     boss:{icon:'🔮',name:'情緒迷霧魔導',col:'#4c1d95',aura:'#5eead4',accent:'#f472b6',shape:'golem'} },
   { floor:1,  theme:'大廳逃生口', bg:['#141926','#222b3f','#0b0f18'], floorC:['#475569','#1e293b'], spot1:'rgba(248,113,113,.24)', spot2:'rgba(250,204,21,.22)', accent:'#dc2626', prop:'lobby',
-    mobs:[{icon:'🚔',name:'精英特警隊',col:'#1e3a8a',aura:'#ef4444',eye:'#fff',shape:'cop'},{icon:'⚡',name:'雷電守門靈',col:'#0369a1',aura:'#facc15',eye:'#fef08a',shape:'orb'}],
+    mobs:[{icon:'🚔',name:'精英黑甲特警',col:'#0f172a',aura:'#ef4444',eye:'#ef4444',shape:'swatBot'},{icon:'⚡',name:'高壓雷電鐮靈',col:'#0c0a09',aura:'#38bdf8',eye:'#facc15',shape:'voltReaper'}],
     boss:{icon:'🐉',name:'瘋狂電梯終極主宰',col:'#7f1d1d',aura:'#facc15',accent:'#38bdf8',shape:'dragon'} }
 ];
 
@@ -1047,13 +1047,8 @@ function drawEntity(m, isBoss, x, y, t){
   ctx.save();
   ctx.shadowColor = m.aura || '#38bdf8'; ctx.shadowBlur = isBoss ? 28 : 18;
 
-  if(m.shape === 'cop'){
-    const siren = Math.sin(t*10) > 0;
-    ctx.fillStyle = hit ? '#fef08a' : m.col; ctx.fillRect(x-22,cy-6,44,52);
-    ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(x,cy-22,18,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#0f172a'; ctx.fillRect(x-22,cy-40,44,12);
-    ctx.fillStyle = siren ? '#ef4444' : '#3b82f6'; ctx.beginPath(); ctx.arc(x,cy-44,7,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fde047'; ctx.fillRect(x+4,cy+4,9,9);
+  if(!isBoss){
+    drawMobUnique(ctx, m, x, cy, t, hit);
   } else if(isBoss){
     // EPIC GIANT BOSSES (2x towering scale, pulsing floor aura, massive shoulders/wings/crown, floating energy orbs!)
     const bx = x, by = y - 82 + hover;
@@ -1122,24 +1117,205 @@ function drawEntity(m, isBoss, x, y, t){
     ctx.shadowBlur = 0; ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(m.icon, bx, by-90);
-  } else if(m.shape === 'mech'){
-    ctx.fillStyle = hit ? '#fff' : m.col; ctx.fillRect(x-24,cy-18,48,54);
-    ctx.strokeStyle = m.aura; ctx.lineWidth = 2.5; ctx.strokeRect(x-24,cy-18,48,54);
-    ctx.fillStyle = m.eye; ctx.fillRect(x-14,cy-6,10,8); ctx.fillRect(x+4,cy-6,10,8);
-  } else if(m.shape === 'orb'){
-    ctx.fillStyle = hit ? '#fff' : m.col; ctx.beginPath(); ctx.arc(x,cy+2,28,0,Math.PI*2); ctx.fill();
-    ctx.fillStyle = m.eye; ctx.beginPath(); ctx.arc(x-9,cy-4,5,0,Math.PI*2); ctx.arc(x+9,cy-4,5,0,Math.PI*2); ctx.fill();
-  } else if(m.shape === 'mirror'){
-    ctx.fillStyle = '#78350f'; ctx.fillRect(x-26,cy-36,52,74);
-    ctx.fillStyle = hit ? '#fff' : m.col; ctx.fillRect(x-20,cy-30,40,62);
-    ctx.fillStyle = m.eye; ctx.beginPath(); ctx.arc(x-8,cy-8,5,0,Math.PI*2); ctx.arc(x+8,cy-8,5,0,Math.PI*2); ctx.fill();
-  } else {
-    ctx.fillStyle = hit ? '#fff' : m.col;
-    ctx.beginPath(); ctx.arc(x,cy-12,26,Math.PI,0);
-    ctx.lineTo(x+28,cy+34); ctx.lineTo(x+10,cy+22); ctx.lineTo(x,cy+36); ctx.lineTo(x-10,cy+22); ctx.lineTo(x-28,cy+34); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = m.eye; ctx.beginPath(); ctx.arc(x-9,cy-14,5,0,Math.PI*2); ctx.arc(x+9,cy-14,5,0,Math.PI*2); ctx.fill();
   }
   ctx.restore();
+}
+function drawMobUnique(ctx, m, x, cy, t, hit){
+  const s = m.shape;
+  ctx.fillStyle = hit ? '#ffffff' : m.col;
+  if(s === 'cop'){
+    const siren = Math.sin(t*10) > 0;
+    ctx.fillRect(x-20,cy-4,40,48);
+    ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(x,cy-20,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(x-20,cy-36,40,11);
+    ctx.fillStyle = siren?'#ef4444':'#3b82f6'; ctx.beginPath(); ctx.arc(x,cy-40,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.fillRect(x+4,cy+4,8,8);
+  } else if(s === 'riotCop'){
+    const siren = Math.sin(t*11) > 0;
+    ctx.fillRect(x-24,cy-8,48,54);
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x,cy-22,19,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(x-14,cy-26,28,8); // glowing visor
+    ctx.fillStyle = siren?'#ef4444':'#3b82f6'; ctx.fillRect(x-28,cy-12,8,10); ctx.fillRect(x+20,cy-12,8,10);
+    // Riot shield on left
+    ctx.fillStyle = 'rgba(56,189,248,.35)'; ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 3;
+    ctx.fillRect(x-38,cy-10,16,46); ctx.strokeRect(x-38,cy-10,16,46);
+  } else if(s === 'swatBot'){
+    const siren = Math.sin(t*14) > 0;
+    ctx.fillStyle = hit?'#fff':'#0f172a'; ctx.fillRect(x-30,cy-14,60,60);
+    ctx.strokeStyle = siren?'#ef4444':'#3b82f6'; ctx.lineWidth = 3; ctx.strokeRect(x-30,cy-14,60,60);
+    // Heavy horned tactical helmet + glowing crimson visor
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(x-22,cy-42,44,28);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(x-16,cy-32,32,7);
+    ctx.fillStyle = siren?'#ef4444':'#38bdf8'; ctx.beginPath(); ctx.arc(x-26,cy-18,7,0,Math.PI*2); ctx.arc(x+26,cy-18,7,0,Math.PI*2); ctx.fill();
+  } else if(s === 'theaterGhost'){
+    // Tattered theater cloak + comedy/tragedy split mask
+    ctx.beginPath(); ctx.arc(x,cy-14,28,Math.PI,0);
+    ctx.lineTo(x+32,cy+38); ctx.lineTo(x+12,cy+24); ctx.lineTo(x,cy+40); ctx.lineTo(x-12,cy+24); ctx.lineTo(x-32,cy+38); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.ellipse(x,cy-12,18,22,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x-7,cy-16,4.5,0,Math.PI*2); ctx.arc(x+7,cy-16,4.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(x,cy-6,8,0.1*Math.PI,0.9*Math.PI); ctx.stroke();
+  } else if(s === 'hauntedMirror'){
+    // Cracked antique mirror + shadow claws reaching out
+    ctx.fillStyle = '#78350f'; ctx.fillRect(x-28,cy-40,56,80);
+    ctx.fillStyle = hit?'#fff':'#2e1065'; ctx.fillRect(x-22,cy-34,44,68);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x-20,cy-30); ctx.lineTo(x+4,cy-4); ctx.lineTo(x+18,cy+22); ctx.stroke();
+    ctx.fillStyle = '#e879f9'; ctx.beginPath(); ctx.arc(x-8,cy-10,5,0,Math.PI*2); ctx.arc(x+8,cy-10,5,0,Math.PI*2); ctx.fill();
+    // Reaching shadow claws
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x-22,cy+4); ctx.lineTo(x-42,cy+16+Math.sin(t*6)*4); ctx.moveTo(x+22,cy+4); ctx.lineTo(x+42,cy+16-Math.sin(t*6)*4); ctx.stroke();
+  } else if(s === 'ironGuard'){
+    // Single red-eye CCTV surveillance mech + twin pincers
+    ctx.fillRect(x-24,cy-12,48,52);
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(x,cy-22,22,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x,cy-22,9+Math.sin(t*8)*2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x-24,cy+4); ctx.lineTo(x-40,cy+14); ctx.moveTo(x+24,cy+4); ctx.lineTo(x+40,cy+14); ctx.stroke();
+  } else if(s === 'hourglass'){
+    // Floating golden hourglass spirit with skull core
+    ctx.fillStyle = '#78350f'; ctx.fillRect(x-26,cy-40,52,8); ctx.fillRect(x-26,cy+34,52,8);
+    ctx.fillStyle = hit?'#fff':'rgba(253,224,71,.78)';
+    ctx.beginPath(); ctx.moveTo(x-22,cy-32); ctx.lineTo(x+22,cy-32); ctx.lineTo(x+4,cy); ctx.lineTo(x+22,cy+34); ctx.lineTo(x-22,cy+34); ctx.lineTo(x-4,cy); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x-7,cy-18,4,0,Math.PI*2); ctx.arc(x+7,cy-18,4,0,Math.PI*2); ctx.fill();
+  } else if(s === 'flyPage'){
+    // Jagged flapping winged book with giant staring center eye
+    const flap = Math.sin(t*9)*14;
+    ctx.fillStyle = hit?'#fff':'#e2e8f0';
+    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x-44,cy-22+flap); ctx.lineTo(x-36,cy+22+flap); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x,cy); ctx.lineTo(x+44,cy-22+flap); ctx.lineTo(x+36,cy+22+flap); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x,cy,14,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.arc(x,cy,6,0,Math.PI*2); ctx.fill();
+  } else if(s === 'shadowBall'){
+    // Jagged-toothed smoky dark basketball
+    ctx.beginPath(); ctx.arc(x,cy+2,30,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x-30,cy+2); ctx.lineTo(x+30,cy+2); ctx.moveTo(x,cy-28); ctx.lineTo(x,cy+32); ctx.stroke();
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.moveTo(x-16,cy-8); ctx.lineTo(x-4,cy-2); ctx.lineTo(x-16,cy-1); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+16,cy-8); ctx.lineTo(x+4,cy-2); ctx.lineTo(x+16,cy-1); ctx.closePath(); ctx.fill();
+    // Jagged white teeth grin
+    ctx.fillStyle = '#fff';
+    for(let k=-2;k<=2;k++){ ctx.beginPath(); ctx.moveTo(x+k*8-4,cy+10); ctx.lineTo(x+k*8,cy+19); ctx.lineTo(x+k*8+4,cy+10); ctx.closePath(); ctx.fill(); }
+  } else if(s === 'glovePuppet'){
+    // Marionette cross-bar controlling two giant floating boxing gloves + hollow mask
+    ctx.strokeStyle = '#d6d3d1'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x-34,cy-46); ctx.lineTo(x+34,cy-46); ctx.moveTo(x-28,cy-46); ctx.lineTo(x-28,cy+6); ctx.moveTo(x+28,cy-46); ctx.lineTo(x+28,cy+6); ctx.stroke();
+    ctx.fillStyle = hit?'#fff':'#dc2626';
+    ctx.beginPath(); ctx.arc(x-28,cy+12+Math.sin(t*7)*6,18,0,Math.PI*2); ctx.arc(x+28,cy+12-Math.sin(t*7)*6,18,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.ellipse(x,cy-14,16,20,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(x-6,cy-16,4,0,Math.PI*2); ctx.arc(x+6,cy-16,4,0,Math.PI*2); ctx.fill();
+  } else if(s === 'drumImp'){
+    // Horned Oni war-drum with floating burning drumsticks
+    ctx.beginPath(); ctx.arc(x,cy+2,28,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.arc(x,cy+2,21,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#facc15'; // horns
+    ctx.beginPath(); ctx.moveTo(x-18,cy-22); ctx.lineTo(x-28,cy-44); ctx.lineTo(x-6,cy-26); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(x+18,cy-22); ctx.lineTo(x+28,cy-44); ctx.lineTo(x+6,cy-26); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.arc(x-8,cy-2,4.5,0,Math.PI*2); ctx.arc(x+8,cy-2,4.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#fb923c'; ctx.lineWidth = 5;
+    ctx.beginPath(); ctx.moveTo(x-38,cy-18+Math.sin(t*10)*8); ctx.lineTo(x-16,cy+2); ctx.moveTo(x+38,cy-18-Math.sin(t*10)*8); ctx.lineTo(x+16,cy+2); ctx.stroke();
+  } else if(s === 'violinWisp'){
+    // Flaming spectral violin ghost
+    ctx.fillStyle = hit?'#fff':'#6b21a8';
+    ctx.beginPath(); ctx.arc(x,cy-14,18,0,Math.PI*2); ctx.arc(x,cy+14,24,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#1c1917'; ctx.fillRect(x-4,cy-46,8,34);
+    ctx.fillStyle = '#67e8f9'; ctx.beginPath(); ctx.arc(x-8,cy+10,5,0,Math.PI*2); ctx.arc(x+8,cy+10,5,0,Math.PI*2); ctx.fill();
+  } else if(s === 'trafficEye'){
+    // Tall dark traffic monolith with 3 staring glowing eyes + iron tentacles
+    ctx.fillStyle = hit?'#fff':'#1e293b'; ctx.fillRect(x-20,cy-42,40,84);
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3; ctx.strokeRect(x-20,cy-42,40,84);
+    ['#ef4444','#facc15','#22c55e'].forEach((c,k) => {
+      ctx.fillStyle = c; ctx.beginPath(); ctx.arc(x, cy-24+k*24, 9, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x+Math.sin(t*3)*3, cy-24+k*24, 3.5, 0, Math.PI*2); ctx.fill();
+    });
+  } else if(s === 'conductor'){
+    // Faceless dark trenchcoat conductor holding eerie green lantern
+    ctx.fillStyle = hit?'#fff':'#115e59';
+    ctx.beginPath(); ctx.moveTo(x-26,cy+44); ctx.lineTo(x-18,cy-14); ctx.lineTo(x+18,cy-14); ctx.lineTo(x+26,cy+44); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#042f2e'; ctx.beginPath(); ctx.arc(x,cy-24,16,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(x-24,cy-38,48,8); ctx.fillRect(x-16,cy-50,32,12);
+    // Glowing green lantern on right
+    ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(x+32,cy+6+Math.sin(t*5)*4,10,0,Math.PI*2); ctx.fill();
+  } else if(s === 'ufoBug'){
+    // Metal saucer with dangling glowing tentacles + tractor beam
+    ctx.fillStyle = 'rgba(56,189,248,.22)';
+    ctx.beginPath(); ctx.moveTo(x-18,cy+6); ctx.lineTo(x+18,cy+6); ctx.lineTo(x+38,cy+48); ctx.lineTo(x-38,cy+48); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = hit?'#fff':'#475569'; ctx.beginPath(); ctx.ellipse(x,cy-6,38,14,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#4ade80'; ctx.beginPath(); ctx.arc(x,cy-12,18,Math.PI,0); ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3;
+    for(let k=-2;k<=2;k++){ ctx.beginPath(); ctx.moveTo(x+k*10,cy+6); ctx.quadraticCurveTo(x+k*14+Math.sin(t*6+k)*6,cy+24,x+k*10,cy+40); ctx.stroke(); }
+  } else if(s === 'nebulaSlime'){
+    // Multi-eyed cosmic tentacle horror
+    ctx.fillStyle = hit?'#fff':'#312e81';
+    ctx.beginPath(); ctx.arc(x,cy,32,0,Math.PI*2); ctx.fill();
+    for(let k=0;k<6;k++){ const a=k/6*Math.PI*2+t; ctx.beginPath(); ctx.arc(x+Math.cos(a)*28,cy+Math.sin(a)*24,10,0,Math.PI*2); ctx.fill(); }
+    [[-12,-8,6],[10,-12,8],[2,8,5]].forEach(([dx,dy,r]) => {
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x+dx,cy+dy,r,0,Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(x+dx,cy+dy,r*0.45,0,Math.PI*2); ctx.fill();
+    });
+  } else if(s === 'dinoSkull'){
+    // Floating T-Rex fossil skull with burning orange eyes & sharp jaw
+    ctx.fillStyle = hit?'#fff':'#e7e5e4';
+    ctx.beginPath(); ctx.roundRect(x-32,cy-28,64,34,10); ctx.fill();
+    ctx.fillRect(x-24,cy+12,48,16); // lower jaw
+    // Sharp bone teeth
+    for(let k=-2;k<=2;k++){ ctx.beginPath(); ctx.moveTo(x+k*10-4,cy+6); ctx.lineTo(x+k*10,cy+15); ctx.lineTo(x+k*10+4,cy+6); ctx.closePath(); ctx.fill(); }
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x-12,cy-12,7,0,Math.PI*2); ctx.arc(x+12,cy-12,7,0,Math.PI*2); ctx.fill();
+  } else if(s === 'terracotta'){
+    // Cracked clay warrior leaking golden spectral mist
+    ctx.fillStyle = hit?'#fff':'#7c2d12'; ctx.fillRect(x-24,cy-12,48,54);
+    ctx.fillStyle = '#9a3412'; ctx.beginPath(); ctx.arc(x,cy-24,19,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(x-12,cy-8); ctx.lineTo(x+4,cy+14); ctx.lineTo(x-6,cy+34); ctx.stroke();
+    ctx.fillStyle = '#fde047'; ctx.fillRect(x-11,cy-28,8,5); ctx.fillRect(x+3,cy-28,8,5);
+  } else if(s === 'marionette'){
+    // Creepy tilted-head stitched wooden puppet on dangling strings
+    ctx.strokeStyle = 'rgba(255,255,255,.45)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(x-24,cy-52); ctx.lineTo(x-20,cy+6); ctx.moveTo(x+24,cy-52); ctx.lineTo(x+20,cy+6); ctx.moveTo(x,cy-52); ctx.lineTo(x,cy-20); ctx.stroke();
+    ctx.save(); ctx.translate(x, cy-18); ctx.rotate(Math.sin(t*3)*0.22);
+    ctx.fillStyle = hit?'#fff':'#92400e'; ctx.beginPath(); ctx.arc(0,0,22,0,Math.PI*2); ctx.fill();
+    // Button eyes + stitched grin
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.arc(-8,-4,6,0,Math.PI*2); ctx.arc(8,-4,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(-8,-4,2,0,Math.PI*2); ctx.arc(8,-4,2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-12,10); ctx.lineTo(12,10); ctx.stroke();
+    ctx.restore();
+    ctx.fillStyle = '#78350f'; ctx.fillRect(x-16,cy+4,32,36);
+  } else if(s === 'gearSpider'){
+    // 6-legged jagged mechanical spider with 3 glowing red eyes
+    ctx.strokeStyle = '#a1a1aa'; ctx.lineWidth = 4;
+    for(let k=-1;k<=1;k++){
+      const w = Math.sin(t*10 + k)*7;
+      ctx.beginPath(); ctx.moveTo(x-18,cy+k*8); ctx.lineTo(x-42,cy-10+k*14+w); ctx.lineTo(x-48,cy+22+k*10); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x+18,cy+k*8); ctx.lineTo(x+42,cy-10+k*14-w); ctx.lineTo(x+48,cy+22+k*10); ctx.stroke();
+    }
+    ctx.fillStyle = hit?'#fff':'#27272a'; ctx.beginPath(); ctx.arc(x,cy,26,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(x-10,cy-4,4.5,0,Math.PI*2); ctx.arc(x,cy-10,5.5,0,Math.PI*2); ctx.arc(x+10,cy-4,4.5,0,Math.PI*2); ctx.fill();
+  } else if(s === 'balloonFace'){
+    // Pale eerie grinning floating balloon with dark shadowy strings
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(x,cy+20); ctx.quadraticCurveTo(x+Math.sin(t*4)*12,cy+38,x,cy+54); ctx.stroke();
+    ctx.fillStyle = hit?'#fff':'#e2e8f0'; ctx.beginPath(); ctx.ellipse(x,cy-10,28,34,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#0f172a'; ctx.beginPath(); ctx.ellipse(x-10,cy-18,6,9,0,0,Math.PI*2); ctx.ellipse(x+10,cy-18,6,9,0,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#5eead4'; ctx.beginPath(); ctx.arc(x-10,cy-18,2.5,0,Math.PI*2); ctx.arc(x+10,cy-18,2.5,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(x,cy-2,14,0.1*Math.PI,0.9*Math.PI); ctx.stroke();
+  } else if(s === 'pillBot'){
+    // Split glowing capsule bot with crackling electric arc core
+    ctx.fillStyle = hit?'#fff':'#be123c'; ctx.beginPath(); ctx.arc(x,cy-18,22,Math.PI,0); ctx.fill();
+    ctx.fillStyle = hit?'#fff':'#f8fafc'; ctx.beginPath(); ctx.arc(x,cy+18,22,0,Math.PI); ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x-20,cy-10); ctx.lineTo(x-6,cy+2); ctx.lineTo(x+6,cy-8); ctx.lineTo(x+20,cy+6); ctx.stroke();
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(x-8,cy-22,4,0,Math.PI*2); ctx.arc(x+8,cy-22,4,0,Math.PI*2); ctx.fill();
+  } else {
+    // voltReaper (1F final floor mob!): Hooded shadow wraith with electric arcs & glowing scythe
+    ctx.fillStyle = hit?'#fff':'#09090b';
+    ctx.beginPath(); ctx.moveTo(x,cy-46); ctx.lineTo(x+32,cy+42); ctx.lineTo(x+10,cy+30); ctx.lineTo(x,cy+44); ctx.lineTo(x-10,cy+30); ctx.lineTo(x-32,cy+42); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 3; ctx.stroke();
+    ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(x-8,cy-18,4.5,0,Math.PI*2); ctx.arc(x+8,cy-18,4.5,0,Math.PI*2); ctx.fill();
+    // Glowing electric scythe blade on right
+    ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(x+24,cy+40); ctx.lineTo(x+34,cy-44); ctx.stroke();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.moveTo(x+34,cy-44); ctx.quadraticCurveTo(x+6,cy-54,x-6,cy-28); ctx.quadraticCurveTo(x+18,cy-34,x+34,cy-32); ctx.closePath(); ctx.fill();
+  }
 }
 
 /* ==================== 7. 按鈕與清單 ==================== */
