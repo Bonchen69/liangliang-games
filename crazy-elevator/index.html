@@ -37,6 +37,15 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 #topHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
 .gearPills{display:flex;gap:3px;flex-wrap:nowrap;align-items:center;overflow-x:auto}
 .gPill{background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 5px;font-size:10px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.15;flex:0 0 auto}
+.gPill.coinBtn{cursor:pointer;border-color:#facc15;color:#fef08a;background:linear-gradient(180deg,#422006,#1c1917)}
+.gPill.coinBtn:active{transform:scale(.94)}
+.gPill.shieldPill{border-color:#38bdf8;color:#bae6fd;background:#0c4a6e}
+@media (max-width: 360px){
+  .gearPills{flex-wrap:wrap;overflow-x:visible;gap:2px}
+  .gPill{font-size:9px;padding:1.5px 4px}
+  .tBtn{min-width:30px;min-height:30px;font-size:13px}
+  .floorHex{min-width:44px;padding:3px 5px}
+}
 .topBtns{display:flex;gap:3px;flex:0 0 auto}
 .tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;min-width:34px;min-height:34px;padding:0 5px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 
@@ -134,6 +143,15 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .arcBtn.walk{grid-column:1/3;background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;border:2.5px solid #bbf7d0;box-shadow:0 5px 0 #14532d}
 .arcBtn.heal{grid-column:1/3;background:linear-gradient(180deg,#34d399,#059669);color:#022c22;border:2.5px solid #a7f3d0;box-shadow:0 4px 0 #064e3b;padding:9px 8px}
 .arcBtn.chest{grid-column:1/3;background:linear-gradient(180deg,#fde047,#d97706);color:#1c1917;border:2.5px solid #fef9c3;box-shadow:0 5px 0 #78350f}
+.arcBtn.shopBtn{grid-column:1/3;background:linear-gradient(180deg,#a855f7,#6d28d9);color:#faf5ff;border:2.5px solid #e9d5ff;box-shadow:0 4px 0 #3b0764;padding:8px 10px}
+.shopGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 4px}
+.shopCard{background:linear-gradient(180deg,#1e293b,#0f172a);border:2px solid #f59e0b;border-radius:14px;padding:10px 8px;color:#f8fafc;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.shopCard:active:not(:disabled){transform:translateY(2px)}
+.shopCard:disabled{opacity:.42;filter:grayscale(.85);cursor:not-allowed;border-color:#475569}
+.shopCard .shIcon{font-size:26px;line-height:1.1}
+.shopCard .shTitle{font-size:14px;font-weight:900;color:#fef08a}
+.shopCard .shSub{font-size:11px;color:#cbd5e1;line-height:1.3}
+.shopCard .shPrice{font-size:11.5px;font-weight:900;color:#fde047;background:#422006;border:1px solid #f59e0b;border-radius:99px;padding:2px 9px;margin-top:2px}
 .arcBtn .big{font-size:17px;line-height:1.15}
 .arcBtn .sub{font-size:11px;opacity:.9;font-weight:800}
 
@@ -212,7 +230,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   .node{width:28px;height:28px;font-size:13px}
   .deck{flex:0 0 38%;max-width:310px;border-top:none;border-left:3px solid #64748b;display:flex;flex-direction:column;justify-content:center;padding:8px 10px;overflow-y:auto}
   .deckBtns{grid-template-columns:1fr;gap:7px}
-  .arcBtn.walk,.arcBtn.chest,.arcBtn.heal{grid-column:1/2 !important}
+  .arcBtn.walk,.arcBtn.chest,.arcBtn.heal,.arcBtn.shopBtn{grid-column:1/2 !important}
   .arcBtn{padding:9px 8px}
   .arcBtn .big{font-size:15px}
   .shaft{top:4px;gap:1px}
@@ -234,7 +252,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         <span class="gPill" id="gearWpn">🔦攻100</span>
         <span class="gPill" id="gearArm">🛡️防0</span>
         <span class="gPill" id="gearSpd" style="border-color:#22d3ee;color:#a5f3fc">👟敏100</span>
-        <span class="gPill" id="gearCoin">💰0</span>
+        <span class="gPill shieldPill hidden" id="gearShield">🔰護盾</span>
+        <button class="gPill coinBtn" id="gearCoin" title="點擊開啟金幣商店">💰0</button>
       </div>
     </div>
     <div class="topBtns">
@@ -364,6 +383,17 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   </div>
 </div>
 
+<!-- Coin Shop Modal -->
+<div class="overlay hidden" id="shopOverlay">
+  <div class="modal ultMode">
+    <div class="tag ult">🛒 電梯補給商店</div>
+    <h2 style="margin:0 0 2px;font-size:19px;color:#fef08a">花金幣買戰術道具！</h2>
+    <div id="shopCoinTxt" style="font-size:13.5px;font-weight:900;color:#fde047;margin-bottom:4px">目前金幣：💰 0</div>
+    <div class="shopGrid" id="shopGrid"></div>
+    <button class="primaryBtn" id="closeShopBtn">返回遊戲</button>
+  </div>
+</div>
+
 <!-- Floor Select Modal -->
 <div class="overlay hidden" id="floorSelectOverlay">
   <div class="modal">
@@ -442,7 +472,7 @@ function getUnitQs(u){
 const WPN_ATK = [0, 100, 145, 195, 250, 310, 380, 460, 550];
 const ARM_DEF = [0, 0, 7, 14, 22, 31, 41, 52, 64];
 const ARM_NAME = ['', '布衣探險服', '皮革背心', '鋼板護甲', '秘銀戰甲', '聖騎士鎧甲', '星輝戰甲', '龍鱗神甲', '傳說永恆甲'];
-const SHOE_SPD = [0, 100, 114, 129, 145, 162, 180, 200, 222];
+const SHOE_SPD = [0, 100, 113, 127, 141, 156, 172, 189, 206];
 const SHOE_NAME = ['', '布鞋', '輕便跑鞋', '疾風戰靴', '閃電飛鞋', '星風疾靴', '雷影神靴', '音速翼靴', '傳說光速靴'];
 function baseAtk(){ return (WPN_ATK[Math.min(8, Math.max(1, S.weaponLv))] || 100) + (S.atkBonus || 0); }
 function baseDef(){ return ARM_DEF[Math.min(8, Math.max(1, S.armorLv))] || 0; }
@@ -539,13 +569,13 @@ function clearAllTimers(){
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','supplyOverlay','floorSelectOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['ambushOverlay','supplyOverlay','floorSelectOverlay','shopOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
 
 function defaultState(){
-  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function loadState(){
   try{
@@ -564,6 +594,7 @@ function loadState(){
     s.weaponLv = Number.isInteger(s.weaponLv) ? Math.max(1, Math.min(8, s.weaponLv)) : 1;
     s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(8, s.armorLv)) : 1;
     s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(8, s.shoeLv)) : 1;
+    s.shield = !!s.shield;
     s.potions = (typeof s.potions === 'number' && s.potions >= 0) ? Math.floor(s.potions) : 2;
     s.coins = (typeof s.coins === 'number' && s.coins >= 0) ? Math.floor(s.coins) : 0;
     s.charge = (typeof s.charge === 'number' && !isNaN(s.charge)) ? Math.max(0, Math.min(100, s.charge)) : 50;
@@ -599,7 +630,7 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['quizOverlay','mashOverlay','supplyOverlay','ambushOverlay','floorSelectOverlay','listOverlay','endOverlay'].some(id => {
+  return ['quizOverlay','mashOverlay','supplyOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -696,6 +727,7 @@ function updateUI(){
   document.getElementById('gearWpn').textContent = `🔦攻${baseAtk()}`;
   document.getElementById('gearArm').textContent = `🛡️防${baseDef()}`;
   document.getElementById('gearSpd').textContent = `👟敏${baseSpd()}`;
+  document.getElementById('gearShield').classList.toggle('hidden', !S.shield);
   document.getElementById('gearCoin').textContent = `💰${S.coins}`;
 
   const chBar = document.getElementById('chargeBar');
@@ -749,6 +781,11 @@ function renderDeck(){
       btn.onclick = () => enterRoom(nextIdx);
     }
     deck.appendChild(btn);
+    const sBtn = document.createElement('button');
+    sBtn.className = 'arcBtn shopBtn';
+    sBtn.innerHTML = `<span class="big" style="font-size:14.5px">🛒 金幣商店（💰 ${S.coins}）</span><span class="sub">買護盾 / 滿氣電池 / 急救包 / 強化券</span>`;
+    sBtn.onclick = () => openShop();
+    deck.appendChild(sBtn);
   } else if(cur.kind === 'supply'){
     const btn = document.createElement('button');
     btn.className = 'arcBtn chest';
@@ -791,6 +828,9 @@ function enterRoom(idx){
   document.getElementById('dpName').textContent = r.name;
   dp.className = 'doorPlaque' + (r.kind==='boss'||r.ambush ? ' boss' : r.kind==='supply' ? ' supply' : '');
 
+  const esbHide = document.getElementById('enemySkillBanner');
+  if(esbHide) esbHide.classList.remove('show','ult');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
@@ -853,6 +893,9 @@ function descendToNextFloor(){
   document.getElementById('dpName').textContent = `${nextCfg.theme}（${nextUnit.en}）`;
   dp.className = 'doorPlaque elev';
 
+  const esbHide = document.getElementById('enemySkillBanner');
+  if(esbHide) esbHide.classList.remove('show','ult');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
@@ -956,7 +999,7 @@ function openQuiz(isUlt, mode, wrongTarget){
         S.wrongIds = S.wrongIds.filter(k => k !== wrongKey);
         save();
         fb.className = 'fb ok';
-        fb.innerHTML = `✅ 錯題克服！<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#4ade80">（剩餘錯題：${S.wrongIds.length} 題）</span>`;
+        fb.innerHTML = `✅ 錯題克服！<b>${q.ans}</b>${q.explain ? `<br><span style="color:#fde68a">💡 解析：</span>${q.explain}` : ''}<br><span style="color:#4ade80">（剩餘錯題：${S.wrongIds.length} 題）</span>`;
         nx.textContent = S.wrongIds.length > 0 ? '🔁 繼續下一題錯題' : '🎉 錯題全清！返回遊戲';
         nx.onclick = () => { ov.classList.add('hidden'); if(S.wrongIds.length > 0) startWrongDrill(); else updateUI(); };
         return;
@@ -965,12 +1008,13 @@ function openQuiz(isUlt, mode, wrongTarget){
       if(!dl.includes(entry.id)) dl.push(entry.id);
       S.wrongIds = S.wrongIds.filter(k => k !== wrongKey);
       fb.className = 'fb ok';
+      const expLine = q.explain ? `<br><span style="color:#fde68a">💡 解析：</span>${q.explain}` : '';
       if(mode === 'supply'){
-        fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}`;
         nx.textContent = '🎁 打開補給寶箱！';
         nx.onclick = () => { ov.classList.add('hidden'); grantSupplyReward(); };
       } else if(isDodge){
-        fb.innerHTML = `💨 閃躲成功！<b>${q.ans}</b><br>${q.explain||''}<br><span style="color:#4ade80">成功避開偷襲，0 傷害並獲得 ⚡ 大招能量 +15%！</span>`;
+        fb.innerHTML = `💨 閃躲成功！<b>${q.ans}</b>${expLine}<br><span style="color:#4ade80">成功避開偷襲，0 傷害並獲得 ⚡ 大招能量 +15%！</span>`;
         nx.textContent = '⚡ 帥氣閃躲，輪到我反擊！';
         nx.onclick = () => {
           ov.classList.add('hidden');
@@ -985,16 +1029,16 @@ function openQuiz(isUlt, mode, wrongTarget){
           updateUI();
         };
       } else if(mode === 'heal'){
-        fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}`;
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}`;
         nx.textContent = '💚 施放補血（+50 HP）！';
         nx.onclick = () => { ov.classList.add('hidden'); resolveQuizHeal(); };
       } else if(isUlt && ultInTime){
-        fb.innerHTML = `🔥 限時內答對！<b>${q.ans}</b><br>${q.explain||''}`;
+        fb.innerHTML = `🔥 限時內答對！<b>${q.ans}</b>${expLine}`;
         nx.textContent = '🔥 開始連點搓大招！';
         nx.onclick = () => { ov.classList.add('hidden'); startUltimateMash(); };
       } else {
         const note = (isUlt && !ultInTime) ? '<br><span style="color:#fde68a">（因超過倒數時間，改以普通攻擊命中！）</span>' : '';
-        fb.innerHTML = `✅ 答對！<b>${q.ans}</b><br>${q.explain||''}${note}`;
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}${note}`;
         nx.textContent = '⚡ 發射閃光攻擊！';
         nx.onclick = () => { ov.classList.add('hidden'); resolveAttack(false, 0); };
       }
@@ -1019,8 +1063,8 @@ function openQuiz(isUlt, mode, wrongTarget){
   }
 
   if(q.type === 'spell'){
-    prompt.innerHTML = q.prompt;
     const ansClean = String(q.ans).trim().toLowerCase();
+    prompt.innerHTML = `${q.prompt}<div style="font-size:12.5px;color:#fde68a;margin-top:5px;font-weight:800">💡 請依序點字母，拼出<b>完整單字</b>（共 ${ansClean.length} 個字母）</div>`;
     const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !ansClean.includes(c));
     const pool = shuffle(ansClean.split('').concat(shuffle(extra).slice(0,2)));
     let picked = []; const slots = document.createElement('div'); slots.className='spellSlots';
@@ -1109,7 +1153,7 @@ function resolveAttack(isUlt, mashHits){
         else { setStageMsg('🏆 終極主宰被擊敗！收集全部 11 枚頭目徽章！'); sched(() => showGrandVictory(), 900); }
       }
     } else {
-      setStageMsg(isUlt ? `🔥 必殺技命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 命中（-${dmgNum}）！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      setStageMsg(isUlt ? `🔥 必殺破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 武器破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
       heroAtb = 0; playerWaitingTurn = false; atbPauseTimer = 0.85;
     }
   } else {
@@ -1117,6 +1161,9 @@ function resolveAttack(isUlt, mashHits){
     S.enemyHp = Math.max(0, S.enemyHp - dmgNum);
     if(S.enemyHp <= 0){
       S.phase = 'cleared';
+      enemyChargeFx = 0; enemyAtkFx = 0;
+      const esbDone = document.getElementById('enemySkillBanner');
+      if(esbDone) esbDone.classList.remove('show','ult');
       S.hp = Math.min(S.maxHp, S.hp + 12);
       setStageMsg(isUlt
         ? `🔥 必殺技擊敗 ${cur.name}！回血 +12！`
@@ -1266,6 +1313,15 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       const esb = document.getElementById('enemySkillBanner');
       if(esb) esb.classList.remove('show','ult');
       enemyActing = false; updateUI(); return;
+    }
+    if(S.shield && actual > 0){
+      S.shield = false;
+      sfxChest();
+      spawnBurst(cvW*0.25, cvH*0.64, '#38bdf8', 24);
+      floatDmg = { txt:'🔰 護盾擋下 0 傷!', col:'#38bdf8', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
+      setStageMsg(`🔰 一次護盾發動！完全擋下「${skill.name}」（0 傷害）！`);
+      updateUI();
+      return;
     }
     sfxHurt(); heroHitFx = 1.0;
     spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 30 : 20);
@@ -1612,7 +1668,15 @@ function drawStage(now){
 function drawHero(x, y, t){
   ctx.fillStyle = 'rgba(0,0,0,.45)'; ctx.beginPath(); ctx.ellipse(x, y+18, 28, 8, 0, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = '#334155'; ctx.fillRect(x-13,y-10,10,22); ctx.fillRect(x+3,y-10,10,22);
-  ctx.fillStyle = '#78350f'; ctx.fillRect(x-15,y+10,13,8); ctx.fillRect(x+3,y+10,13,8);
+  const shoeCol = S.shoeLv >= 7 ? '#fde047' : S.shoeLv >= 5 ? '#38bdf8' : S.shoeLv >= 3 ? '#22d3ee' : '#78350f';
+  ctx.fillStyle = shoeCol; ctx.fillRect(x-15,y+10,13,8); ctx.fillRect(x+3,y+10,13,8);
+  if(S.shield){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56,189,248,.9)'; ctx.lineWidth = 3.5;
+    ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 14;
+    ctx.beginPath(); ctx.arc(x, y-28, 44 + Math.sin(t*6)*2, 0, Math.PI*2); ctx.stroke();
+    ctx.restore();
+  }
   ctx.fillStyle = '#92400e'; ctx.fillRect(x-20,y-40,14,28);
   ctx.fillStyle = '#c2410c'; ctx.fillRect(x-12,y-42,26,34);
   ctx.fillStyle = '#f1c27d'; ctx.beginPath(); ctx.arc(x+2,y-54,15,0,Math.PI*2); ctx.fill();
@@ -1991,7 +2055,7 @@ function openFloorSelector(){
     const b = document.createElement('button');
     b.className = 'floorCard' + (isCur ? ' cur' : isCleared ? ' cleared' : '');
     b.disabled = !unlocked;
-    const status = !unlocked ? '🔒' : isCur ? '📍 目前' : isCleared ? '✅' : '進入';
+    const status = !unlocked ? '🔒' : isCur ? '📍 目前' : isCleared ? `✅ ${doneCnt}/${total}` : (S.badges.includes(i) ? `🏅 ${doneCnt}/${total}` : '進入');
     b.innerHTML = `<div class="fcTop"><span>${cfg.floor}F · U${u.n}</span><span>${status}</span></div><div class="fcTheme">${cfg.theme}</div><div class="fcSub">${unlocked ? `掌握 ${doneCnt}/${total} 題` : '尚未到達'}</div>`;
     b.onclick = () => {
       document.getElementById('floorSelectOverlay').classList.add('hidden');
@@ -2016,13 +2080,16 @@ function jumpToFloor(targetIdx){
   document.getElementById('dpName').textContent = `${targetCfg.theme}（${targetUnit.en}）`;
   dp.className = 'doorPlaque elev';
 
+  const esbHide = document.getElementById('enemySkillBanner');
+  if(esbHide) esbHide.classList.remove('show','ult');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
   sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
     S.floorIdx = targetIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
-    S.hp = S.maxHp;
+    S.hp = Math.max(1, Math.min(S.maxHp, S.hp));
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🛗 已切換至 ${targetCfg.floor}F ${targetCfg.theme}（Unit ${targetUnit.n}）！點擊前進挑戰！`);
     updateUI();
@@ -2039,6 +2106,68 @@ function jumpToFloor(targetIdx){
   sched(() => { transitioning = false; updateUI(); }, 1450);
 }
 
+function openShop(){
+  if(transitioning || enemyActing) return;
+  ensureAudio();
+  renderShop();
+  document.getElementById('shopOverlay').classList.remove('hidden');
+}
+function renderShop(){
+  document.getElementById('shopCoinTxt').textContent = `目前金幣：💰 ${S.coins}`;
+  const grid = document.getElementById('shopGrid');
+  grid.innerHTML = '';
+  const items = [
+    {
+      icon:'🔰', title:'一次護盾', sub: S.shield ? '已裝備護盾' : '完全擋下下次敵攻',
+      price:80, disabled: S.shield || S.coins < 80,
+      buy: () => { S.coins -= 80; S.shield = true; return '🔰 已裝備一次護盾！下次敵攻 0 傷害！'; }
+    },
+    {
+      icon:'⚡', title:'滿氣電池', sub: S.charge >= 100 ? '大招能量已滿' : '大招能量直接 100%',
+      price:120, disabled: S.charge >= 100 || S.coins < 120,
+      buy: () => { S.coins -= 120; S.charge = 100; return '⚡ 大招能量充至 100%！可以搓大招了！'; }
+    },
+    {
+      icon:'💚', title:'緊急急救包', sub: S.hp >= S.maxHp ? '體力已滿' : '立即恢復 +70 HP',
+      price:100, disabled: S.hp >= S.maxHp || S.coins < 100,
+      buy: () => { S.coins -= 100; S.hp = Math.min(S.maxHp, S.hp + 70); return `💚 急救成功！體力恢復至 ${S.hp}/${S.maxHp}！`; }
+    },
+    {
+      icon:'✨', title:'神秘強化券', sub: '隨機升一項裝備或血量',
+      price:200, disabled: S.coins < 200,
+      buy: () => {
+        S.coins -= 200;
+        const pool = [];
+        if(S.weaponLv < 8) pool.push('wpn');
+        if(S.armorLv < 8) pool.push('arm');
+        if(S.shoeLv < 8) pool.push('shoe');
+        pool.push('hp');
+        const pick = pool[Math.floor(Math.random()*pool.length)];
+        if(pick==='wpn'){ S.weaponLv++; return `✨ 神秘強化！武器升至 Lv.${S.weaponLv}（攻 ${baseAtk()}）！`; }
+        if(pick==='arm'){ S.armorLv++; return `✨ 神秘強化！防具升至 Lv.${S.armorLv}（防 ${baseDef()}）！`; }
+        if(pick==='shoe'){ S.shoeLv++; return `✨ 神秘強化！鞋子升至 Lv.${S.shoeLv}（敏 ${baseSpd()}）！`; }
+        S.maxHp += 30; S.hp = Math.min(S.maxHp, S.hp + 30); return `✨ 神秘強化！血量上限 +30（${S.hp}/${S.maxHp}）！`;
+      }
+    }
+  ];
+  items.forEach(it => {
+    const b = document.createElement('button');
+    b.className = 'shopCard';
+    b.disabled = it.disabled;
+    b.innerHTML = `<span class="shIcon">${it.icon}</span><span class="shTitle">${it.title}</span><span class="shSub">${it.sub}</span><span class="shPrice">💰 ${it.price}</span>`;
+    b.onclick = () => {
+      const msg = it.buy();
+      sfxChest();
+      setStageMsg(msg);
+      updateUI();
+      renderShop();
+    };
+    grid.appendChild(b);
+  });
+}
+
+document.getElementById('gearCoin').onclick = () => openShop();
+document.getElementById('closeShopBtn').onclick = () => document.getElementById('shopOverlay').classList.add('hidden');
 document.getElementById('floorHexBtn').onclick = () => openFloorSelector();
 document.getElementById('closeFloorSelectBtn').onclick = () => document.getElementById('floorSelectOverlay').classList.add('hidden');
 document.getElementById('listBtn').onclick = () => { renderListModal(); document.getElementById('listOverlay').classList.remove('hidden'); };
