@@ -355,6 +355,9 @@ html,body{background:#1d2b3a}
 .topbar .mute{flex:0 0 auto;padding:5px 7px}
 .topbar .ttl{color:#fff}
 .bgmBtn.off{opacity:.55;filter:grayscale(1)} .bgmBtn{position:relative}
+.clearActionBtn{display:block;width:100%;background:linear-gradient(#ffe066,#f4a300);color:#5a2d00;font-weight:900;font-size:16px;border-radius:10px;padding:9px 8px;border:3px solid #b36b00;box-shadow:0 4px 0 #b36b00;animation:goldPulse 1.2s infinite;touch-action:manipulation}
+@keyframes goldPulse{50%{filter:brightness(1.12);transform:scale(1.015)}}
+.clearActionBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #b36b00}
 </style>
 </head>
 <body>
@@ -387,6 +390,7 @@ html,body{background:#1d2b3a}
     <div class="mItem hw hidden" id="mHwItem"><div class="ml"><span>🔥 功課特訓</span><span id="mhw">0/8</span></div><div class="bar"><i id="bhw"></i></div></div>
     <div class="mHint">👆 點這裡看必學保底清單</div>
   </div>
+  <button class="clearActionBtn hidden" id="clearActionBtn"></button>
   <div class="hud">
     <div class="pCard" id="hudP"><div class="face">🏀</div><div><div class="nm">亮亮</div><div class="info"><span class="money" id="moneyP">$1500</span> · 地 <span id="propP">0</span></div></div></div>
     <div class="pCard" id="hudA"><div class="face">🤖</div><div><div class="nm">機器人小智</div><div class="info"><span class="money" id="moneyA">$1500</span> · 地 <span id="propA">0</span></div></div></div>
@@ -741,7 +745,23 @@ function renderMastery(){
     $('bhw').style.width = (hw[0]/hw[1]*100) + '%';
   }
 }
-function renderAll(){ renderTiles(); renderHUD(); renderMastery(); placeTokens(false); }
+function updateClearAction(){
+  const btn = $('clearActionBtn'); if(!btn || !S || !U) return;
+  if(!allMastered()){ btn.classList.add('hidden'); return; }
+  const nextU = ALL_UNITS.find(x => x.n === U.n + 1);
+  if(!S.cleared){
+    btn.textContent = '👑 全部學會了！點我挑戰過關魔王測驗 ⚔️';
+    btn.onclick = () => { if(busy){ toast('等這一回合結束再挑戰喔'); return; } bossShown = true; S.bossTried = true; startBoss(false); };
+  } else if(nextU){
+    btn.textContent = '🚀 本課已過關！點我前進第 ' + nextU.n + ' 課 ▶';
+    btn.onclick = () => { if(busy){ toast('等這一回合結束再前進喔'); return; } startGame(nextU.n); };
+  } else {
+    btn.textContent = '🏆 11 課全部通關！點我回到選關地圖';
+    btn.onclick = () => showMap();
+  }
+  btn.classList.remove('hidden');
+}
+function renderAll(){ renderTiles(); renderHUD(); renderMastery(); updateClearAction(); placeTokens(false); }
 function allMastered(){ return Object.keys(U.items).every(k => S.items[k].status === 'done'); }
 
 function floatMoney(p, txt){ V3.float(p, txt); }
@@ -853,7 +873,7 @@ function startGame(unitNum){
   renderAll();
   setTurnUI();
   setTimeout(() => placeTokens(false), 50);
-  if(S.turn === 'A'){ busy = true; setTimeout(aiTurn, 600); }
+  S.turn = 'P'; busy = false; setTurnUI(); // 重新進入關卡一律從亮亮開始，避免卡在小智回合
 }
 
 function setTurnUI(){
@@ -1321,10 +1341,13 @@ async function endPlayerTurn(){
   rescueUsed = false;
   $('rollBtn').textContent = '🎲 擲骰子';
   save();
-  if(allMastered() && !S.cleared && !bossShown){
+  if(allMastered() && !S.cleared){
     bossShown = true; S.bossTried = true;
     await sleep(300);
+    const unitBefore = U.n;
     await startBoss(false);
+    // 魔王測驗後如果已經換到下一課或回到地圖，就不要在新關卡／隱藏畫面跑小智回合
+    if(!U || U.n !== unitBefore || $('gameScreen').classList.contains('hidden')) return;
   }
   S.turn = 'A'; busy = true; setTurnUI();
   banner('🤖 機器人小智的回合');
@@ -1334,6 +1357,12 @@ async function endPlayerTurn(){
 
 async function aiTurn(){
   busy = true; setTurnUI();
+  try {
+  await aiTurnInner();
+  } catch(e) { console.warn('aiTurn error', e); }
+  finally { if(S){ S.turn = 'P'; busy = false; setTurnUI(); save(); } }
+}
+async function aiTurnInner(){
   const n = await rollDice();
   log('🤖 小智擲出 ' + n + ' 點');
   await moveSteps('A', n);
@@ -1779,23 +1808,289 @@ const V3 = (() => {
     else trophy(0, -0.35);
   }
 
+
+  /* ================= 11 課各自的 3D 像素生態場景 ================= */
+  const BIOMES = {
+    1:  { name:'春日櫻花公園', sky:['#7ec8f5','#bfe6fb','#e8f8d8'], cloud:'rgba(255,255,255,.8)', base:['#7ccf6a','#7a5230'], court:['#efe3c0','#b39b66'], water:'#4cc9f0', fx:'petals' },
+    2:  { name:'陽光小鎮廣場', sky:['#5fb8f0','#a9dcfa','#fdf3cf'], cloud:'rgba(255,255,255,.9)', base:['#b9b2a4','#7d7568'], court:['#d9c9a3','#9c8758'], water:'#4cc9f0', fx:'clouds' },
+    3:  { name:'翠綠森林秘境', sky:['#79c2d8','#b5e3d2','#d9f2c0'], cloud:'rgba(255,255,255,.55)', base:['#4f9a4a','#5b4630'], court:['#8fbf6a','#5d7d3c'], water:'#3fb6c9', fx:'fireflies' },
+    4:  { name:'夏日海邊沙灘', sky:['#3fb4f0','#9fe0fb','#fff4c2'], cloud:'rgba(255,255,255,.85)', base:['#f1d58a','#c9a25a'], court:['#f7e3a8','#c9a866'], water:'#22c1dc', fx:'waves', sea:true },
+    5:  { name:'金色沙漠綠洲', sky:['#f6c36b','#fbdf9a','#fff1c9'], cloud:'rgba(255,255,255,.55)', base:['#e8bf6a','#b98a3e'], court:['#f0d28a','#bd9450'], water:'#2fb6e6', fx:'sand' },
+    6:  { name:'秋日楓紅山谷', sky:['#f29a5a','#f9c98a','#fbe3b5'], cloud:'rgba(255,240,225,.6)', base:['#d49a45','#7a4a26'], court:['#e3b56a','#9c6b34'], water:'#4aa3c9', fx:'leaves' },
+    7:  { name:'高山雲海秘境', sky:['#5aa9e6','#a7d4f5','#e3f1fb'], cloud:'rgba(255,255,255,.9)', base:['#8d9aa6','#5d6770'], court:['#c5ccd3','#7f8a94'], water:'#5fb8e0', fx:'mountainClouds' },
+    8:  { name:'冬日雪國樂園', sky:['#8fc3ea','#c6e2f5','#eef7fd'], cloud:'rgba(255,255,255,.85)', base:['#f4f8fc','#9fb3c6'], court:['#e6eef6','#a9bac9'], water:'#9fd8f0', fx:'snow' },
+    9:  { name:'紅岩夕陽峽谷', sky:['#6d4a8a','#d9705a','#f7b267'], cloud:'rgba(255,210,180,.45)', base:['#c8663f','#7e3a24'], court:['#dd8a5a','#94482c'], water:'#3f8fb0', fx:'embers' },
+    10: { name:'熱帶雨林瀑布', sky:['#3fa9c9','#8fd8c8','#d6f5c0'], cloud:'rgba(255,255,255,.55)', base:['#3f9a4e','#4a3a26'], court:['#6fb35a','#3f6e34'], water:'#27b4e6', fx:'rain' },
+    11: { name:'極光星空雪峰', sky:['#070d2b','#14235a','#2b3f7a'], cloud:'rgba(200,220,255,.25)', base:['#dfe9f5','#7d8ea6'], court:['#d3deee','#8b9bb3'], water:'#5f8fd0', fx:'aurora', night:true },
+  };
+  function biome(){ return BIOMES[U ? U.n : 1] || BIOMES[1]; }
+
+  function sakura(x, z, s){
+    s = s || 1;
+    box(x-0.08*s, -0.15, z-0.08*s, 0.16*s, 0.7*s, 0.16*s, '#8a5a3b', '#5e3a22');
+    box(x-0.45*s, 0.5*s, z-0.45*s, 0.9*s, 0.4*s, 0.9*s, '#ffb3d1', '#e07aa5', {grid:3});
+    box(x-0.3*s, 0.9*s, z-0.3*s, 0.6*s, 0.32*s, 0.6*s, '#ffc6dd', '#e88bb1', {grid:2});
+    box(x+0.3*s, 0.42*s, z-0.1*s, 0.22*s, 0.2*s, 0.26*s, '#ffa6c9', '#d96a97');
+    shadow(x, z, 0.5*s, 0.18, -0.14);
+  }
+  function pine(x, z, s, snow){
+    s = s || 1;
+    box(x-0.08*s, -0.15, z-0.08*s, 0.16*s, 0.45*s, 0.16*s, '#6b4423', '#4a2e16');
+    const g1 = snow ? '#3f7f5a' : '#2f7d45', g2 = snow ? '#4c9468' : '#37964d';
+    box(x-0.42*s, 0.25*s, z-0.42*s, 0.84*s, 0.4*s, 0.84*s, snow?'#eaf3fb':g1, '#245f35', {grid:3});
+    box(x-0.32*s, 0.65*s, z-0.32*s, 0.64*s, 0.36*s, 0.64*s, snow?'#f2f7fc':g2, '#2a6e3c', {grid:2});
+    box(x-0.2*s, 1.01*s, z-0.2*s, 0.4*s, 0.34*s, 0.4*s, snow?'#ffffff':'#45a85a', '#2f7d45');
+    shadow(x, z, 0.45*s, 0.18, -0.14);
+  }
+  function oak(x, z, s, leaf, leaf2){
+    s = s || 1; leaf = leaf || '#3f9a3f'; leaf2 = leaf2 || '#2f7a30';
+    box(x-0.09*s, -0.15, z-0.09*s, 0.18*s, 0.6*s, 0.18*s, '#7a5230', '#553619');
+    box(x-0.42*s, 0.4*s, z-0.42*s, 0.84*s, 0.5*s, 0.84*s, leaf, leaf2, {grid:3});
+    box(x-0.28*s, 0.9*s, z-0.28*s, 0.56*s, 0.3*s, 0.56*s, shade(leaf, 1.12), leaf2, {grid:2});
+    shadow(x, z, 0.48*s, 0.18, -0.14);
+  }
+  function palm(x, z, s){
+    s = s || 1;
+    for(let k=0;k<4;k++) box(x-0.07*s + k*0.03*s, -0.15 + k*0.25*s, z-0.07*s, 0.14*s, 0.26*s, 0.14*s, '#b07a45', '#7d5228');
+    const ty = 0.85*s;
+    box(x-0.1*s, ty, z-0.1*s, 0.2*s, 0.12*s, 0.2*s, '#3fa34d', '#2b7536');
+    [[-0.55,0],[0.35,0],[0,-0.55],[0,0.35]].forEach(([dx,dz]) => {
+      if(dx) box(x+dx*s, ty+0.02*s, z-0.1*s, 0.55*s, 0.08*s, 0.2*s, '#4caf50', '#2e7d32');
+      else box(x-0.1*s, ty+0.02*s, z+dz*s, 0.2*s, 0.08*s, 0.55*s, '#43a047', '#2e7d32');
+    });
+    box(x-0.48*s, ty-0.1*s, z-0.06*s, 0.3*s, 0.07*s, 0.14*s, '#388e3c', '#256428');
+    box(x+0.2*s, ty-0.1*s, z-0.06*s, 0.3*s, 0.07*s, 0.14*s, '#388e3c', '#256428');
+    box(x+0.06*s, ty-0.06*s, z+0.06*s, 0.1*s, 0.1*s, 0.1*s, '#6d4c2f', '#4a321e');
+    shadow(x, z, 0.4*s, 0.18, -0.14);
+  }
+  function umbrella(x, z){
+    box(x-0.03, -0.15, z-0.03, 0.06, 0.9, 0.06, '#f5f5f5', '#bdbdbd');
+    box(x-0.42, 0.7, z-0.42, 0.84, 0.1, 0.84, '#ff5252', '#c62828', {grid:4});
+    box(x-0.28, 0.8, z-0.28, 0.56, 0.1, 0.56, '#ffffff', '#e0e0e0');
+    box(x-0.12, 0.9, z-0.12, 0.24, 0.08, 0.24, '#ff5252', '#c62828');
+    shadow(x, z, 0.4, 0.18, -0.14);
+  }
+  function cactus(x, z, s){
+    s = s || 1;
+    box(x-0.12*s, -0.15, z-0.12*s, 0.24*s, 0.95*s, 0.24*s, '#4caf50', '#2e7d32', {grid:3});
+    box(x-0.34*s, 0.25*s, z-0.08*s, 0.22*s, 0.1*s, 0.16*s, '#43a047', '#2e7d32');
+    box(x-0.34*s, 0.3*s, z-0.08*s, 0.1*s, 0.32*s, 0.16*s, '#43a047', '#2e7d32');
+    box(x+0.12*s, 0.4*s, z-0.08*s, 0.22*s, 0.1*s, 0.16*s, '#43a047', '#2e7d32');
+    box(x+0.24*s, 0.45*s, z-0.08*s, 0.1*s, 0.28*s, 0.16*s, '#43a047', '#2e7d32');
+    shadow(x, z, 0.35*s, 0.18, -0.14);
+  }
+  function pyramid(x, z, s){
+    s = s || 1;
+    for(let k=0;k<4;k++){ const w = (1.2 - k*0.28)*s; box(x-w/2, -0.15+k*0.22*s, z-w/2, w, 0.22*s, w, k%2?'#f2cf7a':'#e6bf66', '#b8903f', {grid:3}); }
+    shadow(x, z, 0.7*s, 0.18, -0.14);
+  }
+  function house(x, z, wall, roof){
+    box(x-0.34, -0.15, z-0.3, 0.68, 0.55, 0.6, wall, shade(wall, .8), {grid:3});
+    box(x-0.4, 0.4, z-0.36, 0.8, 0.12, 0.72, roof, shade(roof, .75));
+    box(x-0.28, 0.52, z-0.24, 0.56, 0.1, 0.48, roof, shade(roof, .75));
+    box(x-0.08, -0.15, z+0.3, 0.16, 0.3, 0.01, '#6d4c41', '#4e342e');
+    box(x+0.14, 0.12, z+0.3, 0.13, 0.13, 0.01, '#b3e5fc', '#81d4fa');
+    shadow(x, z, 0.45, 0.18, -0.14);
+  }
+  function lamp(x, z, glow){
+    box(x-0.04, -0.15, z-0.04, 0.08, 0.95, 0.08, '#37474f', '#263238');
+    box(x-0.11, 0.8, z-0.11, 0.22, 0.22, 0.22, glow || '#ffe082', '#ffb300');
+    box(x-0.13, 1.02, z-0.13, 0.26, 0.05, 0.26, '#455a64', '#263238');
+    shadow(x, z, 0.18, 0.18, -0.14);
+  }
+  function rock(x, z, s, c){
+    s = s || 1; c = c || '#8d99a6';
+    box(x-0.35*s, -0.15, z-0.3*s, 0.7*s, 0.35*s, 0.6*s, c, shade(c, .72), {grid:2});
+    box(x-0.2*s, 0.2*s, z-0.18*s, 0.4*s, 0.22*s, 0.36*s, shade(c, 1.08), shade(c, .75));
+    shadow(x, z, 0.4*s, 0.18, -0.14);
+  }
+  function peak(x, z, s, snow){
+    s = s || 1;
+    const c = '#7b8794';
+    for(let k=0;k<4;k++){ const w=(1.3-k*0.3)*s; box(x-w/2, -0.15+k*0.32*s, z-w/2, w, 0.32*s, w, (snow && k>=2) ? '#f4f8fc' : shade(c, 1+k*0.05), shade(c,.7), {grid:2}); }
+  }
+  function mesa(x, z, s){
+    s = s || 1;
+    box(x-0.6*s, -0.15, z-0.5*s, 1.2*s, 0.4*s, 1.0*s, '#c1552f', '#84361d', {grid:3});
+    box(x-0.45*s, 0.25*s, z-0.38*s, 0.9*s, 0.35*s, 0.76*s, '#d9683d', '#8f3d22', {grid:3});
+    box(x-0.3*s, 0.6*s, z-0.26*s, 0.6*s, 0.25*s, 0.52*s, '#e57b4a', '#9a4526', {grid:2});
+    shadow(x, z, 0.65*s, 0.18, -0.14);
+  }
+  function snowman(x, z){
+    box(x-0.26, -0.15, z-0.26, 0.52, 0.42, 0.52, '#ffffff', '#cfdbe6', {grid:2});
+    box(x-0.19, 0.27, z-0.19, 0.38, 0.34, 0.38, '#ffffff', '#cfdbe6', {grid:2});
+    box(x-0.22, 0.58, z-0.22, 0.44, 0.07, 0.44, '#d32f2f', '#9a1f1f');
+    box(x-0.14, 0.65, z-0.14, 0.28, 0.2, 0.28, '#d32f2f', '#9a1f1f');
+    box(x-0.02, 0.38, z+0.19, 0.16, 0.05, 0.12, '#fb8c00', '#ef6c00');
+    box(x-0.1, 0.46, z+0.19, 0.05, 0.05, 0.01, '#212121', '#212121');
+    box(x+0.05, 0.46, z+0.19, 0.05, 0.05, 0.01, '#212121', '#212121');
+    shadow(x, z, 0.34, 0.18, -0.14);
+  }
+  function mushroom(x, z, s, cap){
+    s = s || 1;
+    box(x-0.06*s, -0.15, z-0.06*s, 0.12*s, 0.26*s, 0.12*s, '#fff3e0', '#d7c4a8');
+    box(x-0.2*s, 0.1*s, z-0.2*s, 0.4*s, 0.14*s, 0.4*s, cap, shade(cap, .75), {grid:2});
+    box(x-0.12*s, 0.24*s, z-0.12*s, 0.24*s, 0.08*s, 0.24*s, cap, shade(cap, .75));
+  }
+  function fern(x, z){
+    box(x-0.04, -0.15, z-0.04, 0.08, 0.2, 0.08, '#2e7d32', '#1b5e20');
+    box(x-0.28, 0.02, z-0.06, 0.24, 0.06, 0.12, '#43a047', '#2e7d32');
+    box(x+0.04, 0.02, z-0.06, 0.24, 0.06, 0.12, '#43a047', '#2e7d32');
+    box(x-0.06, 0.05, z-0.28, 0.12, 0.06, 0.24, '#66bb6a', '#388e3c');
+  }
+  function dune(x, z, s){
+    box(x-0.7*s, -0.15, z-0.3*s, 1.4*s, 0.16*s, 0.6*s, '#f0cc7c', '#c9a052', {grid:3});
+    box(x-0.4*s, 0.01*s, z-0.18*s, 0.8*s, 0.12*s, 0.36*s, '#f6d890', '#cfaa5a');
+  }
+
+  function biomeSurroundings(){
+    const n = U ? U.n : 1;
+    const P = 3.95; // 平台外圍一圈
+    if(n === 1){ sakura(-P, -P, 1.1); sakura(P, -P, 1.0); sakura(-P, P, 0.9); sakura(P, 0.2, 0.95); sakura(0.2, -P, 0.85); }
+    else if(n === 2){ house(-P, -P+0.2, '#fff3d6', '#e57373'); house(P, -P+0.2, '#e3f2fd', '#5c6bc0'); house(-P, P-0.2, '#fce4ec', '#ffb74d'); lamp(P, 0.3); lamp(-P+0.1, 0.2); house(0.4, -P, '#f1f8e9', '#8d6e63'); }
+    else if(n === 3){ pine(-P, -P, 1.25); oak(P, -P, 1.15); pine(-P, P, 1.0); oak(P, 0.3, 1.0); pine(0.2, -P, 1.1); oak(-P, -1.2, 0.8); mushroom(P, P, 1.2, '#e53935'); }
+    else if(n === 4){ palm(-P, -P, 1.15); palm(P, -P+0.1, 1.0); umbrella(-P, P-0.1); palm(P, 0.4, 0.9); umbrella(0.3, -P); }
+    else if(n === 5){ pyramid(P, -P, 1.2); cactus(-P, -P, 1.1); cactus(-P, P, 0.9); cactus(P, 0.6, 0.85); dune(0.2, -P, 1.0); pyramid(-P+0.2, -0.6, 0.6); }
+    else if(n === 6){ oak(-P, -P, 1.2, '#e0562b', '#a83a1a'); oak(P, -P, 1.1, '#f08a24', '#b35c10'); oak(-P, P, 1.0, '#d63b2f', '#99251c'); oak(P, 0.3, 1.0, '#f2a93b', '#b8741a'); oak(0.3, -P, 0.95, '#e56b2a', '#a8431a'); rock(-P, -0.8, 0.8, '#9c7b5a'); }
+    else if(n === 7){ peak(-P-0.2, -P-0.2, 1.3, true); peak(P+0.2, -P-0.1, 1.1, true); pine(-P, P, 1.0); pine(P, 0.5, 0.95); pine(0.2, -P, 0.9, false); rock(-P, -0.5, 0.9); }
+    else if(n === 8){ pine(-P, -P, 1.2, true); pine(P, -P, 1.05, true); snowman(-P, P-0.1); pine(P, 0.4, 0.95, true); pine(0.2, -P, 0.9, true); snowman(P, P-0.2); }
+    else if(n === 9){ mesa(-P-0.1, -P, 1.15); mesa(P+0.1, -P, 1.0); mesa(-P, P-0.3, 0.8); lanternPost(P, 0.4); lanternPost(-P, 0.2); cactus(P, P-0.2, 0.7); }
+    else if(n === 10){ palm(-P, -P, 1.2); palm(P, -P, 1.05); oak(-P, P, 1.0, '#2e8b3a', '#1f6429'); palm(P, 0.4, 0.95); mushroom(-P, 0.2, 1.3, '#ab47bc'); mushroom(0.3, -P, 1.2, '#ff7043'); fern(P, P-0.2); }
+    else { peak(-P-0.2, -P-0.2, 1.3, true); peak(P+0.2, -P-0.1, 1.15, true); lanternPost(-P, P-0.2, '#ffd54f'); lanternPost(P, 0.5, '#ffd54f'); pine(0.2, -P, 0.9, true); peak(-P, 0.4, 0.7, true); }
+  }
+  function lanternPost(x, z, glow){
+    box(x-0.04, -0.15, z-0.04, 0.08, 0.8, 0.08, '#4e342e', '#3e2723');
+    box(x-0.13, 0.62, z-0.13, 0.26, 0.3, 0.26, glow || '#ffb74d', '#f57c00');
+    box(x-0.16, 0.92, z-0.16, 0.32, 0.06, 0.32, '#5d4037', '#3e2723');
+  }
+  function biomeCourtyard(now){
+    const n = U ? U.n : 1;
+    const bm = biome();
+    if(n === 4){ /* 沙灘躺椅 */ box(-1.3, 0.03, 1.0, 0.5, 0.08, 0.28, '#ffffff', '#bdbdbd'); box(-1.3, 0.03, 1.0, 0.12, 0.22, 0.28, '#29b6f6', '#0288d1'); }
+    if(n === 5){ box(0.5, 0.0, 0.7, 0.95, 0.05, 0.7, '#29b6f6', '#0288d1', {grid:3}); palm(1.35, 1.2, 0.6); }
+    if(n === 8){ snowman(-1.15, 1.05); }
+    if(n === 10){ box(-1.45, 0.0, -0.2, 0.35, 0.05, 1.6, '#29b6f6', '#0288d1'); box(-1.45, 0.0, -1.4, 0.9, 0.6, 0.12, '#4fc3f7', '#0288d1'); const fy = (now/300)%0.6; box(-1.42, 0.55-fy, -1.27, 0.08, 0.12, 0.02, '#e1f5fe', '#b3e5fc'); }
+    if(n === 9 || n === 11){ lanternPost(-1.25, 1.1, n===11?'#ffd54f':'#ffb74d'); lanternPost(1.25, 1.1, n===11?'#ffd54f':'#ffb74d'); }
+    if(n === 1){ sakura(-1.2, 0.2, 0.75); sakura(1.2, -0.1, 0.7); }
+    if(n === 3){ mushroom(-1.2, 1.1, 1.0, '#e53935'); mushroom(1.25, 1.15, 0.8, '#ffb300'); }
+    if(n === 2){ lamp(-1.3, 1.15); lamp(1.3, 1.15); }
+  }
+
+  /* 海浪：沙灘關卡在島嶼四周畫動態海水 */
+  function drawSea(now){
+    if(!biome().sea) return;
+    const R = 6.2, y = -0.92;
+    const t = now/1000;
+    const bands = 7;
+    for(let k=0;k<bands;k++){
+      const a0 = 3.35 + (R-3.35)*k/bands, a1 = 3.35 + (R-3.35)*(k+1)/bands;
+      const wave = 0.5+0.5*Math.sin(t*1.6 + k*0.9);
+      const col = shade('#1fb6d6', 0.85 + 0.25*wave);
+      [[-R, -a1, R*2, a1-a0],[ -R, a0, R*2, a1-a0],[ -a1, -a0, a1-a0, a0*2],[ a0, -a0, a1-a0, a0*2]].forEach(([x,z,w,d]) => {
+        const p = [[x,y,z],[x+w,y,z],[x+w,y,z+d],[x,y,z+d]].map(q=>proj(...q));
+        ctx.beginPath(); ctx.moveTo(p[0].x,p[0].y); for(let j=1;j<4;j++) ctx.lineTo(p[j].x,p[j].y); ctx.closePath();
+        ctx.fillStyle = col; ctx.fill();
+      });
+    }
+    // 白色浪花
+    ctx.fillStyle = 'rgba(255,255,255,.7)';
+    for(let k=0;k<28;k++){
+      const a = k/28*Math.PI*2; const rr = 3.5 + 0.12*Math.sin(t*2 + k);
+      const p = proj(Math.cos(a)*rr, -0.9, Math.sin(a)*rr);
+      ctx.fillRect(p.x-3, p.y-1.5, 6, 3);
+    }
+  }
+
+  /* 天空：依生態上色 + 夜晚星星與極光 */
+  function drawSkyBiome(now){
+    const bm = biome();
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0, bm.sky[0]); g.addColorStop(0.55, bm.sky[1]); g.addColorStop(1, bm.sky[2]);
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    const n = U ? U.n : 1;
+    if(bm.night){
+      for(let k=0;k<60;k++){
+        const sx = ((k*97) % 100)/100*W, sy = ((k*53) % 100)/100*H*0.6;
+        const tw = 0.4 + 0.6*Math.abs(Math.sin(now/600 + k));
+        ctx.fillStyle = 'rgba(255,255,255,'+tw.toFixed(2)+')';
+        const s = (k%5===0)?3:2; ctx.fillRect(sx, sy, s, s);
+      }
+      // 極光緞帶
+      for(let r=0;r<3;r++){
+        ctx.beginPath();
+        for(let x=0;x<=W;x+=8){ const y = H*0.12 + r*18 + Math.sin(x/70 + now/1400 + r)*16 + Math.sin(x/31 + now/900)*5; if(x===0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }
+        for(let x=W;x>=0;x-=8){ const y = H*0.12 + r*18 + 26 + Math.sin(x/70 + now/1400 + r)*16; ctx.lineTo(x,y); }
+        ctx.closePath();
+        ctx.fillStyle = r===1 ? 'rgba(170,110,255,.28)' : 'rgba(80,255,170,.30)'; ctx.fill();
+      }
+      // 月亮
+      ctx.fillStyle = '#fff8dc'; ctx.fillRect(W*0.78, H*0.06, 22, 22); ctx.fillStyle = bm.sky[0]; ctx.fillRect(W*0.78+7, H*0.06-2, 20, 18);
+    } else if(n === 4 || n === 5){
+      // 太陽
+      ctx.fillStyle = n===4 ? '#fff176' : '#ffe082';
+      ctx.fillRect(W*0.72, H*0.05, 34, 34); ctx.fillRect(W*0.72-6, H*0.05+8, 46, 18); ctx.fillRect(W*0.72+8, H*0.05-6, 18, 46);
+    } else if(n === 6 || n === 9){
+      ctx.fillStyle = 'rgba(255,120,60,.75)';
+      ctx.beginPath(); ctx.arc(W*0.5, H*0.2, 30, 0, Math.PI*2); ctx.fill();
+    }
+    if(!bm.night){
+      ctx.fillStyle = bm.cloud;
+      const cnt = (n===2 || n===7) ? 5 : 3;
+      for(let idx=0; idx<cnt; idx++){
+        const cx = [0.12,0.7,0.45,0.3,0.85][idx], cy = [0.08,0.05,0.14,0.2,0.17][idx];
+        const ox = ((now/60)*(0.4+idx*0.1)) % (W+120) - 60;
+        const x = (cx*W + ox) % (W+120) - 40, y = cy*H + (n===7 ? H*0.12 : 0);
+        const sc = n===7 ? 1.6 : 1;
+        ctx.fillRect(x, y, 46*sc, 12*sc); ctx.fillRect(x+10*sc, y-8*sc, 26*sc, 8*sc); ctx.fillRect(x+6*sc, y+12*sc, 34*sc, 5*sc);
+      }
+    }
+  }
+
+  /* 氣氛粒子（螢幕空間，數量固定，保持 60fps） */
+  const FXN = 46;
+  const fxParts = Array.from({length: FXN}, (_, k) => ({ x: Math.random(), y: Math.random(), s: 0.5+Math.random(), p: Math.random()*6.28, k }));
+  function drawAtmosphere(now){
+    const bm = biome(), fx = bm.fx, t = now/1000;
+    fxParts.forEach(q => {
+      let x, y, col, w = 4, h = 4, shape = 'rect', alpha = 0.9;
+      const fall = (sp) => ((q.y + t*sp*q.s) % 1.05) - 0.02;
+      if(fx === 'petals'){ y = fall(0.06); x = q.x + Math.sin(t*0.8 + q.p)*0.04; col = q.k%3 ? '#ffb3d1' : '#ff8fbf'; w = 6; h = 4; }
+      else if(fx === 'leaves'){ y = fall(0.07); x = q.x + Math.sin(t*1.1 + q.p)*0.06; col = ['#e0562b','#f2a93b','#d63b2f','#f08a24'][q.k%4]; w = 7; h = 5; }
+      else if(fx === 'snow'){ y = fall(0.05); x = q.x + Math.sin(t*0.7 + q.p)*0.03; col = '#ffffff'; w = h = 3 + (q.k%3); }
+      else if(fx === 'fireflies'){ x = q.x + Math.sin(t*0.5 + q.p)*0.05; y = 0.25 + ((q.y*0.7) + Math.cos(t*0.4 + q.p)*0.06); col = '#eaff7a'; alpha = 0.35 + 0.65*Math.abs(Math.sin(t*1.5 + q.p)); w = h = 4; }
+      else if(fx === 'sand'){ x = ((q.x + t*0.08*q.s) % 1.05) - 0.02; y = 0.3 + q.y*0.65; col = '#f3d28a'; alpha = 0.55; w = 6; h = 2; }
+      else if(fx === 'rain'){ y = ((q.y + t*0.55*q.s) % 1.05) - 0.02; x = q.x; col = '#bfefff'; alpha = 0.6; w = 2; h = 9; }
+      else if(fx === 'embers'){ y = 1 - fall(0.04); x = q.x + Math.sin(t + q.p)*0.03; col = q.k%2 ? '#ffb74d' : '#ff8a65'; alpha = 0.75; w = h = 3; }
+      else if(fx === 'mountainClouds'){ if(q.k > 14) return; x = ((q.x + t*0.015*q.s) % 1.1) - 0.05; y = 0.62 + q.y*0.2; col = '#ffffff'; alpha = 0.45; w = 46; h = 12; }
+      else if(fx === 'waves'){ if(q.k > 18) return; x = q.x; y = 0.55 + q.y*0.4; col = '#ffffff'; alpha = 0.25 + 0.3*Math.abs(Math.sin(t*1.5+q.p)); w = 10; h = 2; }
+      else if(fx === 'aurora'){ if(q.k > 22) return; x = q.x + Math.sin(t*0.3+q.p)*0.02; y = ((q.y + t*0.02) % 1); col = q.k%2 ? '#b9ffd9' : '#d9c2ff'; alpha = 0.3 + 0.5*Math.abs(Math.sin(t + q.p)); w = h = 3; }
+      else { if(q.k > 10) return; x = ((q.x + t*0.02) % 1.05); y = q.y*0.5; col = '#ffffff'; alpha = 0.0; }
+      if(alpha <= 0) return;
+      ctx.globalAlpha = alpha; ctx.fillStyle = col;
+      ctx.fillRect(x*W, y*H, w, h);
+      ctx.globalAlpha = 1;
+    });
+  }
+
   function buildScene(now){
     faces = []; shadows = [];
     // 外圍草地大平台
-    const B = 3.35;
-    box(-B, -0.9, -B, B*2, 0.75, B*2, '#6cc36c', '#7a5230', {grid:10});
+    const B = 3.35, bm = biome();
+    box(-B, -0.9, -B, B*2, 0.75, B*2, bm.base[0], bm.base[1], {grid:10});
+    biomeSurroundings();
     // 泥土層下面的石頭
     box(-B+0.001, -0.9, -B+0.001, B*2-0.002, 0.001, B*2-0.002, '#6cc36c', '#7a5230');
     // 中庭：石板路
-    box(-1.55, -0.15, -1.55, 3.1, 0.18, 3.1, '#e6d3a3', '#a98b55', {grid:6});
+    box(-1.55, -0.15, -1.55, 3.1, 0.18, 3.1, bm.court[0], bm.court[1], {grid:6});
     // 小池塘
-    box(0.55, 0.0, 0.75, 0.85, 0.05, 0.6, '#4cc9f0', '#2a8fb5', {grid:3});
+    if(U && U.n !== 5) box(0.55, 0.0, 0.75, 0.85, 0.05, 0.6, bm.water, shade(bm.water, .7), {grid:3});
     // 花
     [[-1.25,1.15,'#ff5d8f'],[-1.0,1.3,'#ffe066'],[1.3,-1.2,'#ff5d8f'],[-1.3,-1.2,'#c084fc']].forEach(([fx,fz,c]) => {
       box(fx-0.03, 0.03, fz-0.03, 0.06, 0.18, 0.06, '#2f8a45', '#2f8a45');
       box(fx-0.09, 0.21, fz-0.09, 0.18, 0.1, 0.18, c, shade(c, .8));
     });
-    tree(-1.2, 0.2, 0.9); tree(1.2, -0.1, 0.8);
+    if(!(U && (U.n === 1))) { if(U && U.n === 8){ pine(-1.2, 0.2, 0.8, true); pine(1.2, -0.1, 0.7, true); } else if(U && (U.n===4 || U.n===10)){ palm(-1.2, 0.2, 0.75); palm(1.2, -0.1, 0.7); } else if(U && U.n===5){ cactus(-1.2, 0.2, 0.8); cactus(1.2, -0.1, 0.7); } else if(U && U.n===6){ oak(-1.2, 0.2, 0.8, '#e0562b', '#a83a1a'); oak(1.2, -0.1, 0.7, '#f08a24', '#b35c10'); } else if(U && (U.n===3)){ pine(-1.2, 0.2, 0.85); pine(1.2, -0.1, 0.75); } else { tree(-1.2, 0.2, 0.9); tree(1.2, -0.1, 0.8); } }
+    biomeCourtyard(now);
     centerpiece();
 
     // 16 格
@@ -2101,17 +2396,7 @@ const V3 = (() => {
     updateBasis();
     updateHops(now);
 
-    // 背景天空
-    const g = ctx.createLinearGradient(0,0,0,H);
-    g.addColorStop(0, '#6ec6f5'); g.addColorStop(0.55, '#a8e0fa'); g.addColorStop(1, '#d8f3dc');
-    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-    // 雲（像素方塊雲）
-    ctx.fillStyle = 'rgba(255,255,255,.75)';
-    [[0.12,0.08],[0.7,0.05],[0.45,0.14]].forEach(([cx,cy], idx) => {
-      const ox = ((now/60)*(0.4+idx*0.1)) % (W+120) - 60;
-      const x = (cx*W + ox) % (W+120) - 40, y = cy*H;
-      ctx.fillRect(x, y, 46, 12); ctx.fillRect(x+10, y-8, 26, 8); ctx.fillRect(x+6, y+12, 34, 5);
-    });
+    drawSkyBiome(now);
 
     buildScene(now);
     // 角色
@@ -2123,6 +2408,7 @@ const V3 = (() => {
     drawDieFaces(now);
 
     // 陰影先畫？陰影在地面上，先畫陰影再畫場景會被蓋住；改成場景後畫陰影（地面上方）
+    drawSea(now);
     faces.sort((a,b) => b.d - a.d);
     faces.forEach(drawFace);
     shadows.forEach(drawShadow);
@@ -2157,6 +2443,7 @@ const V3 = (() => {
       ctx.globalAlpha = 1;
     });
 
+    drawAtmosphere(now);
     drawMinimap(now);
   }
   function drawDieFaces(){}
