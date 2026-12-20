@@ -358,6 +358,18 @@ html,body{background:#1d2b3a}
 .clearActionBtn{display:block;width:100%;background:linear-gradient(#ffe066,#f4a300);color:#5a2d00;font-weight:900;font-size:16px;border-radius:10px;padding:9px 8px;border:3px solid #b36b00;box-shadow:0 4px 0 #b36b00;animation:goldPulse 1.2s infinite;touch-action:manipulation}
 @keyframes goldPulse{50%{filter:brightness(1.12);transform:scale(1.015)}}
 .clearActionBtn:active{transform:translateY(2px);box-shadow:0 2px 0 #b36b00}
+/* 像素勇士裝備 */
+.armorBadge{font-style:normal;display:inline-block;filter:grayscale(1);opacity:.35;transition:filter .3s, opacity .3s;font-size:13px}
+.armorBadge.on{filter:none;opacity:1;text-shadow:0 0 6px #ffd23f, 0 0 2px #fff3b0;animation:badgeGlow 1.4s infinite}
+@keyframes badgeGlow{50%{transform:scale(1.18)}}
+.armorHud .armorBadge{font-size:12px;margin:0 1px}
+.armorHud{font-size:11px;white-space:nowrap;background:#fff3c4;border-radius:6px;padding:0 5px;color:#9a6700;font-weight:900;margin-left:3px}
+.pCard.warrior{background:linear-gradient(135deg,#fff8dc,#ffe28a);box-shadow:0 2px 0 #d9a400, 0 0 10px rgba(255,200,40,.6)}
+.armorToast{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:linear-gradient(#fff4c2,#ffd23f);color:#5a2d00;font-weight:900;font-size:16px;border:3px solid #b36b00;border-radius:12px;padding:8px 14px;box-shadow:0 4px 0 #b36b00;z-index:6;pointer-events:none;white-space:nowrap;max-width:96%;animation:armorPop .35s}
+.armorToast.big{font-size:18px;background:linear-gradient(#ffe066,#ff9f1c);color:#fff;text-shadow:0 2px 0 rgba(0,0,0,.25)}
+.armorToast.out{opacity:0;transition:opacity .4s}
+@keyframes armorPop{from{transform:translate(-50%,-30%) scale(.6);opacity:0}}
+@media (max-width:380px){.armorToast{font-size:13px;padding:6px 9px}.armorToast.big{font-size:15px}}
 </style>
 </head>
 <body>
@@ -384,15 +396,15 @@ html,body{background:#1d2b3a}
     <button class="mute" id="muteBtn">🔊</button>
   </div>
   <div class="mastery" id="masteryBox">
-    <div class="mItem v"><div class="ml"><span>📙 單字</span><span id="mv">0/5</span></div><div class="bar"><i id="bv"></i></div></div>
-    <div class="mItem g"><div class="ml"><span>📘 文法</span><span id="mg">0/5</span></div><div class="bar"><i id="bg"></i></div></div>
-    <div class="mItem r"><div class="ml"><span>📗 課文</span><span id="mr">0/2</span></div><div class="bar"><i id="br"></i></div></div>
-    <div class="mItem hw hidden" id="mHwItem"><div class="ml"><span>🔥 功課特訓</span><span id="mhw">0/8</span></div><div class="bar"><i id="bhw"></i></div></div>
+    <div class="mItem v"><div class="ml"><span>📙 單字 <i class="armorBadge" id="ab_v">🪖</i></span><span id="mv">0/5</span></div><div class="bar"><i id="bv"></i></div></div>
+    <div class="mItem g"><div class="ml"><span>📘 文法 <i class="armorBadge" id="ab_g">⚔️</i></span><span id="mg">0/5</span></div><div class="bar"><i id="bg"></i></div></div>
+    <div class="mItem r"><div class="ml"><span>📗 課文 <i class="armorBadge" id="ab_r">🛡️</i></span><span id="mr">0/2</span></div><div class="bar"><i id="br"></i></div></div>
+    <div class="mItem hw hidden" id="mHwItem"><div class="ml"><span>🔥 功課特訓 <i class="armorBadge" id="ab_hw">👢</i></span><span id="mhw">0/8</span></div><div class="bar"><i id="bhw"></i></div></div>
     <div class="mHint">👆 點這裡看必學保底清單</div>
   </div>
   <button class="clearActionBtn hidden" id="clearActionBtn"></button>
   <div class="hud">
-    <div class="pCard" id="hudP"><div class="face">🏀</div><div><div class="nm">亮亮</div><div class="info"><span class="money" id="moneyP">$1500</span> · 地 <span id="propP">0</span></div></div></div>
+    <div class="pCard" id="hudP"><div class="face">🏀</div><div><div class="nm">亮亮 <span class="armorHud" id="armorHud"><i class="armorBadge hb" data-cat="v">🪖</i><i class="armorBadge hb" data-cat="g">⚔️</i><i class="armorBadge hb" data-cat="r">🛡️</i><i class="armorBadge hb" data-cat="hw">👢</i><span id="armorCount">0/4</span></span></div><div class="info"><span class="money" id="moneyP">$1500</span> · 地 <span id="propP">0</span></div></div></div>
     <div class="pCard" id="hudA"><div class="face">🤖</div><div><div class="nm">機器人小智</div><div class="info"><span class="money" id="moneyA">$1500</span> · 地 <span id="propA">0</span></div></div></div>
   </div>
   <div class="boardWrap view3d" id="view3d">
@@ -730,6 +742,58 @@ function catCount(cat){
   const keys = Object.keys(U.items).filter(k => U.items[k].cat === cat);
   return [keys.filter(k => S.items[k].status === 'done').length, keys.length];
 }
+/* ================= 四大裝備：像素勇士進化 ================= */
+const ARMOR_PARTS = [
+  { cat:'v',  icon:'🪖', label:'單字', name:'黃金羽翼頭盔' },
+  { cat:'g',  icon:'⚔️', label:'文法', name:'能量光劍＋星光圓盾' },
+  { cat:'r',  icon:'🛡️', label:'課文', name:'鑽石胸甲＋王者披風' },
+  { cat:'hw', icon:'👢', label:'功課特訓', name:'烈焰戰靴＋黃金勇士光環' },
+];
+function catComplete(cat){ const c = catCount(cat); return c[1] > 0 && c[0] >= c[1]; }
+function armorState(){
+  if(!S || !U) return { head:false, hands:false, body:false, feet:false, count:0 };
+  const head = catComplete('v'), hands = catComplete('g'), body = catComplete('r');
+  const hw = catCount('hw');
+  // 第 5～11 課沒有功課特訓：單字、文法、課文都 100% 時自動解鎖腳部
+  const feet = hw[1] > 0 ? hw[0] >= hw[1] : (head && hands && body);
+  return { head, hands, body, feet, count: [head,hands,body,feet].filter(Boolean).length, hwNone: hw[1] === 0 };
+}
+let armorPrev = null, armorUnit = null;
+function updateArmorBadges(announce){
+  if(!S || !U) return;
+  const A = armorState();
+  ARMOR_PARTS.forEach(p => {
+    const el = document.getElementById('ab_' + p.cat); if(!el) return;
+    const on = p.cat==='v' ? A.head : p.cat==='g' ? A.hands : p.cat==='r' ? A.body : A.feet;
+    el.classList.toggle('on', on);
+    el.title = (p.cat==='hw' && A.hwNone ? '勇士挑戰' : p.label) + '全滿 → ' + p.name;
+  });
+  document.querySelectorAll('.armorBadge.hb').forEach(el => { const c = el.dataset.cat; el.classList.toggle('on', c==='v' ? A.head : c==='g' ? A.hands : c==='r' ? A.body : A.feet); });
+  const cnt = document.getElementById('armorCount'); if(cnt) cnt.textContent = A.count + '/4';
+  const hud = document.getElementById('hudP'); if(hud) hud.classList.toggle('warrior', A.count === 4);
+  const cur = { head:A.head, hands:A.hands, body:A.body, feet:A.feet };
+  if(armorUnit !== U.n || armorPrev === null){ armorUnit = U.n; armorPrev = cur; return; }
+  if(announce){
+    const newly = [];
+    if(cur.head && !armorPrev.head) newly.push(ARMOR_PARTS[0]);
+    if(cur.hands && !armorPrev.hands) newly.push(ARMOR_PARTS[1]);
+    if(cur.body && !armorPrev.body) newly.push(ARMOR_PARTS[2]);
+    if(cur.feet && !armorPrev.feet) newly.push(ARMOR_PARTS[3]);
+    if(newly.length){
+      sfx.win();
+      newly.forEach((p, i) => setTimeout(() => armorToast('✨ ' + (p.cat==='hw' && A.hwNone ? '勇士挑戰' : p.label) + '全滿！裝備【' + p.name + '】' + (p.cat==='v'?'👑':'')), i*1800));
+      const total = A.count;
+      if(total === 4) setTimeout(() => armorToast('🔥 四大裝備全齊！變身【超強像素勇士】⚔️', true), newly.length*1800);
+    }
+  }
+  armorPrev = cur;
+}
+function armorToast(msg, big){
+  let t = document.createElement('div'); t.className = 'armorToast' + (big ? ' big' : ''); t.textContent = msg;
+  const host = document.getElementById('view3d') || document.body;
+  host.appendChild(t);
+  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 400); }, big ? 3200 : 2400);
+}
 function renderMastery(){
   const hw = catCount('hw');
   const hasHw = hw[1] > 0;
@@ -744,6 +808,7 @@ function renderMastery(){
     $('mhw').textContent = hw[0] + '/' + hw[1];
     $('bhw').style.width = (hw[0]/hw[1]*100) + '%';
   }
+  updateArmorBadges(true);
 }
 function updateClearAction(){
   const btn = $('clearActionBtn'); if(!btn || !S || !U) return;
@@ -2142,33 +2207,131 @@ const V3 = (() => {
     const bob = moving ? 0 : Math.sin(t/350)*0.025;
     y += bob;
     const bounce = Math.abs(Math.sin(t/260))*0.12;
-    // 腳
-    box(x-0.15, y, z-0.09, 0.12, 0.08, 0.2, '#ffffff', '#cbd5e1');
-    box(x+0.03, y, z-0.09, 0.12, 0.08, 0.2, '#ffffff', '#cbd5e1');
+    const A = armorState();
+    const sway = Math.sin(t/(moving?120:420)) * (moving ? 0.07 : 0.035);
+
+    // 王者披風（身體升級）放在背後
+    if(A.body){
+      box(x-0.24, y+0.2, z-0.2 - sway*0.4, 0.48, 0.46, 0.05, '#e63946', '#a4161a');
+      box(x-0.28, y+0.08 - Math.abs(sway)*0.3, z-0.23 - sway, 0.56, 0.14, 0.05, '#d62839', '#8f1220');
+      // 披風兩側露出來，從正面也看得到
+      box(x-0.27, y+0.22, z-0.17 - sway*0.3, 0.06, 0.42, 0.2, '#ef4444', '#a4161a');
+      box(x+0.21, y+0.22, z-0.17 - sway*0.3, 0.06, 0.42, 0.2, '#ef4444', '#a4161a');
+      box(x-0.2, y+0.62, z-0.16, 0.4, 0.06, 0.08, '#ffd166', '#c9971a');
+    }
+
+    if(A.feet){
+      // 烈焰戰靴
+      box(x-0.16, y, z-0.1, 0.14, 0.2, 0.22, '#ff7b00', '#c2410c');
+      box(x+0.02, y, z-0.1, 0.14, 0.2, 0.22, '#ff7b00', '#c2410c');
+      box(x-0.165, y+0.17, z-0.105, 0.15, 0.04, 0.23, '#ffd23f', '#c9971a');
+      box(x+0.015, y+0.17, z-0.105, 0.15, 0.04, 0.23, '#ffd23f', '#c9971a');
+      box(x-0.12, y+0.06, z+0.12, 0.06, 0.07, 0.01, '#fff3b0', '#ffd23f');
+      box(x+0.06, y+0.06, z+0.12, 0.06, 0.07, 0.01, '#fff3b0', '#ffd23f');
+    } else {
+      // 腳
+      box(x-0.15, y, z-0.09, 0.12, 0.08, 0.2, '#ffffff', '#cbd5e1');
+      box(x+0.03, y, z-0.09, 0.12, 0.08, 0.2, '#ffffff', '#cbd5e1');
+    }
     // 腿
-    box(x-0.14, y+0.08, z-0.08, 0.11, 0.16, 0.16, '#f1c27d', '#c99557');
-    box(x+0.03, y+0.08, z-0.08, 0.11, 0.16, 0.16, '#f1c27d', '#c99557');
+    box(x-0.14, y+(A.feet?0.2:0.08), z-0.08, 0.11, A.feet?0.04:0.16, 0.16, A.feet?'#cbd5e1':'#f1c27d', A.feet?'#94a3b8':'#c99557');
+    box(x+0.03, y+(A.feet?0.2:0.08), z-0.08, 0.11, A.feet?0.04:0.16, 0.16, A.feet?'#cbd5e1':'#f1c27d', A.feet?'#94a3b8':'#c99557');
     // 短褲
-    box(x-0.16, y+0.24, z-0.1, 0.32, 0.12, 0.2, '#1d3557', '#14243d');
-    // 球衣（橘）
-    box(x-0.18, y+0.36, z-0.11, 0.36, 0.3, 0.22, '#fb8500', '#c85f00');
-    box(x-0.05, y+0.42, z+0.11, 0.1, 0.16, 0.01, '#ffffff', '#dddddd');
+    box(x-0.16, y+0.24, z-0.1, 0.32, 0.12, 0.2, A.body ? '#94a3b8' : '#1d3557', A.body ? '#64748b' : '#14243d');
+    if(A.body){
+      // 鑽石胸甲＋肩甲
+      box(x-0.19, y+0.36, z-0.12, 0.38, 0.3, 0.24, '#dbeafe', '#7aa2d8', {grid:2});
+      box(x-0.06, y+0.45, z+0.12, 0.12, 0.12, 0.02, '#38bdf8', '#0284c7');
+      box(x-0.03, y+0.48, z+0.135, 0.06, 0.06, 0.01, '#e0f2fe', '#bae6fd');
+      box(x-0.28, y+0.58, z-0.13, 0.11, 0.1, 0.26, '#ffd23f', '#c9971a');
+      box(x+0.17, y+0.58, z-0.13, 0.11, 0.1, 0.26, '#ffd23f', '#c9971a');
+    } else {
+      // 球衣（橘）
+      box(x-0.18, y+0.36, z-0.11, 0.36, 0.3, 0.22, '#fb8500', '#c85f00');
+      box(x-0.05, y+0.42, z+0.11, 0.1, 0.16, 0.01, '#ffffff', '#dddddd');
+    }
     // 手臂
-    box(x-0.25, y+0.38, z-0.07, 0.07, 0.24, 0.14, '#f1c27d', '#c99557');
-    box(x+0.18, y+0.38, z-0.07, 0.07, 0.24, 0.14, '#f1c27d', '#c99557');
+    const armC = A.hands ? '#bfdbfe' : '#f1c27d', armS = A.hands ? '#60a5fa' : '#c99557';
+    box(x-0.25, y+0.38, z-0.07, 0.07, 0.24, 0.14, armC, armS);
+    box(x+0.18, y+0.38, z-0.07, 0.07, 0.24, 0.14, armC, armS);
+    if(A.hands){
+      // 右手：能量光劍（微微上下浮動）
+      const sb = Math.sin(t/300)*0.025;
+      box(x+0.2, y+0.24, z+0.02, 0.05, 0.12, 0.05, '#475569', '#1e293b');      // 握把
+      box(x+0.14, y+0.36, z-0.01, 0.17, 0.05, 0.11, '#ffd23f', '#c9971a');     // 護手
+      const glow = 0.5+0.5*Math.sin(t/180);
+      box(x+0.18, y+0.4+sb, z+0.0, 0.09, 0.62, 0.09, glow>0.5?'#22d3ee':'#67e8f9', '#0891b2');
+      box(x+0.205, y+0.42+sb, z+0.085, 0.04, 0.56, 0.012, '#ffffff', '#e0f2fe');
+      box(x+0.19, y+1.02+sb, z+0.01, 0.07, 0.08, 0.07, '#cffafe', '#67e8f9');
+      // 左手：星光圓盾
+      box(x-0.44, y+0.26, z+0.08, 0.1, 0.38, 0.36, '#ffd23f', '#c9971a');
+      box(x-0.47, y+0.31, z+0.12, 0.04, 0.28, 0.28, '#2563eb', '#1e3a8a');
+      box(x-0.485, y+0.38, z+0.19, 0.02, 0.14, 0.14, '#f8fafc', '#e2e8f0');
+      box(x-0.492, y+0.42, z+0.23, 0.012, 0.06, 0.06, '#ef4444', '#b91c1c');
+    }
     // 頭
     box(x-0.17, y+0.66, z-0.15, 0.34, 0.3, 0.3, '#f6cfa0', '#d9a86f');
-    // 頭髮
-    box(x-0.18, y+0.9, z-0.16, 0.36, 0.1, 0.32, '#2b2118', '#1a140e');
-    box(x-0.18, y+0.76, z-0.16, 0.04, 0.16, 0.32, '#2b2118', '#1a140e');
-    box(x+0.14, y+0.76, z-0.16, 0.04, 0.16, 0.32, '#2b2118', '#1a140e');
     // 眼睛
     box(x-0.1, y+0.78, z+0.15, 0.05, 0.06, 0.01, '#1a1a1a', '#1a1a1a');
     box(x+0.05, y+0.78, z+0.15, 0.05, 0.06, 0.01, '#1a1a1a', '#1a1a1a');
-    // 籃球（在旁邊彈跳）
-    const bx = x+0.3, by = y + bounce, bz = z+0.12;
-    box(bx-0.09, by, bz-0.09, 0.18, 0.18, 0.18, '#f77f00', '#c85f00');
-    box(bx-0.095, by+0.08, bz-0.095, 0.19, 0.02, 0.19, '#3a2008', '#3a2008');
+    if(A.head){
+      // 黃金羽翼頭盔
+      box(x-0.19, y+0.88, z-0.17, 0.38, 0.14, 0.34, '#ffd23f', '#c9971a', {grid:2});
+      box(x-0.19, y+0.8, z-0.17, 0.05, 0.1, 0.34, '#ffd23f', '#c9971a');
+      box(x+0.14, y+0.8, z-0.17, 0.05, 0.1, 0.34, '#ffd23f', '#c9971a');
+      box(x-0.19, y+0.72, z-0.17, 0.38, 0.24, 0.04, '#f6c026', '#c9971a');
+      // 護目鏡（發光青白）
+      const vg = 0.5+0.5*Math.sin(t/250);
+      box(x-0.13, y+0.77, z+0.15, 0.26, 0.07, 0.02, vg>0.5 ? '#a5f3fc' : '#67e8f9', '#22d3ee');
+      // 兩側羽翼
+      box(x-0.3, y+0.86, z-0.08, 0.11, 0.07, 0.18, '#fffbeb', '#e5d9a8');
+      box(x-0.36, y+0.93, z-0.06, 0.1, 0.07, 0.14, '#ffffff', '#e5d9a8');
+      box(x+0.19, y+0.86, z-0.08, 0.11, 0.07, 0.18, '#fffbeb', '#e5d9a8');
+      box(x+0.26, y+0.93, z-0.06, 0.1, 0.07, 0.14, '#ffffff', '#e5d9a8');
+      // 頂部冠飾
+      box(x-0.03, y+1.02, z-0.1, 0.06, 0.12, 0.22, '#ef4444', '#b91c1c');
+    } else {
+      // 頭髮
+      box(x-0.18, y+0.9, z-0.16, 0.36, 0.1, 0.32, '#2b2118', '#1a140e');
+      box(x-0.18, y+0.76, z-0.16, 0.04, 0.16, 0.32, '#2b2118', '#1a140e');
+      box(x+0.14, y+0.76, z-0.16, 0.04, 0.16, 0.32, '#2b2118', '#1a140e');
+    }
+    if(!A.hands){
+      // 籃球（在旁邊彈跳）
+      const bx = x+0.3, by = y + bounce, bz = z+0.12;
+      box(bx-0.09, by, bz-0.09, 0.18, 0.18, 0.18, '#f77f00', '#c85f00');
+      box(bx-0.095, by+0.08, bz-0.095, 0.19, 0.02, 0.19, '#3a2008', '#3a2008');
+    }
+  }
+  // 腳下光環與勇士閃光（畫在地面，於角色之前加入 faces 以正確排序）
+  function drawWarriorFx(x, z, baseY, t){
+    const A = armorState();
+    if(A.feet){
+      const pulse = 0.5+0.5*Math.sin(t/220);
+      const r = 0.42 + pulse*0.04;
+      const seg = 12;
+      for(let k=0;k<seg;k++){
+        const a0 = k/seg*Math.PI*2 + t/1500;
+        const px = x + Math.cos(a0)*r, pz = z + Math.sin(a0)*r;
+        box(px-0.05, baseY+0.01, pz-0.05, 0.1, 0.03, 0.1, k%2 ? '#ffe066' : '#ffd23f', '#c9971a');
+      }
+      for(let k=0;k<4;k++){
+        const a0 = k/4*Math.PI*2 - t/900;
+        const px = x + Math.cos(a0)*(r+0.08), pz = z + Math.sin(a0)*(r+0.08);
+        const fy = baseY + 0.05 + ((t/700 + k*0.25) % 1) * 0.35;
+        box(px-0.035, fy, pz-0.035, 0.07, 0.07, 0.07, '#ff9f1c', '#ea580c');
+      }
+    }
+    if(A.count === 4){
+      for(let k=0;k<7;k++){
+        const ph = ((t/1600) + k/7) % 1;
+        const a0 = k*0.9 + t/2500;
+        const rr = 0.5;
+        const px = x + Math.cos(a0)*rr, pz = z + Math.sin(a0)*rr;
+        const s = 0.07 * (1 - ph*0.5);
+        box(px-s/2, baseY + 0.1 + ph*1.9, pz-s/2, s, s, s, k%2 ? '#fff3b0' : '#ffd23f', '#f4b400');
+      }
+    }
   }
   function drawRobot(x, y, z, t, moving){
     const box = cbox(x, y, z);
@@ -2403,6 +2566,7 @@ const V3 = (() => {
     const movingP = !!vis.P.hop, movingA = !!vis.A.hop;
     shadow(vis.P.x, vis.P.z, 0.36, 0.28, TILE_TOP+0.005);
     shadow(vis.A.x, vis.A.z, 0.36, 0.28, TILE_TOP+0.005);
+    drawWarriorFx(vis.P.x, vis.P.z, TILE_TOP + vis.P.y, now);
     drawLiang(vis.P.x, TILE_TOP + vis.P.y, vis.P.z, now, movingP);
     drawRobot(vis.A.x, TILE_TOP + vis.A.y, vis.A.z, now, movingA);
     drawDieFaces(now);
