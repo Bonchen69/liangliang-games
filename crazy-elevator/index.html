@@ -2887,20 +2887,45 @@ document.getElementById('heartIcon').addEventListener('click', () => {
 });
 document.getElementById('devSkipBtn').onclick = () => {
   if(transitioning || enemyActing || anyOverlayOpen()) return;
+  ensureAudio();
+  const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
+  if(S.phase === 'ready' || S.phase === 'cleared'){
+    const nextIdx = S.phase === 'cleared' ? S.roomIdx + 1 : S.roomIdx;
+    if(nextIdx < ROOM_TYPES.length){
+      enterRoom(nextIdx);
+    } else if(S.floorIdx < 10){
+      S.storySeen = (S.storySeen || []).filter(k => k !== 'f' + (S.floorIdx + 1));
+      descendToNextFloor();
+    } else {
+      playStory(['ending'], showGrandVictory);
+    }
+    return;
+  }
+  if(S.phase === 'supply'){
+    grantSupplyReward();
+    return;
+  }
+  // Battle phase: instant-kill current mob or boss!
   clearAllTimers();
-  ensureAudio(); sfxWin();
-  const idx = S.floorIdx;
-  S.roomIdx = ROOM_TYPES.length - 1; S.phase = 'cleared'; S.ambushPending = false;
+  sfxLaser(true); beamFx = 1.0; beamUlt = true; enemyHitFx = 1.0;
+  spawnBurst(cvW*0.58, cvH*0.42, '#fde047', 26);
+  floatDmg = { txt:'🧪 9999 KO!', col:'#fde047', t0: performance.now() };
+  S.enemyHp = 0; S.phase = 'cleared'; S.ambushPending = false;
   bossAtkCount = 0; enemyActing = false;
-  updateUI();
-  if(idx < 10){
-    setStageMsg(`🧪 測試過關：${curCfg().floor}F 已通關，準備搭電梯往下！`);
-    // 測試時一律重播這層頭目過場與下一層開場劇情
-    S.storySeen = (S.storySeen || []).filter(k => k !== 'f' + (idx + 1));
-    playStory(['b' + idx], () => descendToNextFloor());
+  if(cur.kind === 'boss'){
+    sfxWin();
+    updateUI();
+    if(S.floorIdx < 10){
+      setStageMsg(`🧪 測試擊敗 ${cfg.boss.name}！點擊前進或再按 ⏭ 搭電梯下樓！`);
+      sched(() => playStory(['b' + S.floorIdx]), 700);
+    } else {
+      setStageMsg('🧪 測試擊敗終極主宰！播放大結局！');
+      sched(() => playStory(['ending'], showGrandVictory), 700);
+    }
   } else {
-    setStageMsg('🧪 測試過關：直接播放大結局！');
-    playStory(['ending'], showGrandVictory);
+    S.hp = Math.min(S.maxHp, S.hp + 12);
+    setStageMsg(`🧪 測試秒殺 ${cur.name}！按前進或再按 ⏭ 進下一房！`);
+    updateUI();
   }
 };
 syncDevBtn();
