@@ -643,12 +643,24 @@ function buildFloorRooms(fIdx){
 function shuffle(a){ const r=a.slice(); for(let i=r.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [r[i],r[j]]=[r[j],r[i]]; } return r; }
 
 /* ==================== 2. 音效與語音 ==================== */
-let audioCtx=null, muted=false;
+let audioCtx=null, muted=false, audioUnlocked=false;
 function ensureAudio(){
   if(!audioCtx){ const AC=window.AudioContext||window.webkitAudioContext; if(AC) audioCtx=new AC(); }
-  if(audioCtx && audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
-  if(audioCtx && !muted) startBgm();
+  if(!audioCtx) return;
+  if(audioCtx.state==='suspended') audioCtx.resume().catch(()=>{});
+  if(!audioUnlocked){
+    try{
+      const buf = audioCtx.createBuffer(1, 1, 22050);
+      const src = audioCtx.createBufferSource();
+      src.buffer = buf; src.connect(audioCtx.destination); src.start(0);
+      audioUnlocked = true;
+    }catch(_){}
+  }
+  if(!muted) startBgm();
 }
+['touchstart','pointerdown','click','keydown'].forEach(ev => {
+  window.addEventListener(ev, () => { if(!muted) ensureAudio(); }, { passive:true });
+});
 function beep(f,d,t='sine',v=0.11,sl=0){
   if(muted||!audioCtx) return;
   const now=audioCtx.currentTime, o=audioCtx.createOscillator(), g=audioCtx.createGain();
@@ -751,7 +763,7 @@ function startBgm(){
   if(muted || !audioCtx || document.hidden) return;
   if(!bgmGain){
     bgmGain = audioCtx.createGain();
-    bgmGain.gain.value = 0.055;
+    bgmGain.gain.value = 0.22;
     bgmGain.connect(audioCtx.destination);
   }
   const mode = getBgmMode();
@@ -769,8 +781,9 @@ function startBgm(){
 
   bgmTimer = setInterval(() => {
     if(muted || !audioCtx || document.hidden) return;
+    if(audioCtx.state === 'suspended'){ audioCtx.resume().catch(()=>{}); return; }
     const ducked = performance.now() < bgmDuckUntil;
-    bgmGain.gain.setTargetAtTime(ducked ? 0.012 : (mode.isBoss ? 0.068 : 0.052), audioCtx.currentTime, 0.06);
+    bgmGain.gain.setTargetAtTime(ducked ? 0.035 : (mode.isBoss ? 0.28 : 0.22), audioCtx.currentTime, 0.05);
 
     const s = bgmStep % 16;
     const shift = (mode.isBoss && (bgmBar % 4 >= 2)) ? 2 : 0; // epic +2 semitone modulation in Boss bars 3-4!
