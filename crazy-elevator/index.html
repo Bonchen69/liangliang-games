@@ -91,6 +91,17 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .enemySkillBanner.ult .esbWho{color:#fef08a}
 .enemySkillBanner .esbName{font-size:clamp(20px,5.4vw,26px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9),0 0 16px rgba(248,113,113,.95);margin-top:2px;white-space:nowrap}
 .enemySkillBanner.ult .esbName{color:#fef9c3;text-shadow:0 2px 12px rgba(0,0,0,.95),0 0 20px rgba(250,204,21,1)}
+/* Dramatic Boss Entrance Cut-In Banner */
+.bossIntroBanner{position:absolute;left:50%;top:30%;transform:translate(-50%,-50%) scale(.6);z-index:7;pointer-events:none;opacity:0;transition:transform .28s cubic-bezier(.2,1.25,.35,1.15),opacity .22s;width:90%;max-width:360px;text-align:center}
+.bossIntroBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.bossIntroBanner .bibBox{padding:11px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(88,28,135,.94));border:3px solid #facc15;box-shadow:0 12px 38px rgba(0,0,0,.92),0 0 34px rgba(250,204,21,.65)}
+.bossIntroBanner.scary .bibBox{background:linear-gradient(135deg,rgba(17,24,39,.97),rgba(69,10,10,.96));border-color:#ef4444;box-shadow:0 12px 38px rgba(0,0,0,.95),0 0 34px rgba(239,68,68,.75)}
+.bossIntroBanner.funny .bibBox{background:linear-gradient(135deg,rgba(20,83,45,.96),rgba(113,63,18,.95));border-color:#fde047;box-shadow:0 12px 34px rgba(0,0,0,.9),0 0 28px rgba(250,204,21,.75)}
+.bossIntroBanner .bibTag{display:inline-block;font-size:11px;font-weight:900;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.45);color:#fde047;letter-spacing:.6px;margin-bottom:4px}
+.bossIntroBanner .bibName{font-size:clamp(19px,5.2vw,24px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9)}
+.bossIntroBanner .bibLine{font-size:13.5px;font-weight:800;color:#fef3c7;margin-top:4px;line-height:1.4}
+.storyOverlay{transition:opacity .35s ease}
+.storyOverlay.fading{opacity:0;pointer-events:none}
 
 /* High-Contrast Brushed-Steel + Gold Double Doors */
 .doorWrap{position:absolute;inset:0;z-index:9;pointer-events:none;overflow:hidden}
@@ -337,6 +348,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
           <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
         </div>
         <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
+        <div class="bossIntroBanner" id="bossIntroBanner"><div class="bibBox"><div class="bibTag" id="bibTag">🔥 BOSS 登場</div><div class="bibName" id="bibName">👑 幻影國王</div><div class="bibLine" id="bibLine">「來挑戰吧！」</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
         <div class="doorWrap" id="doorWrap">
           <div class="doorHalf left"></div>
@@ -650,6 +662,9 @@ function clearAllTimers(){
   enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0;
   const esb = document.getElementById('enemySkillBanner');
   if(esb) esb.classList.remove('show','ult');
+  const bib = document.getElementById('bossIntroBanner');
+  if(bib) bib.classList.remove('show','scary','funny');
+  corridorWalkFx = 0; enemyEnterFx = 0; bossIntroFx = 0;
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
@@ -712,8 +727,45 @@ function curDoneList(){ const k=String(curUnit().n); if(!S.done[k]) S.done[k]=[]
 let ROOM_TYPES = buildFloorRooms(S.floorIdx);
 
 let beamFx=0, beamUlt=false, enemyHitFx=0, heroHitFx=0, walkFx=0, chestOpenFx=0;
-let heroEnterFx=0, enemyEnterFx=0, transitioning=false;
+let heroEnterFx=0, enemyEnterFx=0, enemyEnterDur=0.85, enemyEnterStyle='rush', bossIntroFx=0, bossIntroStyle='', corridorWalkFx=0, transitioning=false;
 let enemyChargeFx=0, enemyAtkFx=0, enemyAtkUlt=false, enemyAtkCol='#f87171', enemyActing=false, stageShakeFx=0;
+
+const MOB_ENTER_STYLE = {
+  ironGuard:'drop', terracotta:'drop', dinoSkull:'drop', pillBot:'drop', swatBot:'drop',
+  theaterGhost:'fade', hauntedMirror:'fade', conductor:'fade', violinWisp:'fade', balloonFace:'fade', hourglass:'fade',
+  shadowBall:'bounce', drumImp:'bounce', flyPage:'bounce', nebulaSlime:'bounce',
+  ufoBug:'warp', voltReaper:'warp', trafficEye:'warp',
+  marionette:'swing', gearSpider:'swing', glovePuppet:'swing',
+  cop:'rush', riotCop:'rush'
+};
+const BOSS_INTROS = {
+  '幻影國王':       { style:'kingDrop',      cls:'funny', tag:'😂 搞笑登場', line:'「等、等一下！本王的皇冠才不是舊衣服做的！」' },
+  '超級警長機甲':   { style:'sirenDrop',     cls:'',      tag:'😎 帥氣登場', line:'「紅藍警報啟動！未經許可禁止下樓！」' },
+  '時間守門巨像':   { style:'timeVortex',    cls:'scary', tag:'😱 恐怖登場', line:'「滴答…滴答…你的時間歸我了…」' },
+  '暗黑冠軍巨人':   { style:'dunkSlam',      cls:'funny', tag:'🏀 霸氣灌籃', line:'「一百連勝！看我的暗黑大灌籃！」' },
+  '午夜指揮家':     { style:'spotlightFlash',cls:'scary', tag:'👻 詭異登場', line:'「今晚的最後一曲——永遠跳不停！」' },
+  '失控霓虹列車長': { style:'neonRush',      cls:'',      tag:'⚡ 帥氣急煞', line:'「下一站：終點站！全員不准下車！」' },
+  '星際重力魔像':   { style:'gravityWarp',   cls:'scary', tag:'🌌 壓迫降臨', line:'「感受黑洞的重量吧……」' },
+  '古代法老守衛':   { style:'sandRise',      cls:'scary', tag:'😱 恐怖甦醒', line:'「打擾法老沉睡者……必受考驗！」' },
+  '鋼鐵工匠巨獸':   { style:'hammerBonk',    cls:'funny', tag:'😂 搞笑登場', line:'「哈哈！差點砸到自己腳！來比劃吧！」' },
+  '情緒迷霧魔導':   { style:'mistEyes',      cls:'scary', tag:'😱 恐怖登場', line:'「嘻嘻…你在害怕明天的考試嗎…？」' },
+  '瘋狂電梯終極主宰':{ style:'dragonDescent',cls:'scary', tag:'🔥 終極降臨', line:'「終於來到 1 樓了…接受 11 層的最終試煉吧！」' }
+};
+function sfxEnemyEnter(style, isBoss){
+  if(isBoss){
+    if(style==='kingDrop' || style==='hammerBonk'){ beep(320,0.12,'triangle',0.12,-140); setTimeout(()=>beep(520,0.12,'triangle',0.12,180),220); setTimeout(()=>beep(240,0.18,'square',0.11,-90),440); }
+    else if(style==='sirenDrop' || style==='neonRush'){ beep(680,0.16,'sawtooth',0.1,160); setTimeout(()=>beep(500,0.16,'sawtooth',0.1,-120),170); setTimeout(()=>beep(140,0.32,'square',0.14,-80),520); }
+    else if(style==='dragonDescent'){ beep(130,0.45,'sawtooth',0.14,-50); setTimeout(()=>beep(980,0.18,'sawtooth',0.11,-620),180); setTimeout(()=>beep(95,0.4,'square',0.15,-40),540); }
+    else { beep(190,0.35,'sine',0.11,-70); setTimeout(()=>beep(280,0.3,'triangle',0.1,-110),260); }
+    return;
+  }
+  if(style==='drop'){ setTimeout(()=>{ beep(120,0.2,'square',0.13,-60); stageShakeFx = 0.55; spawnBurst(cvW*0.58, cvH*0.60, '#cbd5e1', 14); }, 340); }
+  else if(style==='fade'){ beep(480,0.32,'sine',0.08,-220); }
+  else if(style==='bounce'){ beep(300,0.08,'triangle',0.1,120); setTimeout(()=>beep(380,0.08,'triangle',0.1,140),200); setTimeout(()=>beep(460,0.09,'triangle',0.1,120),400); }
+  else if(style==='warp'){ beep(920,0.26,'sawtooth',0.1,-540); setTimeout(()=>spawnBurst(cvW*0.58, cvH*0.50, '#38bdf8', 16), 220); }
+  else if(style==='swing'){ beep(640,0.18,'triangle',0.08,-280); }
+  else { beep(240,0.18,'sawtooth',0.09,180); }
+}
 let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrameNow=0;
 let floatDmg=null, particles=[];
 
@@ -932,7 +984,9 @@ function enterRoom(idx){
 
   const esbHide = document.getElementById('enemySkillBanner');
   if(esbHide) esbHide.classList.remove('show','ult');
-  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
+  const bibHide = document.getElementById('bossIntroBanner');
+  if(bibHide) bibHide.classList.remove('show','scary','funny');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false; bossIntroFx = 0;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
@@ -961,25 +1015,58 @@ function enterRoom(idx){
     Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   }, 300);
 
+  const isBossRoom = (r.kind === 'boss');
+  const isMobRoom = (r.kind === 'enemy');
+  const bIntro = isBossRoom ? (BOSS_INTROS[(r.mob && r.mob.name) || ''] || { style:'dragonDescent', cls:'scary', tag:'🔥 BOSS 登場', line:'「準備好接受挑戰了嗎！」' }) : null;
+
   sched(() => {
     dw.classList.remove('showPlaque'); dw.classList.remove('closed');
     const df = document.getElementById('doorFlash'); df.classList.add('on');
     sched(() => df.classList.remove('on'), 180);
-    sfxDoorSlide(true); heroEnterFx = 1.0; enemyEnterFx = 1.0; walkFx = 1.0;
+    sfxDoorSlide(true); heroEnterFx = 1.0; walkFx = 1.0;
+    if(isBossRoom){
+      enemyEnterStyle = bIntro.style;
+      bossIntroStyle = bIntro.style;
+      enemyEnterDur = 1.95;
+      enemyEnterFx = 1.0;
+      bossIntroFx = 1.0;
+      sfxEnemyEnter(bIntro.style, true);
+      const bib = document.getElementById('bossIntroBanner');
+      document.getElementById('bibTag').textContent = bIntro.tag;
+      document.getElementById('bibName').textContent = `${r.icon} ${(r.mob && r.mob.name) || r.name}`;
+      document.getElementById('bibLine').textContent = bIntro.line;
+      bib.className = 'bossIntroBanner show' + (bIntro.cls ? ' ' + bIntro.cls : '');
+      if(['sirenDrop','dunkSlam','dragonDescent','hammerBonk'].includes(bIntro.style)){
+        sched(() => { stageShakeFx = 0.85; spawnBurst(cvW*0.58, cvH*0.60, '#fde047', 22); }, 580);
+      } else if(bIntro.style === 'spotlightFlash' || bIntro.style === 'gravityWarp'){
+        sched(() => { spawnBurst(cvW*0.58, cvH*0.52, '#c084fc', 20); }, 520);
+      }
+    } else if(isMobRoom){
+      enemyEnterStyle = MOB_ENTER_STYLE[(r.mob && r.mob.shape) || ''] || 'rush';
+      bossIntroStyle = '';
+      enemyEnterDur = 0.88;
+      enemyEnterFx = 1.0;
+      sfxEnemyEnter(enemyEnterStyle, false);
+    } else {
+      enemyEnterStyle = 'rush'; bossIntroStyle = ''; enemyEnterDur = 0.5; enemyEnterFx = 1.0;
+    }
   }, 1050);
 
+  const finishMs = isBossRoom ? 3050 : (isMobRoom ? 1850 : 1420);
   sched(() => {
     transitioning = false;
-  enemyActing = false;
-  enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0;
-  const esb = document.getElementById('enemySkillBanner');
-  if(esb) esb.classList.remove('show','ult');
+    enemyActing = false;
+    enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0; bossIntroFx = 0; enemyEnterFx = 0;
+    const esb = document.getElementById('enemySkillBanner');
+    if(esb) esb.classList.remove('show','ult');
+    const bib = document.getElementById('bossIntroBanner');
+    if(bib) bib.classList.remove('show','scary','funny');
     if(S.ambushPending){
       showAmbushAlert(r);
     } else {
       updateUI();
     }
-  }, 1380);
+  }, finishMs);
 }
 
 /* Elevator Descent Between Floors */
@@ -997,7 +1084,9 @@ function descendToNextFloor(){
 
   const esbHide = document.getElementById('enemySkillBanner');
   if(esbHide) esbHide.classList.remove('show','ult');
-  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
+  const bibHide = document.getElementById('bossIntroBanner');
+  if(bibHide) bibHide.classList.remove('show','scary','funny');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false; bossIntroFx = 0;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
@@ -1823,12 +1912,32 @@ function storyTap(){
   if(st.typing){ clearInterval(st.timer); st.typing = false; document.getElementById('storyText').textContent = st.lines[st.idx].t || ''; return; }
   storyNext();
 }
+function playStoryExitWalk(){
+  const cfg = curCfg(), u = curUnit();
+  corridorWalkFx = 1.0;
+  heroEnterFx = 1.0;
+  setStageMsg(`🚶 亮亮走進 ${cfg.floor}F ${cfg.theme}（Unit ${u.n}）…`);
+  sfxStep();
+  sched(() => { sfxStep(); spawnBurst(cvW*0.18, cvH*0.72, '#cbd5e1', 5); }, 280);
+  sched(() => { sfxStep(); spawnBurst(cvW*0.23, cvH*0.72, '#cbd5e1', 5); }, 560);
+  sched(() => {
+    if(S.phase === 'ready') setStageMsg(`🚪 ${cfg.floor}F ${cfg.theme}（Unit ${u.n}）· 準備好了，點擊前進闖關！`);
+  }, 1150);
+}
 function storyClose(){
   const st = storyState; storyState = null;
   if(st && st.timer) clearInterval(st.timer);
-  document.getElementById('storyOverlay').classList.add('hidden');
-  updateUI();
-  if(st && st.onDone) st.onDone();
+  const ov = document.getElementById('storyOverlay');
+  const hadIntro = st && st.lines.some(ln => ln._k === 'intro' || /^f\d+$/.test(ln._k));
+  const doneCb = st && st.onDone;
+  ov.classList.add('fading');
+  setTimeout(() => {
+    ov.classList.add('hidden');
+    ov.classList.remove('fading');
+    updateUI();
+    if(doneCb) doneCb();
+    else if(hadIntro && S.phase === 'ready') playStoryExitWalk();
+  }, 320);
 }
 function openChapters(){
   const grid = document.getElementById('chapGrid'); grid.innerHTML = '';
@@ -1918,6 +2027,16 @@ function drawStage(now){
   ctx.fillStyle = fg; ctx.fillRect(0,floorY,cvW,cvH-floorY);
   ctx.strokeStyle = 'rgba(0,0,0,.26)'; ctx.lineWidth = 1.4;
   for(let i=0;i<6;i++){ const y=floorY+(cvH-floorY)*(i/6); ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(cvW,y); ctx.stroke(); }
+  // Scrolling corridor perspective stripes during post-story walk-in
+  if(corridorWalkFx > 0.01){
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,255,255,.16)'; ctx.lineWidth = 2;
+    const scrollX = ((1 - corridorWalkFx) * 420) % 64;
+    for(let x = cvW + 64 - scrollX; x > -64; x -= 64){
+      ctx.beginPath(); ctx.moveTo(x, floorY); ctx.lineTo(x - 36, cvH); ctx.stroke();
+    }
+    ctx.restore();
+  }
 
   // Dual Atmospheric Spotlights
   const sp1 = ctx.createLinearGradient(cvW*0.25,0,cvW*0.58,floorY);
@@ -1945,16 +2064,117 @@ function drawStage(now){
     ctx.fillStyle = cfg.accent; ctx.fillRect(10, floorY-14, 26, 6); ctx.fillRect(cvW-36, floorY-14, 26, 6);
   }
 
-  // Room Entity (Chest / Monster / Boss)
+  // Room Entity (Chest / Monster / Boss) with varied entrance animations!
   const cur = ROOM_TYPES[S.roomIdx];
-  const enterE = enemyEnterFx * enemyEnterFx;
+  const p = 1 - enemyEnterFx; // 0 (start of entrance) -> 1 (settled)
   const chargeBack = enemyChargeFx > 0 ? 18 * (0.6 + 0.4 * Math.sin(t * 28)) : 0;
   const atkLunge = enemyAtkFx > 0 ? -Math.sin(Math.min(1, enemyAtkFx) * Math.PI) * (enemyAtkUlt ? 64 : 48) : 0;
-  const ex = cvW*0.58 + enterE*cvW*0.45 + chargeBack + atkLunge + (enemyHitFx>0 ? Math.sin(now/20)*10*enemyHitFx : 0);
-  const ey = floorY - 22 - Math.sin(enemyEnterFx*Math.PI)*18 - (enemyChargeFx>0 ? Math.abs(Math.sin(t*18))*8 : 0);
+  let ex = cvW*0.58 + chargeBack + atkLunge + (enemyHitFx>0 ? Math.sin(now/20)*10*enemyHitFx : 0);
+  let ey = floorY - 22 - (enemyChargeFx>0 ? Math.abs(Math.sin(t*18))*8 : 0);
+  let eAlpha = 1, eScaleX = 1, eScaleY = 1, eRot = 0;
+
+  if(enemyEnterFx > 0.005){
+    const st = enemyEnterStyle;
+    if(cur.kind === 'supply'){
+      ex += enemyEnterFx * enemyEnterFx * cvW * 0.45;
+      ey -= Math.sin(enemyEnterFx * Math.PI) * 18;
+    } else if(st === 'drop' || st === 'sirenDrop' || st === 'dunkSlam' || st === 'dragonDescent'){
+      const fallP = Math.min(1, p / 0.48);
+      ey -= (1 - fallP * fallP) * (cvH * 0.78);
+      if(p > 0.48 && p < 0.72){
+        const sq = Math.sin(((p - 0.48) / 0.24) * Math.PI);
+        eScaleX = 1 + sq * 0.24; eScaleY = 1 - sq * 0.22;
+      }
+      if(st === 'dragonDescent' && p < 0.5) ex += (1 - p * 2) * 55;
+    } else if(st === 'fade' || st === 'timeVortex' || st === 'mistEyes'){
+      const vis = Math.max(0, (p - 0.22) / 0.78);
+      eAlpha = vis * (0.55 + 0.45 * Math.abs(Math.sin(p * Math.PI * 5)));
+      ey -= (1 - vis) * 28;
+    } else if(st === 'bounce'){
+      ex += (1 - p) * cvW * 0.52;
+      ey -= Math.abs(Math.sin(p * Math.PI * 3)) * 54 * (1 - p * 0.55);
+      eRot = (1 - p) * -0.45;
+    } else if(st === 'warp' || st === 'gravityWarp'){
+      const sc = Math.max(0.05, Math.min(1, (p - 0.15) / 0.65));
+      eScaleX = sc; eScaleY = sc;
+      eAlpha = Math.min(1, sc * 1.4);
+    } else if(st === 'swing'){
+      const dropP = Math.min(1, p / 0.65);
+      ey -= (1 - dropP) * (cvH * 0.65);
+      ex += Math.sin(p * Math.PI * 4) * 34 * (1 - p);
+      eRot = Math.sin(p * Math.PI * 4) * 0.18 * (1 - p);
+    } else if(st === 'kingDrop'){
+      // King rushes in late after his crown tumbles in, trips slightly!
+      const runP = Math.max(0, Math.min(1, (p - 0.22) / 0.55));
+      ex += (1 - runP) * cvW * 0.58;
+      if(p > 0.52 && p < 0.85) eRot = Math.sin(((p - 0.52) / 0.33) * Math.PI) * -0.32;
+    } else if(st === 'spotlightFlash'){
+      eAlpha = p < 0.45 ? 0 : Math.min(1, (p - 0.45) / 0.2);
+      if(p >= 0.45 && p < 0.7){ const pop = 1 + Math.sin(((p-0.45)/0.25)*Math.PI)*0.25; eScaleX=pop; eScaleY=pop; }
+    } else if(st === 'sandRise'){
+      const riseP = Math.min(1, p / 0.75);
+      ey += (1 - riseP) * 115;
+      eAlpha = Math.min(1, riseP * 1.4);
+    } else if(st === 'hammerBonk'){
+      const runP = Math.max(0, Math.min(1, (p - 0.30) / 0.45));
+      ex += (1 - runP) * cvW * 0.55;
+      ey -= Math.abs(Math.sin(runP * Math.PI * 2)) * 26 * (1 - runP * 0.5);
+    } else {
+      // 'rush' & 'neonRush': high-speed dash + skid lean!
+      const dashP = Math.min(1, p / 0.55);
+      ex += (1 - dashP) * (1 - dashP) * cvW * 0.68;
+      if(p > 0.45 && p < 0.8) eRot = Math.sin(((p - 0.45) / 0.35) * Math.PI) * 0.22;
+    }
+  }
 
   if(cur.kind === 'supply') drawChest(ex, ey, t, chestOpenFx>0 || S.phase==='cleared');
   else if(S.phase === 'battle' || enemyHitFx > 0.05) {
+    // Pre-entity entrance VFX (teleport beam, strings, vortex, sirens, mist, props!)
+    if(enemyEnterFx > 0.02){
+      ctx.save();
+      const st = enemyEnterStyle;
+      if(st === 'warp' || st === 'gravityWarp'){
+        const bw = (st === 'gravityWarp' ? 68 : 42) * Math.sin(p * Math.PI);
+        const col = st === 'gravityWarp' ? 'rgba(168,85,247,.55)' : 'rgba(56,189,248,.55)';
+        ctx.fillStyle = col; ctx.fillRect(ex - bw/2, 0, bw, floorY + 10);
+        if(st === 'gravityWarp'){
+          ctx.fillStyle = '#c084fc';
+          for(let k=0;k<8;k++){ const rx=ex-55+k*16, ry=floorY - ((p*140+k*23)%130); ctx.fillRect(rx, ry, 5, 5); }
+        }
+      } else if(st === 'swing'){
+        ctx.strokeStyle = 'rgba(226,232,240,.75)'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(ex-12, 0); ctx.lineTo(ex-12, ey-30); ctx.moveTo(ex+12, 0); ctx.lineTo(ex+12, ey-30); ctx.stroke();
+      } else if(st === 'rush' || st === 'neonRush'){
+        ctx.strokeStyle = st === 'neonRush' ? '#22d3ee' : 'rgba(255,255,255,.55)';
+        ctx.lineWidth = st === 'neonRush' ? 4 : 2.5;
+        for(let k=0;k<5;k++){ const ly = ey - 75 + k*22; ctx.beginPath(); ctx.moveTo(ex+30, ly); ctx.lineTo(ex+120+k*12, ly); ctx.stroke(); }
+      } else if(st === 'sirenDrop'){
+        ctx.fillStyle = Math.floor(t*10)%2===0 ? 'rgba(239,68,68,.24)' : 'rgba(59,130,246,.24)';
+        ctx.fillRect(0, 0, cvW, cvH);
+      } else if(st === 'timeVortex'){
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
+        for(let r=0;r<3;r++){ ctx.beginPath(); ctx.arc(ex, ey-40, 26+r*22+Math.sin(t*8+r)*6, t*4+r, t*4+r+Math.PI*1.3); ctx.stroke(); }
+      } else if(st === 'spotlightFlash' && p < 0.48){
+        ctx.fillStyle = 'rgba(0,0,0,.78)'; ctx.fillRect(0, 0, cvW, cvH);
+      } else if(st === 'sandRise'){
+        ctx.fillStyle = 'rgba(251,191,36,.45)';
+        for(let k=0;k<18;k++){ ctx.beginPath(); ctx.arc(((k*53+t*360)%cvW), floorY-40+Math.sin(k+t*6)*35, 3, 0, Math.PI*2); ctx.fill(); }
+      } else if(st === 'mistEyes'){
+        ctx.fillStyle = `rgba(15,23,42,${0.65*(1-p*0.6)})`; ctx.fillRect(0, 0, cvW, cvH);
+        if(p < 0.55){
+          ctx.fillStyle = '#5eead4'; ctx.shadowColor = '#5eead4'; ctx.shadowBlur = 16;
+          ctx.beginPath(); ctx.arc(ex-14, ey-54, 6, 0, Math.PI*2); ctx.arc(ex+14, ey-54, 6, 0, Math.PI*2); ctx.fill();
+        }
+      } else if(st === 'dragonDescent'){
+        ctx.fillStyle = `rgba(127,29,29,${0.48*(1-p*0.4)})`; ctx.fillRect(0, 0, cvW, cvH);
+        if(p < 0.55 && Math.floor(t*14)%2===0){
+          ctx.strokeStyle = '#fde047'; ctx.lineWidth = 4;
+          ctx.beginPath(); ctx.moveTo(ex-10, 0); ctx.lineTo(ex+18, floorY*0.4); ctx.lineTo(ex-14, floorY*0.7); ctx.lineTo(ex+8, floorY); ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+
     if(enemyChargeFx > 0){
       ctx.save();
       const pulse = 0.55 + 0.45 * Math.sin(t * 24);
@@ -1967,13 +2187,42 @@ function drawStage(now){
       ctx.beginPath(); ctx.arc(ex, ey-44, enemyAtkUlt ? 96 : 74, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
-    drawEntity(cur.mob, cur.kind==='boss', ex, ey, t);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, Math.min(1, eAlpha));
+    ctx.translate(ex, ey);
+    ctx.rotate(eRot);
+    ctx.scale(eScaleX, eScaleY);
+    drawEntity(cur.mob, cur.kind==='boss', 0, 0, t);
+    ctx.restore();
+
+    // Funny Boss flying props (King's tumbling crown, Dunk basketball, Craftsman's falling hammer!)
+    if(enemyEnterFx > 0.02){
+      ctx.save();
+      ctx.font = '32px sans-serif'; ctx.textAlign = 'center';
+      if(enemyEnterStyle === 'kingDrop' && p < 0.72){
+        const cp = Math.min(1, p / 0.45);
+        const cx = cvW*0.58 - (1 - cp)*30 + Math.sin(p*12)*10;
+        const cy = (floorY - 14) - Math.abs(Math.sin(cp*Math.PI*2))*85*(1-cp*0.5);
+        ctx.fillText('👑', cx, cy);
+      } else if(enemyEnterStyle === 'dunkSlam' && p < 0.65){
+        const bp = p / 0.65;
+        ctx.fillText('🏀', cvW*0.58 - 40 + bp*50, floorY - 20 - Math.abs(Math.sin(bp*Math.PI*2.5))*110);
+      } else if(enemyEnterStyle === 'hammerBonk' && p < 0.65){
+        const hp = p / 0.65;
+        ctx.fillText(hp < 0.45 ? '🔨' : '💫', cvW*0.58 - 10, floorY - 35 - Math.abs(Math.sin(hp*Math.PI*2))*95);
+      } else if(enemyEnterStyle === 'spotlightFlash' && p >= 0.45){
+        ctx.fillText('🎵', ex - 48, ey - 65 - Math.sin(t*8)*10);
+        ctx.fillText('🎶', ex + 48, ey - 75 + Math.sin(t*8)*10);
+      }
+      ctx.restore();
+    }
   }
 
-  // Hero Explorer
+  // Hero Explorer (extra energetic bobbing during post-story corridor walk-in!)
   const enterH = heroEnterFx * heroEnterFx;
+  const walkBob = corridorWalkFx > 0 ? Math.abs(Math.sin(t * 16)) * 9 * corridorWalkFx : 0;
   const hx = cvW*0.25 - enterH*cvW*0.38 + (heroHitFx>0 ? Math.sin(now/20)*8 : 0);
-  const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3 - Math.sin(heroEnterFx*Math.PI)*14;
+  const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3 - Math.sin(heroEnterFx*Math.PI)*14 - walkBob;
   drawHero(hx, hy, t);
 
   // Player Energy Beam
@@ -2064,8 +2313,10 @@ function drawStage(now){
   if(enemyAtkFx>0) enemyAtkFx = Math.max(0, enemyAtkFx-0.018);
   if(stageShakeFx>0) stageShakeFx = Math.max(0, stageShakeFx-0.032);
   if(walkFx>0) walkFx = Math.max(0, walkFx-0.05);
-  if(heroEnterFx>0) heroEnterFx = Math.max(0, heroEnterFx-0.045);
-  if(enemyEnterFx>0) enemyEnterFx = Math.max(0, enemyEnterFx-0.045);
+  if(corridorWalkFx>0) corridorWalkFx = Math.max(0, corridorWalkFx - dt / 1.15);
+  if(heroEnterFx>0) heroEnterFx = Math.max(0, heroEnterFx - dt / 0.55);
+  if(enemyEnterFx>0) enemyEnterFx = Math.max(0, enemyEnterFx - dt / Math.max(0.35, enemyEnterDur));
+  if(bossIntroFx>0) bossIntroFx = Math.max(0, bossIntroFx - dt / 1.95);
 }
 
 function drawHero(x, y, t){
@@ -2485,7 +2736,9 @@ function jumpToFloor(targetIdx){
 
   const esbHide = document.getElementById('enemySkillBanner');
   if(esbHide) esbHide.classList.remove('show','ult');
-  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false;
+  const bibHide = document.getElementById('bossIntroBanner');
+  if(bibHide) bibHide.classList.remove('show','scary','funny');
+  floatDmg = null; enemyChargeFx = 0; enemyAtkFx = 0; enemyActing = false; bossIntroFx = 0;
   Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   dw.classList.add('closed');
 
