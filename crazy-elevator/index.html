@@ -2063,14 +2063,21 @@ function showGrandVictory(){
 const cv = document.getElementById('stageCanvas'), ctx = cv.getContext('2d');
 let cvW = 390, cvH = 380;
 function resizeCanvas(){
-  const r = cv.parentElement.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio||1, 2);
-  cvW = r.width; cvH = r.height; cv.width = Math.round(cvW*dpr); cv.height = Math.round(cvH*dpr);
+  const r = cv.parentElement.getBoundingClientRect();
+  if(r.width < 10 || r.height < 10) return;
+  const dpr = Math.min(window.devicePixelRatio||1, 2);
+  cvW = r.width; cvH = r.height;
+  cv.width = Math.round(cvW*dpr); cv.height = Math.round(cvH*dpr);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
-window.addEventListener('resize', resizeCanvas); resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+if(typeof ResizeObserver !== 'undefined') new ResizeObserver(resizeCanvas).observe(cv.parentElement);
+resizeCanvas();
 
 function drawStage(now){
   requestAnimationFrame(drawStage);
+  const cw = cv.clientWidth, ch = cv.clientHeight;
+  if(cw > 10 && ch > 10 && (Math.abs(cw - cvW) > 1 || Math.abs(ch - cvH) > 1)) resizeCanvas();
   const dt = lastFrameNow ? Math.min(0.05, (now - lastFrameNow) / 1000) : 0.016;
   lastFrameNow = now;
   const t = now/1000, cfg = curCfg();
