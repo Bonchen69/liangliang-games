@@ -25,11 +25,11 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .barWrap{flex:1;height:10px;background:#0b101b;border-radius:99px;border:1.5px solid #475569;overflow:hidden}
 .barWrap i{display:block;height:100%;transition:width .25s}
 #topHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
-.gearPills{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
-.gPill{background:#0f172a;border:1px solid #475569;border-radius:7px;padding:3px 7px;font-size:11px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.2}
-#gearPot{padding:4px 9px;min-height:28px;display:inline-flex;align-items:center}
-.topBtns{display:flex;gap:4px;flex:0 0 auto}
-.tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:10px;min-width:38px;min-height:38px;padding:0 7px;font-size:15px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
+.gearPills{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
+.gPill{background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 5px;font-size:10px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.15}
+#gearPot{padding:2px 6px;min-height:22px;display:inline-flex;align-items:center}
+.topBtns{display:flex;gap:3px;flex:0 0 auto}
+.tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;min-width:34px;min-height:34px;padding:0 5px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 
 /* Main Content Wrapper (supports portrait column & landscape 2-column split) */
 .mainSplit{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
@@ -101,20 +101,18 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .chargeBar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#facc15,#fef08a);transition:width .3s}
 .chargeBar.max{border-color:#fef08a;box-shadow:0 0 12px rgba(250,204,21,.75)}
 .chargePct{font-size:12px;font-weight:900;color:#fef08a;min-width:44px;text-align:right}
-/* ATB Speed / Turn-Order Gauge */
-.atbPanel{background:rgba(11,16,27,.82);border:1.5px solid #475569;border-radius:11px;padding:6px 8px;margin-bottom:7px;display:flex;flex-direction:column;gap:4px}
-.atbHead{display:flex;justify-content:space-between;align-items:center;font-size:11px;font-weight:900;color:#cbd5e1}
-.atbNext{padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:900;background:#1e293b;color:#e2e8f0;border:1px solid #64748b}
-.atbNext.hero{background:#0c4a6e;color:#bae6fd;border-color:#38bdf8}
-.atbNext.enemy{background:#7f1d1d;color:#fecaca;border-color:#f87171}
-.atbRow{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:900}
-.atbName{width:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left;color:#e2e8f0}
-.atbBar{flex:1;height:10px;background:#020617;border:1.5px solid #475569;border-radius:99px;overflow:hidden;position:relative}
+/* Ultra-Slim Floating 1-Row ATB Speed Gauge (zero layout squeeze!) */
+.atbPanel{position:absolute;left:8px;right:8px;bottom:40px;z-index:4;pointer-events:none;background:rgba(10,14,24,.78);border:1px solid rgba(148,163,184,.55);border-radius:99px;padding:3px 8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px)}
+.atbSide{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
+.atbSpd{font-size:9.5px;font-weight:900;color:#cbd5e1;white-space:nowrap}
+.atbBar{flex:1;height:7px;background:#020617;border:1px solid #475569;border-radius:99px;overflow:hidden}
 .atbBar i{display:block;height:100%;width:0%;border-radius:99px}
 .atbBar.hero i{background:linear-gradient(90deg,#0284c7,#38bdf8,#fde047)}
-.atbBar.enemy i{background:linear-gradient(90deg,#b91c1c,#f97316,#fde047)}
-.atbBar.ready{border-color:#fef08a;box-shadow:0 0 8px rgba(250,204,21,.75)}
-.atbSpd{width:40px;text-align:right;font-size:10.5px;color:#94a3b8}
+.atbBar.enemy i{background:linear-gradient(90deg,#b91c1c,#f97316,#fde047);margin-left:auto}
+.atbBar.ready{border-color:#fef08a;box-shadow:0 0 7px rgba(250,204,21,.8)}
+.atbNext{padding:1px 7px;border-radius:99px;font-size:9.5px;font-weight:900;white-space:nowrap;flex:0 0 auto;background:#1e293b;color:#e2e8f0;border:1px solid #64748b}
+.atbNext.hero{background:#0c4a6e;color:#bae6fd;border-color:#38bdf8}
+.atbNext.enemy{background:#7f1d1d;color:#fecaca;border-color:#f87171}
 .deckBtns{display:grid;grid-template-columns:1fr 1.15fr;gap:10px}
 .arcBtn{position:relative;border-radius:16px;padding:12px 10px;font-weight:900;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .08s,filter .15s}
 .arcBtn:active:not(:disabled){transform:translateY(3px)}
@@ -256,6 +254,17 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
           <div class="enemyName" id="enemyName">🎭 戲服幽靈</div>
           <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
         </div>
+        <div class="atbPanel hidden" id="atbPanel">
+          <div class="atbSide">
+            <span class="atbSpd" id="atbHeroSpd">🧑100</span>
+            <div class="atbBar hero" id="atbHeroBar"><i id="atbHeroFill"></i></div>
+          </div>
+          <span class="atbNext hero" id="atbNextTxt">⚡你</span>
+          <div class="atbSide">
+            <div class="atbBar enemy" id="atbEnemyBar"><i id="atbEnemyFill"></i></div>
+            <span class="atbSpd" id="atbEnemySpd">👻70</span>
+          </div>
+        </div>
         <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
         <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
@@ -272,22 +281,6 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     </div>
 
     <div class="deck">
-      <div class="atbPanel hidden" id="atbPanel">
-        <div class="atbHead">
-          <span>⏱️ 行動進度條（敏捷決定攻速）</span>
-          <span class="atbNext hero" id="atbNextTxt">下一動：你</span>
-        </div>
-        <div class="atbRow">
-          <span class="atbName">🧑 你</span>
-          <div class="atbBar hero" id="atbHeroBar"><i id="atbHeroFill"></i></div>
-          <span class="atbSpd" id="atbHeroSpd">敏100</span>
-        </div>
-        <div class="atbRow">
-          <span class="atbName" id="atbEnemyName">👻 怪</span>
-          <div class="atbBar enemy" id="atbEnemyBar"><i id="atbEnemyFill"></i></div>
-          <span class="atbSpd" id="atbEnemySpd">敏70</span>
-        </div>
-      </div>
       <div class="chargeRow">
         <span class="chargeLabel">⚡ 大招能量</span>
         <div class="chargeBar" id="chargeBar"><i id="chargeFill" style="width:0%"></i></div>
@@ -605,29 +598,28 @@ function syncAtbUI(){
   const hSpd = baseSpd(), eSpd = curEnemySpd();
   document.getElementById('atbHeroFill').style.width = Math.min(100, heroAtb).toFixed(1) + '%';
   document.getElementById('atbEnemyFill').style.width = Math.min(100, enemyAtb).toFixed(1) + '%';
-  document.getElementById('atbHeroSpd').textContent = `敏${hSpd}`;
-  document.getElementById('atbEnemySpd').textContent = `敏${eSpd}`;
-  document.getElementById('atbEnemyName').textContent = `${cur.icon||'👻'} ${(cur.mob && cur.mob.name) || cur.name}`;
+  document.getElementById('atbHeroSpd').textContent = `🧑${hSpd}`;
+  document.getElementById('atbEnemySpd').textContent = `${cur.icon||'👻'}${eSpd}`;
   document.getElementById('atbHeroBar').classList.toggle('ready', heroAtb >= 100);
   document.getElementById('atbEnemyBar').classList.toggle('ready', enemyActing || enemyAtb >= 95);
 
   const nextEl = document.getElementById('atbNextTxt');
   if(enemyActing){
     nextEl.className = 'atbNext enemy';
-    nextEl.textContent = '⚠️ 敵人出手！';
+    nextEl.textContent = '⚠敵攻';
   } else if(playerWaitingTurn){
     nextEl.className = 'atbNext hero';
-    nextEl.textContent = '⚡ 輪到你出招！';
+    nextEl.textContent = '⚡你';
   } else {
     // Predict who reaches 100% first based on remaining distance / speed
     const hEta = (100 - heroAtb) / Math.max(1, hSpd);
     const eEta = (100 - enemyAtb) / Math.max(1, eSpd);
     if(hEta <= eEta){
       nextEl.className = 'atbNext hero';
-      nextEl.textContent = '下一動：你';
+      nextEl.textContent = '◀你先';
     } else {
       nextEl.className = 'atbNext enemy';
-      nextEl.textContent = '下一動：怪物';
+      nextEl.textContent = '怪先▶';
     }
   }
 }
@@ -674,10 +666,10 @@ function updateUI(){
   document.getElementById('hudUnitNum').textContent = 'UNIT ' + u.n;
   document.getElementById('topHpFill').style.width = Math.max(0,(S.hp/S.maxHp)*100) + '%';
   document.getElementById('topHpTxt').textContent = `${Math.max(0, Math.round(S.hp))}/${S.maxHp}`;
-  document.getElementById('gearWpn').textContent = `🔦 Lv.${S.weaponLv} 攻${baseAtk()}`;
-  document.getElementById('gearArm').textContent = `🛡️ Lv.${S.armorLv} 防${baseDef()}`;
-  document.getElementById('gearSpd').textContent = `👟 Lv.${S.shoeLv} 敏${baseSpd()}`;
-  document.getElementById('gearPot').textContent = `🧪 ${S.potions||0}`;
+  document.getElementById('gearWpn').textContent = `🔦攻${baseAtk()}`;
+  document.getElementById('gearArm').textContent = `🛡️防${baseDef()}`;
+  document.getElementById('gearSpd').textContent = `👟敏${baseSpd()}`;
+  document.getElementById('gearPot').textContent = `🧪${S.potions||0}`;
   document.getElementById('gearCoin').textContent = `💰 ${S.coins}`;
 
   const chBar = document.getElementById('chargeBar');
