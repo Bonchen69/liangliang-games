@@ -16,7 +16,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 #app{max-width:540px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#111624 0%,#0b0f19 100%);border-left:2px solid #28334a;border-right:2px solid #28334a;position:relative;overflow:hidden}
 
 /* 1. Top Metallic Gold HUD */
-.topBar{display:flex;align-items:center;gap:6px;padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:linear-gradient(180deg,#1f2738,#121826);border-bottom:2px solid #c5963e;box-shadow:0 3px 12px rgba(0,0,0,.5);z-index:5;flex-shrink:0}
+.topBar{display:flex;align-items:center;gap:4px;padding:max(6px,env(safe-area-inset-top)) 6px 6px;background:linear-gradient(180deg,#1f2738,#121826);border-bottom:2px solid #c5963e;box-shadow:0 3px 12px rgba(0,0,0,.5);z-index:5;flex-shrink:0}
 .floorHex{background:linear-gradient(180deg,#f5c451,#a66c14);color:#1d1204;border:2px solid #fff0b3;border-radius:10px;padding:4px 7px;text-align:center;line-height:1.05;box-shadow:0 2px 0 #5e3806;flex:0 0 auto;min-width:50px}
 .floorHex b{display:block;font-size:16px;font-weight:900}
 .floorHex span{display:block;font-size:9px;font-weight:900;letter-spacing:.3px}
@@ -25,9 +25,9 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .barWrap{flex:1;height:10px;background:#0b101b;border-radius:99px;border:1.5px solid #475569;overflow:hidden}
 .barWrap i{display:block;height:100%;transition:width .25s}
 #topHpFill{background:linear-gradient(90deg,#22c55e,#86efac)}
-.gearPills{display:flex;gap:3px;flex-wrap:wrap;align-items:center}
-.gPill{background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 5px;font-size:10px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.15}
-#gearPot{padding:2px 6px;min-height:22px;display:inline-flex;align-items:center}
+.gearPills{display:flex;gap:2.5px;flex-wrap:nowrap;align-items:center;overflow-x:auto}
+.gPill{background:#0f172a;border:1px solid #475569;border-radius:6px;padding:2px 4px;font-size:9.5px;font-weight:800;color:#fde68a;white-space:nowrap;line-height:1.15;flex:0 0 auto}
+#gearPot{padding:2px 5px;min-height:20px;display:inline-flex;align-items:center}
 .topBtns{display:flex;gap:3px;flex:0 0 auto}
 .tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;min-width:34px;min-height:34px;padding:0 5px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 
@@ -61,8 +61,9 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .enemyHpWrap{width:min(220px,62vw);height:11px;background:#1f2937;border:1.5px solid #991b1b;border-radius:99px;overflow:hidden;margin-top:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .enemyHpWrap i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .25s}
 
-.stageMsg{position:absolute;left:10px;right:10px;bottom:8px;z-index:4;text-align:center;pointer-events:none}
-.stageMsg span{display:inline-block;background:rgba(10,14,24,.88);border:1.5px solid rgba(250,204,21,.62);color:#fef08a;padding:5px 12px;border-radius:10px;font-size:13px;font-weight:800;max-width:100%}
+.stageFooter{position:absolute;left:8px;right:8px;bottom:6px;z-index:4;display:flex;flex-direction:column;gap:5px;pointer-events:none}
+.stageMsg{text-align:center;pointer-events:none}
+.stageMsg span{display:inline-block;background:rgba(10,14,24,.88);border:1.5px solid rgba(250,204,21,.62);color:#fef08a;padding:4px 10px;border-radius:10px;font-size:12.5px;font-weight:800;max-width:100%;line-height:1.35}
 .enemySkillBanner{position:absolute;left:50%;top:26%;transform:translate(-50%,-50%) scale(.65);z-index:7;pointer-events:none;opacity:0;transition:transform .22s cubic-bezier(.2,1.2,.35,1.25),opacity .18s;max-width:92%;text-align:center}
 .enemySkillBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1;animation:esbPulse .45s ease-in-out infinite alternate}
 @keyframes esbPulse{from{filter:brightness(1)}to{filter:brightness(1.22)}}
@@ -101,8 +102,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .chargeBar i{display:block;height:100%;background:linear-gradient(90deg,#f59e0b,#facc15,#fef08a);transition:width .3s}
 .chargeBar.max{border-color:#fef08a;box-shadow:0 0 12px rgba(250,204,21,.75)}
 .chargePct{font-size:12px;font-weight:900;color:#fef08a;min-width:44px;text-align:right}
-/* Ultra-Slim Floating 1-Row ATB Speed Gauge (zero layout squeeze!) */
-.atbPanel{position:absolute;left:8px;right:8px;bottom:40px;z-index:4;pointer-events:none;background:rgba(10,14,24,.78);border:1px solid rgba(148,163,184,.55);border-radius:99px;padding:3px 8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px)}
+/* Ultra-Slim Floating 1-Row ATB Speed Gauge (stacked cleanly above stageMsg!) */
+.atbPanel{pointer-events:none;background:rgba(10,14,24,.84);border:1.5px solid rgba(148,163,184,.6);border-radius:99px;padding:4px 8px;display:flex;align-items:center;gap:6px;backdrop-filter:blur(3px);box-shadow:0 3px 10px rgba(0,0,0,.45)}
 .atbSide{flex:1;min-width:0;display:flex;align-items:center;gap:4px}
 .atbSpd{font-size:9.5px;font-weight:900;color:#cbd5e1;white-space:nowrap}
 .atbBar{flex:1;height:7px;background:#020617;border:1px solid #475569;border-radius:99px;overflow:hidden}
@@ -254,18 +255,20 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
           <div class="enemyName" id="enemyName">🎭 戲服幽靈</div>
           <div class="enemyHpWrap"><i id="enemyHpFill" style="width:100%"></i></div>
         </div>
-        <div class="atbPanel hidden" id="atbPanel">
-          <div class="atbSide">
-            <span class="atbSpd" id="atbHeroSpd">🧑100</span>
-            <div class="atbBar hero" id="atbHeroBar"><i id="atbHeroFill"></i></div>
+        <div class="stageFooter">
+          <div class="atbPanel hidden" id="atbPanel">
+            <div class="atbSide">
+              <span class="atbSpd" id="atbHeroSpd">🧑100</span>
+              <div class="atbBar hero" id="atbHeroBar"><i id="atbHeroFill"></i></div>
+            </div>
+            <span class="atbNext hero" id="atbNextTxt">⚡你</span>
+            <div class="atbSide">
+              <div class="atbBar enemy" id="atbEnemyBar"><i id="atbEnemyFill"></i></div>
+              <span class="atbSpd" id="atbEnemySpd">👻70</span>
+            </div>
           </div>
-          <span class="atbNext hero" id="atbNextTxt">⚡你</span>
-          <div class="atbSide">
-            <div class="atbBar enemy" id="atbEnemyBar"><i id="atbEnemyFill"></i></div>
-            <span class="atbSpd" id="atbEnemySpd">👻70</span>
-          </div>
+          <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
         </div>
-        <div class="stageMsg"><span id="stageMsgTxt">點擊下方按鈕開始闖關！</span></div>
         <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
         <div class="doorWrap" id="doorWrap">
@@ -670,7 +673,7 @@ function updateUI(){
   document.getElementById('gearArm').textContent = `🛡️防${baseDef()}`;
   document.getElementById('gearSpd').textContent = `👟敏${baseSpd()}`;
   document.getElementById('gearPot').textContent = `🧪${S.potions||0}`;
-  document.getElementById('gearCoin').textContent = `💰 ${S.coins}`;
+  document.getElementById('gearCoin').textContent = `💰${S.coins}`;
 
   const chBar = document.getElementById('chargeBar');
   document.getElementById('chargeFill').style.width = Math.min(100, S.charge) + '%';
