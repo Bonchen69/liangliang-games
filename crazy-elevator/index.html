@@ -622,6 +622,154 @@ const ALL_UNITS = [{"n":1,"icon":"🧑‍🎤","en":"Describing People","zh":"�
 const SAVE_KEY = 'crazyElevatorDQ_full11_v1';
 const CAT_LABEL = { v:'單字', g:'文法', r:'課文', hw:'功課特訓' };
 
+/* ================= 劍橋 A2 Flyers 官方 2025 字表補充（96 單字＋22 文法） ================= */
+const FLYERS_EXTRA_VOCAB = {
+  1: [
+    ['belt', '腰帶', '➰'], ['bracelet', '手鍊', '💍'], ['necklace', '項鍊', '📿'],
+    ['sunglasses', '太陽眼鏡', '🕶️'], ['comb', '梳子（梳頭）', '🪮'], ['pyjamas', '睡衣', '🛌'],
+    ['spotted', '有斑點的', '🐄'], ['striped', '有條紋的', '🦓'], ['friendly', '友善的', '🤗'],
+    ['lazy', '懶惰的', '🦥']
+  ],
+  2: [
+    ['police officer', '警察', '👮'], ['ambulance', '救護車', '🚑'], ['college', '學院', '🏫'],
+    ['student', '學生', '🧑‍🎓'], ['meeting', '會議', '🧑‍💼'], ['business', '生意、事業', '💼'],
+    ['subject', '科目', '📚'], ['language', '語言', '🗣️']
+  ],
+  3: [
+    ['autumn', '秋天', '🍂'], ['winter', '冬天', '⛄'], ['midday', '中午', '🕛'],
+    ['midnight', '午夜', '🌙'], ['quarter', '一刻鐘；四分之一', '🕒'], ['timetable', '時間表', '🗓️'],
+    ['usually', '通常', '🔁'], ['twice', '兩次', '✌️']
+  ],
+  4: [
+    ['golf', '高爾夫球', '⛳'], ['ski', '滑雪', '🎿'], ['bicycle', '腳踏車', '🚲'],
+    ['gym', '健身房', '🏋️'], ['swing', '鞦韆；擺動', '🛝'], ['fast', '快的', '💨'],
+    ['enter', '參加（比賽）', '📝'], ['group', '小組', '👥']
+  ],
+  5: [
+    ['pop music', '流行音樂', '🎶'], ['rock music', '搖滾樂', '🎸'], ['cartoon', '卡通', '📺'],
+    ['magazine', '雜誌', '📰'], ['programme', '節目', '📻'], ['channel', '頻道', '📡'],
+    ['card', '卡片', '💌'], ['invitation', '邀請函', '✉️']
+  ],
+  6: [
+    ['skyscraper', '摩天大樓', '🏙️'], ['taxi', '計程車', '🚕'], ['railway', '鐵路', '🛤️'],
+    ['platform', '月台', '🚉'], ['passenger', '乘客', '🚶'], ['suitcase', '行李箱', '🧳'],
+    ['entrance', '入口', '🚪'], ['exit', '出口', '🚸'], ['journey', '旅程', '🗺️'],
+    ['tour', '觀光、遊覽', '🚌']
+  ],
+  7: [
+    ['environment', '環境', '🌳'], ['ocean', '海洋', '🌊'], ['desert', '沙漠', '🏜️'],
+    ['creature', '生物', '👾'], ['insect', '昆蟲', '🐜'], ['butterfly', '蝴蝶', '🦋'],
+    ['eagle', '老鷹', '🦅'], ['octopus', '章魚', '🐙'], ['online', '線上的', '💻']
+  ],
+  8: [
+    ['adventure', '冒險', '🧗'], ['camel', '駱駝', '🐫'], ['tent', '帳篷', '⛺'],
+    ['backpack', '背包', '🎒'], ['torch', '手電筒', '🔦'], ['search', '搜尋', '🔍'],
+    ['disappear', '消失', '🫥'], ['strange', '奇怪的', '❓']
+  ],
+  9: [
+    ['broken', '壞掉的', '💔'], ['heavy', '重的', '🏋️'], ['knife', '刀子', '🔪'],
+    ['wheel', '輪子', '🛞'], ['stamp', '郵票', '📮'], ['envelope', '信封', '✉️'],
+    ['shelf', '架子', '🗄️'], ['pocket', '口袋', '👖'], ['umbrella', '雨傘', '☂️']
+  ],
+  10: [
+    ['amazing', '太棒了、驚人的', '🤩'], ['wonderful', '美好的', '🌈'], ['interesting', '有趣的', '🧐'],
+    ['horrible', '糟糕的', '😖'], ['frightening', '令人害怕的', '👻'], ['sore', '痠痛的', '🤕'],
+    ['alone', '獨自的', '🧍'], ['unkind', '不友善的', '😒']
+  ],
+  11: [
+    ['newspaper', '報紙', '📰'], ['dictionary', '字典', '📕'], ['explain', '解釋', '🧑‍🏫'],
+    ['important', '重要的', '⭐'], ['whisper', '小聲說', '🤫'], ['remember', '記得', '🧠'],
+    ['forget', '忘記', '💭'], ['borrow', '借入', '🤲'], ['prefer', '比較喜歡', '👍'],
+    ['prepare', '準備', '📋']
+  ]
+};
+
+const FLYERS_EXTRA_GRAMMAR = {
+  1: [
+    { key:'fg_u1_1', label:'被動句＋描述外表', zh:'is combed / are worn', icon:'🪮', q:{ type:'spot', prompt:'🔍 下面四句意思都是「她的頭髮是媽媽梳的」，哪一句文法完全正確？', say:'Her hair is combed by Mum.', choices:['Her hair is combed by Mum.','Her hair is comb by Mum.','Her hair are combed by Mum.','Her hair combed by Mum.'], ans:'Her hair is combed by Mum.', explain:'hair 是不可數名詞用 is，被動語態要接過去分詞 combed。', sentence:'Her hair is combed by Mum.' }},
+    { key:'fg_u1_2', label:'被動句重組', zh:'太陽眼鏡是夏天戴的', icon:'🕶️', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'太陽眼鏡在夏天會被戴上。', ans:'Sunglasses are worn in summer.', explain:'Sunglasses 是複數名詞，現在式被動用 are worn。', sentence:'Sunglasses are worn in summer.' }}
+  ],
+  2: [
+    { key:'fg_u2_1', label:'間接問句＋職業', zh:'where the police officer works', icon:'👮', q:{ type:'spot', prompt:'🔍 下面四句意思都是「你能告訴我警察在哪裡工作嗎？」，哪一句文法完全正確？', say:'Could you tell me where the police officer works?', choices:['Could you tell me where the police officer works?','Could you tell me where does the police officer work?','Could you tell me where works the police officer?','Could you tell me where the police officer work?'], ans:'Could you tell me where the police officer works?', explain:'間接問句後面要用直述句語序（主詞＋動詞），且主詞是單數所以動詞加 s：works。', sentence:'Could you tell me where the police officer works?' }},
+    { key:'fg_u2_2', label:'間接問句重組', zh:'你知道會議何時開始嗎？', icon:'🧑‍💼', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確問句', zhHint:'你知道會議什麼時候開始嗎？', ans:'Do you know when the meeting starts?', explain:'間接問句：Do you know ＋ when ＋ 主詞 the meeting ＋ 動詞 starts?', sentence:'Do you know when the meeting starts?' }}
+  ],
+  3: [
+    { key:'fg_u3_1', label:'現在完成式＋yet', zh:'Have you ... yet?', icon:'🗓️', q:{ type:'spot', prompt:'🔍 下面四句意思都是「你寫完功課了嗎？」，哪一句文法完全正確？', say:'Have you finished your homework yet?', choices:['Have you finished your homework yet?','Have you finish your homework yet?','Did you finished your homework yet?','Have you finished your homework already yet?'], ans:'Have you finished your homework yet?', explain:'現在完成式疑問句用 Have + 主詞 + 過去分詞 (finished)，句尾搭配 yet 表示「還沒／已經……了嗎？」。', sentence:'Have you finished your homework yet?' }},
+    { key:'fg_u3_2', label:'現在完成式＋already', zh:'我已經整理好書包了', icon:'🎒', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'我已經打包好我的袋子了。', ans:'I have already packed my bag.', explain:'already 放在助動詞 have 和過去分詞 packed 中間：I have already packed my bag.', sentence:'I have already packed my bag.' }}
+  ],
+  4: [
+    { key:'fg_u4_1', label:'過去進行式＋while', zh:'was skiing while ... was riding', icon:'🎿', q:{ type:'spot', prompt:'🔍 下面四句意思都是「當我哥哥在騎腳踏車時，我正在滑雪」，哪一句文法完全正確？', say:'I was skiing while my brother was riding a bicycle.', choices:['I was skiing while my brother was riding a bicycle.','I was ski while my brother was riding a bicycle.','I were skiing while my brother was riding a bicycle.','I skiing while my brother riding a bicycle.'], ans:'I was skiing while my brother was riding a bicycle.', explain:'過去進行式結構為 was/were + V-ing；主詞 I 配 was skiing，my brother 配 was riding。', sentence:'I was skiing while my brother was riding a bicycle.' }},
+    { key:'fg_u4_2', label:'比賽用語重組', zh:'我們想要參加比賽', icon:'📝', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'我們想要參加這場比賽。', ans:'We want to enter the competition.', explain:'參加比賽的官方高頻搭配是 enter a/the competition。', sentence:'We want to enter the competition.' }}
+  ],
+  5: [
+    { key:'fg_u5_1', label:'副詞比較級', zh:'more loudly than', icon:'🎶', q:{ type:'spot', prompt:'🔍 下面四句意思都是「她唱得比我大聲」，哪一句文法完全正確？', say:'She sings more loudly than me.', choices:['She sings more loudly than me.','She sings loudlier than me.','She sings more loud than me.','She sing more loudly than me.'], ans:'She sings more loudly than me.', explain:'修飾動詞 sings 要用副詞 loudly，比較級是 more loudly than。', sentence:'She sings more loudly than me.' }},
+    { key:'fg_u5_2', label:'節慶句子重組', zh:'我寫了一張邀請函', icon:'✉️', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'我寄了一張邀請函給她。', ans:'I sent an invitation to her.', explain:'invitation 母音開頭用 an；寄給某人用 sent ... to her。', sentence:'I sent an invitation to her.' }}
+  ],
+  6: [
+    { key:'fg_u6_1', label:'關係子句 who', zh:'The man who is carrying...', icon:'🧳', q:{ type:'spot', prompt:'🔍 下面四句意思都是「提著行李箱的那個男人是一位乘客」，哪一句文法完全正確？', say:'The man who is carrying a suitcase is a passenger.', choices:['The man who is carrying a suitcase is a passenger.','The man which is carrying a suitcase is a passenger.','The man who carrying a suitcase is a passenger.','The man who is carrying a suitcase are a passenger.'], ans:'The man who is carrying a suitcase is a passenger.', explain:'先行詞 The man 是人，關係代名詞用 who；後面要有完整的 be 動詞 is carrying。', sentence:'The man who is carrying a suitcase is a passenger.' }},
+    { key:'fg_u6_2', label:'城市交通重組', zh:'火車在二號月台', icon:'🚉', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'這班火車停在二號月台。', ans:'The train is at platform two.', explain:'在某個月台用介系詞 at：at platform two。', sentence:'The train is at platform two.' }}
+  ],
+  7: [
+    { key:'fg_u7_1', label:'可能性 might', zh:'It might rain tomorrow.', icon:'🌳', q:{ type:'spot', prompt:'🔍 下面四句意思都是「明天可能會下雨」，哪一句文法完全正確？', say:'It might rain tomorrow.', choices:['It might rain tomorrow.','It might rains tomorrow.','It might to rain tomorrow.','It might raining tomorrow.'], ans:'It might rain tomorrow.', explain:'might 是情態助動詞（表示「可能」），後面一定要接原形動詞 rain！', sentence:'It might rain tomorrow.' }},
+    { key:'fg_u7_2', label:'未來式 will 重組', zh:'我們將會保護環境', icon:'🌊', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'我們明天會保護這個環境。', ans:'We will protect the environment tomorrow.', explain:'will 後面接原形動詞 protect。', sentence:'We will protect the environment tomorrow.' }}
+  ],
+  8: [
+    { key:'fg_u8_1', label:'建議 should', zh:'You should take a torch.', icon:'🔦', q:{ type:'spot', prompt:'🔍 下面四句意思都是「你應該帶一支手電筒進洞穴」，哪一句文法完全正確？', say:'You should take a torch into the cave.', choices:['You should take a torch into the cave.','You should to take a torch into the cave.','You should taking a torch into the cave.','You should takes a torch into the cave.'], ans:'You should take a torch into the cave.', explain:'should 是情態助動詞（表示「應該」），後面直接接原形動詞 take，不加 to！', sentence:'You should take a torch into the cave.' }},
+    { key:'fg_u8_2', label:'探險句子重組', zh:'請記得帶你的背包', icon:'🎒', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'請記得帶你的背包。', ans:'Please remember to bring your backpack.', explain:'remember to + 原形動詞表示「記得要做某事」。', sentence:'Please remember to bring your backpack.' }}
+  ],
+  9: [
+    { key:'fg_u9_1', label:'材質 be made of', zh:'The wheel is made of metal.', icon:'🛞', q:{ type:'spot', prompt:'🔍 下面四句意思都是「這個輪子是金屬做的」，哪一句文法完全正確？', say:'The wheel is made of metal.', choices:['The wheel is made of metal.','The wheel is make of metal.','The wheel made of metal.','The wheel are made of metal.'], ans:'The wheel is made of metal.', explain:'「由……製成」用 be made of；The wheel 是單數所以用 is made of。', sentence:'The wheel is made of metal.' }},
+    { key:'fg_u9_2', label:'日常用品重組', zh:'我忘記帶雨傘所以淋濕了', icon:'☂️', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'我忘記帶雨傘了，所以我淋濕了。', ans:'I forgot my umbrella, so I got wet.', explain:'過去式 forgot ＋ 連接詞 so ＋ 過去式 got wet。', sentence:'I forgot my umbrella, so I got wet.' }}
+  ],
+  10: [
+    { key:'fg_u10_1', label:'條件句 If＋should', zh:'If you have a sore throat...', icon:'🤕', q:{ type:'spot', prompt:'🔍 下面四句意思都是「如果你喉嚨痛，你應該吃點藥」，哪一句文法完全正確？', say:'If you have a sore throat, you should take some medicine.', choices:['If you have a sore throat, you should take some medicine.','If you has a sore throat, you should take some medicine.','If you have a sore throat, you should to take some medicine.','If you having a sore throat, you should take some medicine.'], ans:'If you have a sore throat, you should take some medicine.', explain:'If 條件子句用現在簡單式（you have），主句用 should ＋ 原形動詞 take。', sentence:'If you have a sore throat, you should take some medicine.' }},
+    { key:'fg_u10_2', label:'感受形容詞重組', zh:'那部電影令人害怕', icon:'👻', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確句子', zhHint:'那部電影非常令人害怕。', ans:'That movie was very frightening.', explain:'描述事物「令人害怕的」用 -ing 結尾的 frightening；描述人「感到害怕」才用 frightened。', sentence:'That movie was very frightening.' }}
+  ],
+  11: [
+    { key:'fg_u11_1', label:'附加問句', zh:"You like pop music, don't you?", icon:'🎶', q:{ type:'spot', prompt:'🔍 下面四句意思都是「你喜歡流行音樂，對吧？」，哪一句附加問句完全正確？', say:"You like pop music, don't you?", choices:["You like pop music, don't you?","You like pop music, aren't you?","You like pop music, doesn't you?","You like pop music, do you?"], ans:"You like pop music, don't you?", explain:'前句是一般動詞肯定句（You like），附加問句要用否定助動詞 don\'t you?。', sentence:"You like pop music, don't you?" }},
+    { key:'fg_u11_2', label:'常用動詞重組', zh:'我可以借你的字典嗎？', icon:'📕', q:{ type:'order', prompt:'🧩 句子重組：依序點選單字排出正確問句', zhHint:'我可以借你的字典嗎？', ans:'May I borrow your dictionary?', explain:'May I ＋ 原形動詞 borrow 表示禮貌請求「我可以借……嗎？」。', sentence:'May I borrow your dictionary?' }}
+  ]
+};
+
+(function appendFlyersExpansion(){
+  ALL_UNITS.forEach(u => {
+    const vList = FLYERS_EXTRA_VOCAB[u.n] || [];
+    vList.forEach((entry, idx) => {
+      const [w, zh, icon] = entry;
+      const key = 'fv_' + w.toLowerCase().replace(/[^a-z]+/g, '_');
+      if(u.items[key]) return;
+      const hasSpace = w.includes(' ');
+      let type = ['listen', 'choice', 'spell'][idx % 3];
+      if(hasSpace && type === 'spell') type = 'choice';
+      const othersZh = vList.filter((p, j) => j !== idx && p[1] !== zh).map(p => p[1]);
+      const othersW = vList.filter((p, j) => j !== idx && p[0] !== w).map(p => p[0]);
+      const rot = (arr, n) => arr.slice(n % arr.length).concat(arr.slice(0, n % arr.length));
+      const dz = rot(othersZh, idx * 3).slice(0, 3);
+      const dw = rot(othersW, idx * 2).slice(0, 3);
+      let q;
+      if(type === 'listen'){
+        q = { type:'listen', say:w, prompt:'🔊 聽一聽，選出你聽到的單字的中文意思', choices:[zh].concat(dz), ans:zh,
+          explain:`你聽到的是 ${w}，意思是「${zh}」。`, sentence:w };
+      } else if(type === 'choice'){
+        q = { type:'choice', prompt:`${icon} 選出中文意思是「${zh}」的英文單字`, choices:[w].concat(dw), ans:w,
+          explain:`${w} 的意思是「${zh}」。`, sentence:w };
+      } else {
+        const plain = w.toLowerCase();
+        const masked = plain.split('').map((c, i) => (i === 0 || i === plain.length - 1) ? c : '_').join(' ');
+        q = { type:'spell', say:w, prompt:`${icon} ${zh}：${masked}`, ans:plain,
+          explain:`${w}（${zh}）的拼法是 ${plain.split('').join('-')}。`, sentence:w };
+      }
+      u.items[key] = { cat:'v', label:`🌟 ${w}`, zh, icon, qs:[q] };
+    });
+
+    const gList = FLYERS_EXTRA_GRAMMAR[u.n] || [];
+    gList.forEach(g => {
+      if(u.items[g.key]) return;
+      u.items[g.key] = { cat:'g', label:`🌟 ${g.label}`, zh:g.zh, icon:g.icon, qs:[g.q] };
+    });
+  });
+})();
+
 /* 11 層樓獨立場景色系、專屬小怪與大頭目 */
 const FLOOR_CONFIGS = [
   { floor:11, theme:'劇院後台',   bg:['#1e0e1e','#2d1420','#120a0d'], floorC:['#5e3920','#26140b'], spot1:'rgba(254,240,138,.22)', spot2:'rgba(168,85,247,.20)', accent:'#881b2c', prop:'curtain',
@@ -689,7 +837,7 @@ function getArchetype(shape){
 function buildFloorRooms(fIdx){
   const cfg = FLOOR_CONFIGS[fIdx];
   const totalQs = getUnitQs(ALL_UNITS[fIdx]).length;
-  const corridorCount = totalQs >= 30 ? 8 : 6;
+  const corridorCount = 10;
   // Steep RPG scaling from 11F (fIdx=0) to 1F (fIdx=10) so build choices (ATK/DEF/SPD/HP) truly matter!
   const mobBaseHp = 450 + fIdx * 105 + Math.round(fIdx * fIdx * 4.5);
   const mobBaseAtk = 20 + fIdx * 4.6 + fIdx * fIdx * 0.08;
@@ -698,14 +846,14 @@ function buildFloorRooms(fIdx){
   const bossBaseSpd = 88 + fIdx * 9.0;
   const rooms = [];
   for(let i=0; i<corridorCount; i++){
-    if(i === 2 || i === 5) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
+    if(i === 2 || i === 5 || i === 8) rooms.push({ kind:'supply', icon:'🎁', name:'補給寶箱房' });
     else {
       const m = cfg.mobs[i % cfg.mobs.length];
       const arch = getArchetype(m.shape);
       const hp = Math.round((mobBaseHp + (i % 2 === 1 ? 120 : 0)) * arch.hpMult);
       const atk = Math.round(mobBaseAtk * arch.atkMult);
       const spd = Math.round(mobBaseSpd * arch.spdMult);
-      const ambush = (i === 1 || i === 4 || (i === 7));
+      const ambush = (i === 1 || i === 4 || i === 7);
       rooms.push({ kind:'enemy', mob:m, icon:m.icon, name:m.name, hp, atk, spd, archTag:arch.tag, ambush });
     }
   }
