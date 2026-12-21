@@ -901,6 +901,7 @@ function clearAllTimers(){
   if(typeof btRaf !== 'undefined' && btRaf){ cancelAnimationFrame(btRaf); btRaf = 0; }
   corridorWalkFx = 0; enemyEnterFx = 0; bossIntroFx = 0;
   heroFallAngle = 0; heroFallTarget = 0; reviveHeartProg = -1; reviveBeamFx = 0; heroStandHop = 0;
+  camZoom = 1; camTargetZoom = 1; hitStopTimer = 0; invertFlashFx = 0; glitchFx = 0; playerVfx = null; enemyVfx = null;
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
@@ -969,6 +970,31 @@ let beamFx=0, beamUlt=false, enemyHitFx=0, heroHitFx=0, walkFx=0, chestOpenFx=0;
 let heroEnterFx=0, enemyEnterFx=0, enemyEnterDur=0.85, enemyEnterStyle='rush', bossIntroFx=0, bossIntroStyle='', corridorWalkFx=0, transitioning=false;
 let enemyChargeFx=0, enemyAtkFx=0, enemyAtkUlt=false, enemyAtkCol='#f87171', enemyActing=false, stageShakeFx=0;
 let heroFallAngle=0, heroFallTarget=0, reviveHeartProg=-1, reviveBeamFx=0, heroStandHop=0;
+// Cinema 2D Max-Limit VFX State (Camera Zoom, Hit-Stop, Manga Flash, Glitch, Multi-Style Attacks)
+let camZoom=1, camTargetZoom=1, camFxX=0.5, camFxY=0.5, hitStopTimer=0, invertFlashFx=0, glitchFx=0;
+let playerVfx=null, enemyVfx=null, ultCycleIdx=0;
+const BOSS_VFX_MAP = {
+  '幻影國王':'C1', '午夜指揮家':'C1', '情緒迷霧魔導':'C1',
+  '超級警長機甲':'C2', '失控霓虹列車長':'C2', '瘋狂電梯終極主宰':'C2',
+  '時間守門巨像':'C3', '古代法老守衛':'C3',
+  '暗黑冠軍巨人':'C4', '星際重力魔像':'C4', '鋼鐵工匠巨獸':'C4'
+};
+const CLAW_MOBS = new Set(['theaterGhost','hauntedMirror','conductor','shadowBall','glovePuppet','dinoSkull','marionette','gearSpider','voltReaper']);
+function drawLightningBolt(c, x1, y1, x2, y2, col, width){
+  c.save();
+  c.globalCompositeOperation = 'lighter';
+  c.strokeStyle = col; c.lineWidth = width; c.lineCap = 'round';
+  c.shadowColor = col; c.shadowBlur = 22;
+  c.beginPath(); c.moveTo(x1, y1);
+  const segs = 7;
+  for(let i = 1; i < segs; i++){
+    const pp = i / segs;
+    c.lineTo(x1 + (x2 - x1) * pp + (Math.random() - 0.5) * 32, y1 + (y2 - y1) * pp + (Math.random() - 0.5) * 18);
+  }
+  c.lineTo(x2, y2); c.stroke();
+  c.strokeStyle = '#ffffff'; c.lineWidth = Math.max(2, width * 0.36); c.stroke();
+  c.restore();
+}
 
 const MOB_ENTER_STYLE = {
   ironGuard:'drop', terracotta:'drop', dinoSkull:'drop', pillBot:'drop', swatBot:'drop',
@@ -1636,12 +1662,23 @@ function showBossDefyQuote(boss, left){
 
 function resolveAttack(isUlt, mashHits){
   sfxLaser(isUlt); beamFx = 1.0; beamUlt = isUlt; enemyHitFx = 1.0;
+  // Trigger Max-2D Cinema Player Attack VFX (A1 Slash / A2 Starlight Meteor / A3 Hyper Railgun)!
+  const ultStyles = ['A1', 'A2', 'A3'];
+  const pStyle = isUlt
+    ? ultStyles[(ultCycleIdx++) % ultStyles.length]
+    : (S.weaponLv >= 6 ? 'A3_LITE' : S.weaponLv >= 3 ? 'A1_LITE' : 'NORM');
+  playerVfx = { id:pStyle, t0:performance.now(), dur: isUlt ? 1.45 : 0.78, hitDone:false };
+  camTargetZoom = isUlt ? 1.24 : 1.09; camFxX = 0.58; camFxY = 0.48;
+  stageShakeFx = isUlt ? 1.15 : 0.45;
+  if(isUlt){ hitStopTimer = 0.085; invertFlashFx = 1.0; }
+  sched(() => { camTargetZoom = 1.0; }, isUlt ? 950 : 420);
+
   const atk = baseAtk();
   const buffMult = S.atkBuff ? 1.5 : 1;
   if(S.atkBuff) S.atkBuff = false;
   const dmgNum = Math.round((isUlt ? atk * 2.4 + mashHits * 25 : atk) * buffMult);
   floatDmg = { txt: isUlt ? `${dmgNum} CRITICAL!` : (buffMult > 1 ? `💥 ${dmgNum}!` : `-${dmgNum}`), col: (isUlt || buffMult > 1) ? '#fde047' : '#7dd3fc', t0: performance.now() };
-  spawnBurst(cvW*0.58, cvH*0.42, isUlt ? '#fde047' : '#38bdf8', isUlt ? 28 : 16);
+  spawnBurst(cvW*0.58, cvH*0.42, isUlt ? '#fde047' : '#38bdf8', isUlt ? 36 : 20);
 
   if(isUlt){ S.charge = 0; S.coins += 45; }
   else { S.charge = Math.min(100, S.charge + (S.weaponLv >= 3 ? 60 : 50)); S.coins += 20; }
@@ -1821,21 +1858,32 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     enemyChargeFx = 1.0;
     enemyAtkUlt = skill.isUlt;
     enemyAtkCol = skill.col;
+    if(isBoss){
+      camTargetZoom = skill.isUlt ? 1.22 : 1.12; camFxX = 0.58; camFxY = 0.46;
+      if(skill.isUlt) glitchFx = 0.75;
+    }
     sfxEnemyCharge(skill.isUlt);
     setStageMsg(`${mobIcon} ${mobName} 使出「${skill.name}」！`);
   }, delayBefore);
 
-  // Phase 2: Launch visible attack animation from enemy toward hero!
+  // Phase 2: Launch visible Cinema 2D attack animation from enemy toward hero!
   sched(() => {
     if(!ROOM_TYPES[S.roomIdx] || S.phase !== 'battle'){
       const esb = document.getElementById('enemySkillBanner');
       if(esb) esb.classList.remove('show','ult');
-      enemyActing = false; updateUI(); return;
+      camTargetZoom = 1.0; enemyActing = false; updateUI(); return;
     }
     enemyChargeFx = 0;
     enemyAtkFx = 1.0;
-    stageShakeFx = skill.isUlt ? 1.0 : 0.7;
+    const eStyle = isBoss
+      ? (BOSS_VFX_MAP[mobName] || 'C1')
+      : (CLAW_MOBS.has(cur.mob && cur.mob.shape) ? 'B1' : 'B2');
+    enemyVfx = { id:eStyle, t0:performance.now(), dur: isBoss ? 1.55 : 0.95, isUlt:skill.isUlt, hitDone:false, sparks:0 };
+    camTargetZoom = isBoss ? 1.18 : 1.08; camFxX = 0.34; camFxY = 0.52;
+    stageShakeFx = isBoss ? 1.25 : 0.72;
+    if(isBoss){ glitchFx = 1.0; if(skill.isUlt) invertFlashFx = 0.9; }
     sfxEnemyAtk(skill.isUlt);
+    sched(() => { camTargetZoom = 1.0; }, isBoss ? 1150 : 650);
   }, delayBefore + 950);
 
   // Phase 3: Impact on hero & apply damage!
@@ -2770,11 +2818,33 @@ function drawStage(now){
       }
     }
   }
+  // Hit-Stop freeze frame for cinema impact!
+  if(hitStopTimer > 0){
+    hitStopTimer = Math.max(0, hitStopTimer - dt);
+    if(invertFlashFx > 0){
+      ctx.save();
+      ctx.fillStyle = `rgba(255,255,255,${Math.min(0.82, invertFlashFx * 0.82)})`;
+      ctx.fillRect(0, 0, cvW, cvH);
+      ctx.restore();
+      invertFlashFx = Math.max(0, invertFlashFx - dt * 5.5);
+    }
+    return;
+  }
+
+  // Smooth Cinema Camera Zoom interpolation
+  camZoom += (camTargetZoom - camZoom) * Math.min(1, dt * 8);
+
   ctx.clearRect(0,0,cvW,cvH);
   ctx.save();
+  if(Math.abs(camZoom - 1) > 0.002){
+    const fx = cvW * camFxX, fy = cvH * camFxY;
+    ctx.translate(fx, fy);
+    ctx.scale(camZoom, camZoom);
+    ctx.translate(-fx, -fy);
+  }
   if(stageShakeFx > 0.02){
-    const mag = stageShakeFx * (enemyAtkUlt ? 9 : 5);
-    ctx.translate((Math.random()-0.5)*mag*2, (Math.random()-0.5)*mag*1.4);
+    const mag = stageShakeFx * (enemyAtkUlt ? 11 : 6);
+    ctx.translate((Math.random()-0.5)*mag*2, (Math.random()-0.5)*mag*1.5);
   }
 
   // Per-floor themed backdrop
@@ -2823,6 +2893,60 @@ function drawStage(now){
     // Pillars on left/right
     ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(10, 0, 26, floorY); ctx.fillRect(cvW-36, 0, 26, floorY);
     ctx.fillStyle = cfg.accent; ctx.fillRect(10, floorY-14, 26, 6); ctx.fillRect(cvW-36, floorY-14, 26, 6);
+  }
+
+  // Background Full-Screen Terror Layers for Boss C1..C4 Ultimates!
+  if(enemyVfx){
+    const ep = (now - enemyVfx.t0) / 1000 / enemyVfx.dur;
+    if(ep >= 1){ enemyVfx = null; }
+    else if(enemyVfx.id.startsWith('C')){
+      const dark = Math.sin(Math.min(1, ep / 0.92) * Math.PI);
+      if(enemyVfx.id === 'C1'){
+        ctx.fillStyle = `rgba(10,0,12,${0.86 * dark})`; ctx.fillRect(0, 0, cvW, cvH);
+        const openP = Math.max(0, Math.min(1, (ep - 0.06) / 0.25));
+        const eyeY = cvH * 0.34;
+        ctx.save();
+        ctx.globalAlpha = dark;
+        ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 36;
+        ctx.fillStyle = '#450a0a'; ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cvW * 0.08, eyeY);
+        ctx.quadraticCurveTo(cvW * 0.5, eyeY - 110 * openP, cvW * 0.92, eyeY);
+        ctx.quadraticCurveTo(cvW * 0.5, eyeY + 110 * openP, cvW * 0.08, eyeY);
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+        if(openP > 0.22){
+          const irisR = 40 * openP;
+          const lookX = cvW * 0.5 - 30 * Math.min(1, ep * 1.5);
+          const lookY = eyeY + 14 * Math.min(1, ep * 1.5);
+          const ig = ctx.createRadialGradient(lookX, lookY, 3, lookX, lookY, irisR);
+          ig.addColorStop(0, '#fef08a'); ig.addColorStop(0.45, '#ef4444'); ig.addColorStop(1, '#7f1d1d');
+          ctx.fillStyle = ig; ctx.beginPath(); ctx.arc(lookX, lookY, irisR, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#050505';
+          ctx.beginPath(); ctx.ellipse(lookX, lookY, ep > 0.42 ? 6 : 16, irisR * 0.82, 0, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      } else if(enemyVfx.id === 'C2'){
+        ctx.fillStyle = `rgba(42,4,14,${0.78 * dark})`; ctx.fillRect(0, 0, cvW, cvH);
+        ctx.save(); ctx.globalAlpha = dark;
+        const my = cvH * 0.38 - ep * 32;
+        ctx.shadowColor = '#dc2626'; ctx.shadowBlur = 45;
+        const mg = ctx.createRadialGradient(cvW * 0.5, my, 10, cvW * 0.5, my, 82);
+        mg.addColorStop(0, '#fca5a5'); mg.addColorStop(0.55, '#dc2626'); mg.addColorStop(1, '#7f1d1d');
+        ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(cvW * 0.5, my, 78, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      } else if(enemyVfx.id === 'C3'){
+        ctx.fillStyle = `rgba(14,4,32,${0.84 * dark})`; ctx.fillRect(0, 0, cvW, cvH);
+      } else if(enemyVfx.id === 'C4'){
+        ctx.fillStyle = `rgba(8,5,24,${0.82 * dark})`; ctx.fillRect(0, 0, cvW, cvH);
+        ctx.save(); ctx.globalAlpha = dark;
+        const bhR = 22 + Math.sin(ep * Math.PI) * 46;
+        ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 36;
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.arc(cvW * 0.5, cvH * 0.34, bhR + 8, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = '#030108'; ctx.beginPath(); ctx.arc(cvW * 0.5, cvH * 0.34, bhR, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+      }
+    }
   }
 
   // Room Entity (Chest / Monster / Boss) with varied entrance animations!
@@ -2999,12 +3123,28 @@ function drawStage(now){
     }
   }
 
-  // Hero Explorer (extra energetic bobbing during walk-in, collapse rotation when KO, spring hop on revive!)
+  // Hero Explorer (dash + afterimages during A1 Slash, collapse rotation when KO, spring hop on revive!)
   const enterH = heroEnterFx * heroEnterFx;
   const walkBob = corridorWalkFx > 0 ? Math.abs(Math.sin(t * 16)) * 9 * corridorWalkFx : 0;
   const standHopY = heroStandHop > 0 ? Math.sin(heroStandHop * Math.PI) * 30 : 0;
-  const hx = cvW*0.25 - enterH*cvW*0.38 + (heroHitFx>0 ? Math.sin(now/20)*8 : 0);
+  let hx = cvW*0.25 - enterH*cvW*0.38 + (heroHitFx>0 ? Math.sin(now/20)*8 : 0);
   const hy = floorY + 38 - (heroFallAngle > 0.1 ? 0 : Math.abs(Math.sin(t*3))*3) - Math.sin(heroEnterFx*Math.PI)*14 - walkBob - standHopY;
+  if(playerVfx && (playerVfx.id === 'A1' || playerVfx.id === 'A1_LITE')){
+    const pp = (now - playerVfx.t0) / 1000 / playerVfx.dur;
+    if(pp < 1){
+      const dashTarget = ex - 64;
+      const origX = hx;
+      if(pp < 0.22) hx = origX + (dashTarget - origX) * (pp / 0.22);
+      else if(pp < 0.72) hx = dashTarget;
+      else hx = dashTarget + (origX - dashTarget) * ((pp - 0.72) / 0.28);
+      if(pp < 0.30){
+        ctx.save();
+        ctx.globalAlpha = 0.28; drawHero(origX + (hx - origX) * 0.35, hy, t);
+        ctx.globalAlpha = 0.52; drawHero(origX + (hx - origX) * 0.70, hy, t);
+        ctx.restore();
+      }
+    }
+  }
 
   // Radiant GREEN holy revive light pillar behind/around hero!
   if(reviveBeamFx > 0.02){
@@ -3063,55 +3203,163 @@ function drawStage(now){
     }
   }
 
-  // Player Energy Beam
-  if(beamFx > 0.02){
-    ctx.save(); ctx.globalAlpha = beamFx;
-    const gx = hx+34, gy = hy-44;
-    const col = beamUlt ? '#fde047' : (S.weaponLv>=4 ? '#f472b6' : S.weaponLv>=2 ? '#fbbf24' : '#38bdf8');
-    ctx.strokeStyle = col; ctx.lineWidth = beamUlt ? 20 : 10; ctx.lineCap = 'round';
-    ctx.shadowColor = col; ctx.shadowBlur = beamUlt ? 28 : 14;
-    ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(ex,ey-46); ctx.stroke();
-    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = beamUlt ? 8 : 4;
-    ctx.beginPath(); ctx.moveTo(gx,gy); ctx.lineTo(ex,ey-46); ctx.stroke();
-    ctx.restore();
+  // === MAX-2D ADDITIVE CINEMA PLAYER ATTACK VFX (A1 Slash / A2 Starlight Meteor / A3 Hyper Railgun) ===
+  if(playerVfx){
+    const pp = (now - playerVfx.t0) / 1000 / playerVfx.dur;
+    if(pp >= 1){ playerVfx = null; }
+    else {
+      const id = playerVfx.id;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if(id === 'A1' || id === 'A1_LITE'){
+        const slashes = id === 'A1'
+          ? [
+              { s:0.12, e:0.46, x1:ex-72, y1:ey-108, x2:ex+74, y2:ey-10, col:'#38bdf8', w:20 },
+              { s:0.24, e:0.58, x1:ex+76, y1:ey-112, x2:ex-74, y2:ey-12, col:'#f472b6', w:20 },
+              { s:0.38, e:0.74, x1:ex-98, y1:ey-62,  x2:ex+98, y2:ey-62, col:'#fde047', w:24 },
+              { s:0.50, e:0.90, x1:ex,    y1:ey-130, x2:ex,    y2:ey+12, col:'#fef08a', w:26 }
+            ]
+          : [
+              { s:0.10, e:0.55, x1:ex-60, y1:ey-95, x2:ex+62, y2:ey-15, col:'#38bdf8', w:15 },
+              { s:0.28, e:0.80, x1:ex+64, y1:ey-98, x2:ex-62, y2:ey-18, col:'#fde047', w:16 }
+            ];
+        slashes.forEach(sl => {
+          if(pp >= sl.s && pp <= sl.e){
+            const sp = (pp - sl.s) / (sl.e - sl.s);
+            ctx.globalAlpha = 1 - sp;
+            ctx.strokeStyle = sl.col; ctx.lineWidth = sl.w * (1 - sp * 0.45); ctx.lineCap = 'round';
+            ctx.shadowColor = sl.col; ctx.shadowBlur = 26;
+            ctx.beginPath(); ctx.moveTo(sl.x1, sl.y1); ctx.lineTo(sl.x2, sl.y2); ctx.stroke();
+            ctx.strokeStyle = '#ffffff'; ctx.lineWidth = Math.max(4, sl.w * 0.34); ctx.stroke();
+          }
+        });
+      } else if(id === 'A2'){
+        // 6 falling starlight comets + giant heavenly pillar!
+        for(let i = 0; i < 6; i++){
+          const st = i * 0.065;
+          if(pp > st && pp < st + 0.34){
+            const cp = (pp - st) / 0.34;
+            const cx = ex - 65 + i * 26 - (1 - cp) * 120;
+            const cy = (ey - 40) - (1 - cp) * 250;
+            ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10; ctx.shadowColor = '#fde047'; ctx.shadowBlur = 20;
+            ctx.beginPath(); ctx.moveTo(cx - 38, cy - 72); ctx.lineTo(cx, cy); ctx.stroke();
+            ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(cx, cy, 11, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+        if(pp > 0.38 && pp < 0.90){
+          const bp = (pp - 0.38) / 0.52;
+          const bw = 90 * Math.sin(bp * Math.PI);
+          const grd = ctx.createLinearGradient(ex - bw, 0, ex + bw, 0);
+          grd.addColorStop(0, 'rgba(56,189,248,0)'); grd.addColorStop(0.35, 'rgba(56,189,248,0.85)');
+          grd.addColorStop(0.5, 'rgba(255,255,255,0.98)'); grd.addColorStop(0.65, 'rgba(250,204,21,0.85)'); grd.addColorStop(1, 'rgba(250,204,21,0)');
+          ctx.fillStyle = grd; ctx.fillRect(ex - bw, 0, bw * 2, floorY + 26);
+        }
+      } else if(id === 'A3' || id === 'A3_LITE'){
+        const isBig = id === 'A3';
+        const gx = hx + 34, gy = hy - 44;
+        const alpha = Math.sin(pp * Math.PI);
+        ctx.globalAlpha = Math.min(1, alpha * 1.4);
+        ctx.strokeStyle = isBig ? '#fde047' : '#38bdf8';
+        ctx.lineWidth = (isBig ? 52 : 24) * alpha; ctx.lineCap = 'round';
+        ctx.shadowColor = isBig ? '#fde047' : '#38bdf8'; ctx.shadowBlur = 32;
+        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(isBig ? cvW + 30 : ex, ey - 50); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = (isBig ? 20 : 9) * alpha; ctx.stroke();
+        drawLightningBolt(ctx, gx, gy, ex, ey - 50, isBig ? '#fde047' : '#67e8f9', isBig ? 6 : 4);
+      } else {
+        // Upgraded crisp additive normal beam + shock ring
+        const gx = hx + 34, gy = hy - 44;
+        const alpha = 1 - pp;
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 14 * alpha; ctx.lineCap = 'round';
+        ctx.shadowColor = '#38bdf8'; ctx.shadowBlur = 20;
+        ctx.beginPath(); ctx.moveTo(gx, gy); ctx.lineTo(ex, ey - 48); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 5 * alpha; ctx.stroke();
+        ctx.beginPath(); ctx.arc(ex, ey - 48, 12 + pp * 48, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    }
   }
 
-  // Enemy / Boss Attack Animation (beam + shockwave + claw slash on hero!)
-  if(enemyAtkFx > 0.02){
-    const prog = 1 - enemyAtkFx; // 0 -> 1
-    const sx = ex - 22, sy = ey - 46;
-    const tx = hx + 4, ty = hy - 34;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, enemyAtkFx * 1.45);
-    const col = enemyAtkUlt ? '#fde047' : (enemyAtkCol || '#f87171');
-    const outerCol = enemyAtkUlt ? '#ef4444' : col;
-    ctx.strokeStyle = outerCol;
-    ctx.lineWidth = enemyAtkUlt ? 24 : 13;
-    ctx.lineCap = 'round';
-    ctx.shadowColor = outerCol;
-    ctx.shadowBlur = enemyAtkUlt ? 30 : 16;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
-    ctx.strokeStyle = '#fff';
-    ctx.lineWidth = enemyAtkUlt ? 9 : 4.5;
-    ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(tx, ty); ctx.stroke();
-
-    // Traveling energy orb
-    const ox = sx + (tx - sx) * Math.min(1, prog * 1.35);
-    const oy = sy + (ty - sy) * Math.min(1, prog * 1.35);
-    ctx.fillStyle = col;
-    ctx.beginPath(); ctx.arc(ox, oy, enemyAtkUlt ? 22 : 14, 0, Math.PI*2); ctx.fill();
-
-    // Impact ring & diagonal slash lines on hero
-    const ringR = 14 + prog * (enemyAtkUlt ? 76 : 52);
-    ctx.strokeStyle = col;
-    ctx.lineWidth = enemyAtkUlt ? 6 : 3.5;
-    ctx.beginPath(); ctx.arc(tx, ty, ringR, 0, Math.PI*2); ctx.stroke();
-    if(enemyAtkUlt){
-      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.moveTo(tx-38, ty-34); ctx.lineTo(tx+38, ty+34); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(tx+34, ty-34); ctx.lineTo(tx-34, ty+34); ctx.stroke();
+  // === MAX-2D CINEMA ENEMY & FULL-SCREEN TERROR BOSS VFX (B1/B2 & C1..C4) ===
+  if(enemyVfx){
+    const ep = (now - enemyVfx.t0) / 1000 / enemyVfx.dur;
+    if(ep < 1){
+      const id = enemyVfx.id;
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      if(id === 'B1'){
+        // 3 crimson-purple claw slashes ripping across hero!
+        [-22, 0, 22].forEach((off, idx) => {
+          const lp = Math.max(0, Math.min(1, (ep - idx * 0.10) * 2.1));
+          if(lp > 0){
+            ctx.globalAlpha = 1 - ep * 0.8;
+            ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+            ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 20;
+            const x1 = hx + 44 + off, y1 = hy - 84 + off * 0.45;
+            ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 - 92 * lp, y1 + 92 * lp); ctx.stroke();
+            ctx.strokeStyle = '#fecaca'; ctx.lineWidth = 3.5; ctx.stroke();
+          }
+        });
+      } else if(id === 'B2'){
+        // 4 curving homing energy orbs!
+        for(let i = 0; i < 4; i++){
+          const st = i * 0.11;
+          if(ep > st && ep < st + 0.46){
+            const bp = (ep - st) / 0.46;
+            const arc = (i % 2 === 0 ? -1 : 1) * (58 + i * 14);
+            const ox = ex + (hx - ex) * bp;
+            const oy = (ey - 55) + ((hy - 34) - (ey - 55)) * bp + Math.sin(bp * Math.PI) * arc;
+            ctx.shadowColor = '#f97316'; ctx.shadowBlur = 20;
+            ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(ox, oy, 13, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      } else if(id === 'C1' && ep > 0.32 && ep < 0.90){
+        const bp = (ep - 0.32) / 0.58;
+        ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 44 * Math.sin(bp * Math.PI); ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 34;
+        ctx.beginPath(); ctx.moveTo(cvW * 0.46, cvH * 0.36); ctx.lineTo(hx, hy - 36); ctx.stroke();
+        ctx.globalCompositeOperation = 'source-over';
+        ctx.strokeStyle = '#09090b'; ctx.lineWidth = 14 * Math.sin(bp * Math.PI); ctx.stroke();
+      } else if(id === 'C2' && ep > 0.20 && ep < 0.88){
+        for(let i = 0; i < 7; i++){
+          const bx = cvW * (0.10 + i * 0.13);
+          if(ep > 0.20 + i * 0.055 && ep < 0.50 + i * 0.055){
+            drawLightningBolt(ctx, bx + 16, 0, bx - 10, floorY + 34, i % 2 === 0 ? '#a855f7' : '#fde047', 10);
+          }
+        }
+      } else if(id === 'C3'){
+        const crP = Math.min(1, ep / 0.38);
+        ctx.strokeStyle = '#c084fc'; ctx.lineWidth = 3.5; ctx.shadowColor = '#a855f7'; ctx.shadowBlur = 18;
+        [[cvW*0.5,cvH*0.4,cvW*0.06,cvH*0.08],[cvW*0.5,cvH*0.4,cvW*0.94,cvH*0.14],[cvW*0.5,cvH*0.4,cvW*0.10,cvH*0.86],[cvW*0.5,cvH*0.4,cvW*0.90,cvH*0.84],[cvW*0.5,cvH*0.4,cvW*0.46,0]].forEach(([x1,y1,x2,y2]) => {
+          const mx = x1 + (x2 - x1) * 0.5 + 16, my = y1 + (y2 - y1) * 0.5 - 12;
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (mx - x1) * crP, y1 + (my - y1) * crP); ctx.lineTo(x1 + (x2 - x1) * crP, y1 + (y2 - y1) * crP); ctx.stroke();
+        });
+        if(ep > 0.42 && ep < 0.88){
+          const cp = (ep - 0.42) / 0.46;
+          [-40, 0, 40].forEach(off => {
+            ctx.globalAlpha = 1 - cp * 0.65;
+            ctx.strokeStyle = '#9333ea'; ctx.lineWidth = 26; ctx.lineCap = 'round';
+            ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 26;
+            ctx.beginPath(); ctx.moveTo(cvW, off + 36); ctx.lineTo(cvW * (1 - cp * 1.35), cvH * 0.68 + off); ctx.stroke();
+            ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 8; ctx.stroke();
+          });
+        }
+      } else if(id === 'C4' && ep > 0.24 && ep < 0.92){
+        for(let i = 0; i < 8; i++){
+          const st = 0.24 + i * 0.05;
+          if(ep > st && ep < st + 0.36){
+            const mp = (ep - st) / 0.36;
+            const mx = cvW * (0.18 + i * 0.13) - mp * 150;
+            const my = -30 + mp * (cvH + 60);
+            ctx.strokeStyle = '#f97316'; ctx.lineWidth = 24; ctx.lineCap = 'round';
+            ctx.shadowColor = '#ef4444'; ctx.shadowBlur = 24;
+            ctx.beginPath(); ctx.moveTo(mx + 52, my - 88); ctx.lineTo(mx, my); ctx.stroke();
+            ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(mx, my, 12, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+      ctx.restore();
     }
-    ctx.restore();
   }
 
   particles = particles.filter(p => p.life > 0);
@@ -3135,16 +3383,28 @@ function drawStage(now){
     } else floatDmg = null;
   }
 
-  // Subtle red impact flash overlay during enemy attack
-  if(enemyAtkFx > 0.25){
+  // Post-processing: Manga Impact Flash + RGB Chromatic Glitch Scanlines (Boss Terror!)
+  if(invertFlashFx > 0.02){
     ctx.save();
-    ctx.fillStyle = enemyAtkUlt ? 'rgba(250,204,21,0.16)' : 'rgba(239,68,68,0.18)';
+    ctx.fillStyle = `rgba(255,255,255,${Math.min(0.75, invertFlashFx * 0.75)})`;
     ctx.fillRect(0, 0, cvW, cvH);
+    ctx.restore();
+  }
+  if(glitchFx > 0.04){
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    for(let k = 0; k < 5; k++){
+      const gy = Math.random() * cvH, gh = 3 + Math.random() * 14;
+      ctx.fillStyle = k % 2 === 0 ? `rgba(239,68,68,${0.32 * glitchFx})` : `rgba(56,189,248,${0.30 * glitchFx})`;
+      ctx.fillRect(0, gy, cvW, gh);
+    }
     ctx.restore();
   }
 
   ctx.restore();
 
+  if(invertFlashFx>0) invertFlashFx = Math.max(0, invertFlashFx - dt * 4.5);
+  if(glitchFx>0) glitchFx = Math.max(0, glitchFx - dt * 1.4);
   if(beamFx>0) beamFx = Math.max(0, beamFx-0.055);
   if(enemyHitFx>0) enemyHitFx = Math.max(0, enemyHitFx-0.05);
   if(heroHitFx>0) heroHitFx = Math.max(0, heroHitFx-0.04);
