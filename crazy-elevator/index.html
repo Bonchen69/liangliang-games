@@ -949,15 +949,10 @@ function clearAllTimers(){
 function defaultState(){
   return { playerName:'', floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], attempts:[], qStats:{}, mockHistory:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
-const UK_US_PAIRS = [['colour','color'],['favourite','favorite'],['centre','center'],['theatre','theater'],['metre','meter'],['kilometre','kilometer'],['travelling','traveling'],['grey','gray'],['programme','program'],['spelt','spelled'],['learnt','learned'],['neighbour','neighbor'],['practise','practice']];
 function acceptSpelling(given, ans){
   const g = String(given || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const a = String(ans || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  if(g === a) return true;
-  for(const [uk, us] of UK_US_PAIRS){
-    if((a === uk && g === us) || (a === us && g === uk)) return true;
-  }
-  return false;
+  return g === a;
 }
 function diffSpellingHtml(given, ans){
   const g = String(given || '').trim().toLowerCase(), a = String(ans || '').trim().toLowerCase();
@@ -1687,7 +1682,7 @@ function openQuiz(isUlt, mode, wrongTarget){
     mg.append(colL, colR); body.append(mg);
   } else if(q.type === 'spell'){
     const ansClean = String(q.ans).trim().toLowerCase();
-    prompt.innerHTML = `${q.prompt}<div style="font-size:12.5px;color:#fde68a;margin-top:5px;font-weight:800">💡 請依序點字母，拼出<b>完整單字</b>（共 ${ansClean.length} 個字母，英／美拼法皆接受）</div>`;
+    prompt.innerHTML = `${q.prompt}<div style="font-size:12.5px;color:#fde68a;margin-top:5px;font-weight:800">💡 請依序點字母，拼出<b>完整單字</b>（共 ${ansClean.length} 個字母）</div>`;
     const extra = 'abcdefghijklmnopqrstuvwxyz'.split('').filter(c => !ansClean.includes(c));
     const pool = shuffle(ansClean.split('').concat(shuffle(extra).slice(0,2)));
     let picked = []; const slots = document.createElement('div'); slots.className='spellSlots';
