@@ -565,10 +565,10 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   <div class="modal">
     <div class="tag">🛗 電梯樓層選擇</div>
     <h2 style="margin:0 0 4px;font-size:18px;color:#fef08a">切換已解鎖的關卡</h2>
+    <div id="floorHeroBadge" style="font-size:12.5px;font-weight:800;color:#93c5fd;margin-bottom:2px">🧒 本次冒險紀錄：小勇者</div>
     <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">只開放先前已經到達過的樓層，裝備與答對紀錄都會保留</div>
     <div class="floorGrid" id="floorSelectGrid"></div>
     <button class="primaryBtn goGreen" id="openChapBtn">📖 故事回顧</button>
-    <button class="primaryBtn" id="changeNameBtn" style="background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#93c5fd;margin-top:6px">✏️ 更改主角名字（<span id="curHeroNameLbl">小勇者</span>）</button>
     <button class="primaryBtn" id="closeFloorSelectBtn">關閉</button>
   </div>
 </div>
@@ -579,9 +579,9 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div class="tag ult">✨ 歡迎來到瘋狂電梯</div>
     <div style="font-size:44px;line-height:1.15;margin:4px 0">🛗🧒✨</div>
     <h2 id="nameModalTitle" style="margin:0 0 4px;font-size:21px;color:#fef08a">你叫什麼名字呢？</h2>
-    <div id="nameModalSub" style="font-size:13px;color:#cbd5e1;line-height:1.45">輸入你的名字或暱稱，成為這場英文冒險的主角！</div>
+    <div id="nameModalSub" style="font-size:13px;color:#cbd5e1;line-height:1.45">輸入你的名字成為本次冒險的主角！<br><span style="color:#fde68a;font-size:12px">訂好後本次紀錄就綁定這個名字，無法再更改喔</span></div>
     <input type="text" id="playerNameInput" class="nameInput" maxlength="12" placeholder="輸入你的名字（例如：小明、Leo）" autocomplete="off">
-    <button class="primaryBtn goGreen" id="nameConfirmBtn">🚀 開始冒險！</button>
+    <button class="primaryBtn goGreen" id="nameConfirmBtn">🚀 決定名字，開始冒險！</button>
     <button class="nameSkipBtn" id="nameSkipBtn">先用「小勇者」開始</button>
   </div>
 </div>
@@ -4462,20 +4462,14 @@ function renderShop(){
   });
 }
 
-function openNamePrompt(isRename, onDone){
+function openNamePrompt(onDone){
   const ov = document.getElementById('nameOverlay');
   const inp = document.getElementById('playerNameInput');
-  const title = document.getElementById('nameModalTitle');
-  const sub = document.getElementById('nameModalSub');
   const okBtn = document.getElementById('nameConfirmBtn');
   const skipBtn = document.getElementById('nameSkipBtn');
-  title.textContent = isRename ? '✏️ 更改主角名字' : '你叫什麼名字呢？';
-  sub.textContent = isRename ? '輸入新的名字，故事與對話都會馬上跟著更新！' : '輸入你的名字或暱稱，成為這場英文冒險的主角！';
-  okBtn.textContent = isRename ? '✅ 儲存新名字' : '🚀 開始冒險！';
-  skipBtn.textContent = isRename ? '取消' : '先用「小勇者」開始';
-  inp.value = S.playerName || '';
+  inp.value = '';
   ov.classList.remove('hidden');
-  setTimeout(() => { try{ inp.focus(); inp.select(); }catch(_){} }, 60);
+  setTimeout(() => { try{ inp.focus(); }catch(_){} }, 60);
   const finish = (val) => {
     const clean = String(val || '').replace(/[<>]/g, '').trim().slice(0, 12);
     S.playerName = clean || '小勇者';
@@ -4487,10 +4481,7 @@ function openNamePrompt(isRename, onDone){
     if(onDone) onDone();
   };
   okBtn.onclick = () => finish(inp.value);
-  skipBtn.onclick = () => {
-    if(isRename){ ov.classList.add('hidden'); inp.blur(); return; }
-    finish('小勇者');
-  };
+  skipBtn.onclick = () => finish('小勇者');
   inp.onkeydown = (e) => {
     if(e.key === 'Enter'){ e.preventDefault(); finish(inp.value); }
   };
@@ -4499,15 +4490,11 @@ function openNamePrompt(isRename, onDone){
 document.getElementById('gearCoin').onclick = () => openShop();
 document.getElementById('closeShopBtn').onclick = () => document.getElementById('shopOverlay').classList.add('hidden');
 document.getElementById('floorHexBtn').onclick = () => {
-  const lbl = document.getElementById('curHeroNameLbl');
-  if(lbl) lbl.textContent = heroName();
+  const b = document.getElementById('floorHeroBadge');
+  if(b) b.textContent = `🧒 本次冒險紀錄：${heroName()}`;
   openFloorSelector();
 };
 document.getElementById('openChapBtn').onclick = () => { document.getElementById('floorSelectOverlay').classList.add('hidden'); openChapters(); };
-document.getElementById('changeNameBtn').onclick = () => {
-  document.getElementById('floorSelectOverlay').classList.add('hidden');
-  openNamePrompt(true, () => setStageMsg(`✨ 主角名字已更新為「${heroName()}」！`));
-};
 document.getElementById('closeChapBtn').onclick = () => document.getElementById('chapOverlay').classList.add('hidden');
 document.getElementById('closeFloorSelectBtn').onclick = () => document.getElementById('floorSelectOverlay').classList.add('hidden');
 document.getElementById('listBtn').onclick = () => { renderListModal(); document.getElementById('listOverlay').classList.remove('hidden'); };
@@ -4519,7 +4506,7 @@ document.getElementById('resetBtn').onclick = () => {
     S = defaultState(); S.muted = keepMute; muted = keepMute;
     ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
     setStageMsg('已重置！請輸入你的名字，從 11F 劇院後台（Unit 1）重新出發！');
-    openNamePrompt(false, () => playStory(['intro']));
+    openNamePrompt(() => playStory(['intro']));
   }
 };
 document.getElementById('endBtn').onclick = () => {
@@ -4528,7 +4515,7 @@ document.getElementById('endBtn').onclick = () => {
   S = defaultState(); S.muted = keepMute; muted = keepMute;
   ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
   setStageMsg('已重置！請輸入你的名字，從 11F 劇院後台（Unit 1）重新出發！');
-  openNamePrompt(false, () => playStory(['intro']));
+  openNamePrompt(() => playStory(['intro']));
 };
 
 /* Restore contextual message & pending ambush cleanly on page reload */
@@ -4548,7 +4535,7 @@ document.getElementById('endBtn').onclick = () => {
     if(pending.length) setTimeout(() => playStory(pending), 350);
   };
   if(!S.playerName){
-    openNamePrompt(false, startPending);
+    openNamePrompt(startPending);
   } else {
     startPending();
   }
