@@ -4803,12 +4803,34 @@ function renderListModal(){
   } else if(listTab === 'parent'){
     document.getElementById('listTag').textContent = `👪 ${heroName()} 家長學習戰報`;
     if(!parentUnlocked){
-      const a = 7 + Math.floor(Math.random() * 6), b = 4 + Math.floor(Math.random() * 5);
-      document.getElementById('listTitle').textContent = '🔒 家長專屬區域（避免誤觸）';
-      bodyEl.innerHTML = `<div class="qbCard" style="text-align:center"><p>請回答簡單算術解鎖家長戰報：</p><div style="font-size:22px;font-weight:900;color:#fde047;margin:6px 0">${a} × ${b} = ?</div><input id="pGateInp" type="number" class="typeInput" style="max-width:160px;margin:0 auto 8px" /><br><button id="pGateBtn" class="primaryBtn goGreen" style="max-width:180px;margin:0 auto">🔓 解鎖家長戰報</button></div>`;
+      const kind = Math.floor(Math.random() * 3);
+      let gateQ = '', gateAns = 0;
+      if(kind === 0){
+        // 一元一次方程式：kx - c = rhs
+        const k = 3 + Math.floor(Math.random() * 5);
+        const x = 11 + Math.floor(Math.random() * 14);
+        const c = 7 + Math.floor(Math.random() * 15);
+        gateQ = `解方程式：${k}x - ${c} = ${k * x - c}，請問 x = ?`;
+        gateAns = x;
+      } else if(kind === 1){
+        // 二位數進階乘法
+        const a = 17 + Math.floor(Math.random() * 13);
+        const b = 13 + Math.floor(Math.random() * 12);
+        gateQ = `${a} × ${b} = ?`;
+        gateAns = a * b;
+      } else {
+        // 平方與次方運算
+        const n = 12 + Math.floor(Math.random() * 6);
+        const p = 3 + Math.floor(Math.random() * 3);
+        const sup = p === 3 ? '³' : p === 4 ? '⁴' : '⁵';
+        gateQ = `${n}² - 2${sup} = ?`;
+        gateAns = n * n - Math.pow(2, p);
+      }
+      document.getElementById('listTitle').textContent = '🔒 家長專屬區域（大人限定驗證）';
+      bodyEl.innerHTML = `<div class="qbCard" style="text-align:center"><p>請回答國中程度數學題以解鎖家長戰報：</p><div style="font-size:20px;font-weight:900;color:#fde047;margin:8px 0">${gateQ}</div><input id="pGateInp" type="number" class="typeInput" style="max-width:160px;margin:0 auto 8px" /><br><button id="pGateBtn" class="primaryBtn goGreen" style="max-width:180px;margin:0 auto">🔓 解鎖家長戰報</button></div>`;
       setTimeout(() => {
         const gb = document.getElementById('pGateBtn'), gi = document.getElementById('pGateInp');
-        if(gb) gb.onclick = () => { if(Number(gi.value) === a * b){ parentUnlocked = true; renderListModal(); } else { gi.value=''; sfxHurt(); } };
+        if(gb) gb.onclick = () => { if(gi.value.trim() !== '' && Number(gi.value) === gateAns){ parentUnlocked = true; renderListModal(); } else { gi.value=''; sfxHurt(); } };
         if(gi) gi.onkeydown = e => { if(e.key === 'Enter' && gb) gb.click(); };
       }, 40);
       return;
