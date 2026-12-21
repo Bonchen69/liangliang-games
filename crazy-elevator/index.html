@@ -11,6 +11,10 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#090c14;color:#f8fafc;font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;touch-action:manipulation;-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior:none}
 button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
+.nameInput{width:100%;padding:12px 14px;margin:10px 0 6px;border-radius:12px;border:2px solid #facc15;background:#0f172a;color:#fef08a;font-size:18px;font-weight:900;text-align:center;outline:none;user-select:text;-webkit-user-select:text;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
+.nameInput:focus{border-color:#fde047;box-shadow:0 0 0 3px rgba(250,204,21,.28),inset 0 2px 6px rgba(0,0,0,.5)}
+.nameInput::placeholder{color:#64748b;font-weight:700;font-size:15px}
+.nameSkipBtn{width:100%;margin-top:7px;padding:9px;border-radius:11px;background:rgba(30,41,59,.85);border:1.5px solid #475569;color:#cbd5e1;font-size:13.5px;font-weight:800}
 .hidden{display:none!important}
 
 #app{max-width:540px;height:100vh;height:100dvh;margin:0 auto;display:flex;flex-direction:column;background:linear-gradient(180deg,#111624 0%,#0b0f19 100%);border-left:2px solid #28334a;border-right:2px solid #28334a;position:relative;overflow:hidden}
@@ -381,7 +385,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         </div>
         <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
         <div class="bossIntroBanner" id="bossIntroBanner"><div class="bibBox"><div class="bibTag" id="bibTag">🔥 BOSS 登場</div><div class="bibName" id="bibName">👑 幻影國王</div><div class="bibLine" id="bibLine">「來挑戰吧！」</div></div></div>
-        <div class="heroShoutBanner" id="heroShoutBanner"><div class="hsbBox"><div class="hsbWho">💚 亮亮復活！</div><div class="hsbText" id="hsbText">「我還沒輸！英文不會打倒我的！」</div></div></div>
+        <div class="heroShoutBanner" id="heroShoutBanner"><div class="hsbBox"><div class="hsbWho" id="hsbWho">💚 勇者復活！</div><div class="hsbText" id="hsbText">「我還沒輸！英文不會打倒我的！」</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
         <div class="doorWrap" id="doorWrap">
           <div class="doorHalf left"></div>
@@ -527,7 +531,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 <div class="overlay hidden" id="chapOverlay">
   <div class="modal">
     <div class="tag">📖 故事回顧</div>
-    <h2 style="margin:0 0 4px;font-size:18px;color:#fef08a">亮亮的瘋狂電梯冒險</h2>
+    <h2 id="chapTitle" style="margin:0 0 4px;font-size:18px;color:#fef08a">瘋狂電梯冒險</h2>
     <div style="font-size:12px;color:#94a3b8">已解鎖的章節可以隨時重看</div>
     <div class="chapGrid" id="chapGrid"></div>
     <button class="primaryBtn" id="closeChapBtn">關閉</button>
@@ -564,7 +568,21 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">只開放先前已經到達過的樓層，裝備與答對紀錄都會保留</div>
     <div class="floorGrid" id="floorSelectGrid"></div>
     <button class="primaryBtn goGreen" id="openChapBtn">📖 故事回顧</button>
+    <button class="primaryBtn" id="changeNameBtn" style="background:linear-gradient(180deg,#2563eb,#1d4ed8);border-color:#93c5fd;margin-top:6px">✏️ 更改主角名字（<span id="curHeroNameLbl">小勇者</span>）</button>
     <button class="primaryBtn" id="closeFloorSelectBtn">關閉</button>
+  </div>
+</div>
+
+<!-- Player Name Input Modal -->
+<div class="overlay hidden" id="nameOverlay">
+  <div class="modal ultMode">
+    <div class="tag ult">✨ 歡迎來到瘋狂電梯</div>
+    <div style="font-size:44px;line-height:1.15;margin:4px 0">🛗🧒✨</div>
+    <h2 id="nameModalTitle" style="margin:0 0 4px;font-size:21px;color:#fef08a">你叫什麼名字呢？</h2>
+    <div id="nameModalSub" style="font-size:13px;color:#cbd5e1;line-height:1.45">輸入你的名字或暱稱，成為這場英文冒險的主角！</div>
+    <input type="text" id="playerNameInput" class="nameInput" maxlength="12" placeholder="輸入你的名字（例如：小明、Leo）" autocomplete="off">
+    <button class="primaryBtn goGreen" id="nameConfirmBtn">🚀 開始冒險！</button>
+    <button class="nameSkipBtn" id="nameSkipBtn">先用「小勇者」開始</button>
   </div>
 </div>
 
@@ -906,13 +924,20 @@ function clearAllTimers(){
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['nameOverlay','ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
 
 function defaultState(){
-  return { floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { playerName:'', floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+}
+function heroName(){
+  const n = (S && typeof S.playerName === 'string') ? S.playerName.trim() : '';
+  return n || '小勇者';
+}
+function subName(str){
+  return String(str || '').replace(/亮亮/g, heroName());
 }
 function loadState(){
   try{
@@ -949,6 +974,7 @@ function loadState(){
     s.maxFloorIdx = Math.max(s.maxFloorIdx, s.floorIdx, badgeMax);
     s.ambushPending = !!s.ambushPending;
     s.muted = !!s.muted;
+    s.playerName = (typeof s.playerName === 'string') ? s.playerName.trim().slice(0, 12) : '';
     const curR = rooms[s.roomIdx];
     if(s.phase === 'battle' && (!s.enemyMaxHp || s.enemyMaxHp <= 0 || !s.enemyHp || s.enemyHp <= 0)){
       s.enemyMaxHp = curR.hp || 450; s.enemyHp = s.enemyMaxHp;
@@ -1036,7 +1062,7 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
+  return ['nameOverlay','quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -1682,7 +1708,7 @@ function isBossWeak(){
 let bossDefyTimer = null;
 function showBossDefyQuote(boss, left){
   const lines = BOSS_DEFY_LINES[boss.name] || ['「呼…還有 {n} 題沒完成，我不會輕易倒下的！」'];
-  const text = lines[Math.floor(Math.random() * lines.length)].replace(/\{n\}/g, left);
+  const text = subName(lines[Math.floor(Math.random() * lines.length)].replace(/\{n\}/g, left));
   const bib = document.getElementById('bossIntroBanner');
   document.getElementById('bibTag').textContent = `💦 虛弱硬撐 · 還剩 ${left} 題未完成`;
   document.getElementById('bibName').textContent = `${boss.icon} ${boss.name}`;
@@ -1948,11 +1974,11 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       setTimeout(() => beep(140, 0.28, 'triangle', 0.12, -70), 160);
       if(S.lives > 1){
         reviving = true;
-        setStageMsg('😵 亮亮倒下了……快看！復活愛心飛來了！');
+        setStageMsg(`😵 ${heroName()}倒下了……快看！復活愛心飛來了！`);
       } else {
         defeated = true;
         S.hp = 0;
-        setStageMsg('💔 亮亮倒下了……復活心已經用完了……');
+        setStageMsg(`💔 ${heroName()}倒下了……復活心已經用完了……`);
       }
     } else if(isAmbush){
       setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
@@ -2030,10 +2056,12 @@ function playHeroReviveSequence(isAmbush, rawAtk, mobName){
   sched(() => {
     heroFallTarget = 0;
     heroStandHop = 1.0;
-    const shout = REVIVE_SHOUTS[Math.floor(Math.random() * REVIVE_SHOUTS.length)];
+    const shout = subName(REVIVE_SHOUTS[Math.floor(Math.random() * REVIVE_SHOUTS.length)]);
+    const hsbWho = document.getElementById('hsbWho');
+    if(hsbWho) hsbWho.textContent = `💚 ${heroName()}復活！`;
     document.getElementById('hsbText').textContent = shout;
     document.getElementById('heroShoutBanner').classList.add('show');
-    setStageMsg(`💚 亮亮站起來了！${shout}（剩 💗${S.lives}）`);
+    setStageMsg(`💚 ${heroName()}站起來了！${shout}（剩 💗${S.lives}）`);
     sfxChest();
   }, 2150);
 
@@ -2423,15 +2451,16 @@ function storyNext(){
   elL.classList.toggle('talk', ln.s === 'l'); elL.classList.toggle('dim', !!ln.s && ln.s !== 'l' && ln.s !== 'c');
   elR.classList.toggle('talk', ln.s === 'r'); elR.classList.toggle('dim', !!ln.s && ln.s !== 'r' && ln.s !== 'c');
   const whoEl = document.getElementById('storyWho');
-  whoEl.textContent = ln.w || '旁白';
-  whoEl.className = 'storyWho' + (WHO_STYLE[ln.w] ? ' ' + WHO_STYLE[ln.w] : (/頭目|國王|巨人|法老|巨獸|魔導|指揮家|列車長|魔像|機甲/.test(ln.w || '') ? ' villain' : ''));
+  const rawW = ln.w || '旁白';
+  whoEl.textContent = subName(rawW);
+  whoEl.className = 'storyWho' + (WHO_STYLE[rawW] ? ' ' + WHO_STYLE[rawW] : (/頭目|國王|巨人|法老|巨獸|魔導|指揮家|列車長|魔像|機甲/.test(rawW) ? ' villain' : ''));
   document.getElementById('storyProg').textContent = `${st.idx + 1} / ${st.lines.length}`;
   const ov = document.getElementById('storyOverlay');
   if(ln.fx === 'shake'){ ov.classList.remove('shake'); void ov.offsetWidth; ov.classList.add('shake'); sfxBossWarn(); }
   else if(ln.fx === 'flash'){ const fl = document.getElementById('storyFlash'); fl.classList.add('on'); setTimeout(() => fl.classList.remove('on'), 90); sfxChest(); }
   else sfxStep();
   // Typewriter effect
-  const txtEl = document.getElementById('storyText'); const full = ln.t || ''; let n = 0;
+  const txtEl = document.getElementById('storyText'); const full = subName(ln.t || ''); let n = 0;
   txtEl.textContent = ''; st.typing = true; clearInterval(st.timer);
   st.timer = setInterval(() => {
     n += 1; txtEl.textContent = full.slice(0, n);
@@ -2441,14 +2470,14 @@ function storyNext(){
 function storyTap(){
   const st = storyState; if(!st) return;
   ensureAudio();
-  if(st.typing){ clearInterval(st.timer); st.typing = false; document.getElementById('storyText').textContent = st.lines[st.idx].t || ''; return; }
+  if(st.typing){ clearInterval(st.timer); st.typing = false; document.getElementById('storyText').textContent = subName(st.lines[st.idx].t || ''); return; }
   storyNext();
 }
 function playStoryExitWalk(){
   const cfg = curCfg(), u = curUnit();
   corridorWalkFx = 1.0;
   heroEnterFx = 1.0;
-  setStageMsg(`🚶 亮亮走進 ${cfg.floor}F ${cfg.theme}（Unit ${u.n}）…`);
+  setStageMsg(`🚶 ${heroName()}走進 ${cfg.floor}F ${cfg.theme}（Unit ${u.n}）…`);
   sfxStep();
   sched(() => { sfxStep(); spawnBurst(cvW*0.18, cvH*0.72, '#cbd5e1', 5); }, 280);
   sched(() => { sfxStep(); spawnBurst(cvW*0.23, cvH*0.72, '#cbd5e1', 5); }, 560);
@@ -2472,6 +2501,8 @@ function storyClose(){
   }, 320);
 }
 function openChapters(){
+  const ct = document.getElementById('chapTitle');
+  if(ct) ct.textContent = `${heroName()}的瘋狂電梯冒險`;
   const grid = document.getElementById('chapGrid'); grid.innerHTML = '';
   const chapters = [{ title:STORY_TITLES.intro, keys:['intro'] }];
   for(let i = 0; i < 11; i++){
@@ -2530,7 +2561,7 @@ function playBossTransformCutscene(r, onDone){
   dlg.classList.remove('bossReady');
   spk.className = 'btSpeaker';
   spk.textContent = '🐉 瘋狂電梯終極主宰';
-  line.textContent = data.taunt;
+  line.textContent = subName(data.taunt);
   badge.textContent = `⚠️ ${curCfg().floor}F 魔王誕生 · ${data.item} ${data.itemName}`;
   progFill.style.width = '0%';
 
@@ -2803,8 +2834,8 @@ function drawBossOnCanvas(targetCtx, boss, x, y, t){
 function showGrandVictory(){
   sfxWin();
   document.getElementById('endTag').textContent = '11 層樓全制霸 🏆';
-  document.getElementById('endTitle').textContent = '🎉 亮亮成功逃出瘋狂電梯！';
-  document.getElementById('endBody').innerHTML = `亮亮從 <b>11F（Unit 1）</b> 一路直闖 <b>1F（Unit 11）</b>，打敗了全部 11 位大頭目，並 100% 掌握 <b>279 題</b> Flyers+ 英文挑戰，平安回到補習班一樓！<br><br>🔦 武器 Lv.${S.weaponLv} · 🛡️ 防具 Lv.${S.armorLv} · 👟 鞋子 Lv.${S.shoeLv} · 💰 ${S.coins}<br><span style="color:#fde68a">📖 可以在左上角樓層選單「故事回顧」重看整個冒險！</span>`;
+  document.getElementById('endTitle').textContent = `🎉 ${heroName()}成功逃出瘋狂電梯！`;
+  document.getElementById('endBody').innerHTML = `<b>${heroName()}</b>從 <b>11F（Unit 1）</b> 一路直闖 <b>1F（Unit 11）</b>，打敗了全部 11 位大頭目，並 100% 掌握 <b>279 題</b> Flyers+ 英文挑戰，平安回到補習班一樓！<br><br>🔦 武器 Lv.${S.weaponLv} · 🛡️ 防具 Lv.${S.armorLv} · 👟 鞋子 Lv.${S.shoeLv} · 💰 ${S.coins}<br><span style="color:#fde68a">📖 可以在左上角樓層選單「故事回顧」重看整個冒險！</span>`;
   document.getElementById('endBtn').textContent = '🔄 重新挑戰 11 層大樓';
   document.getElementById('endOverlay').classList.remove('hidden');
 }
@@ -4431,10 +4462,52 @@ function renderShop(){
   });
 }
 
+function openNamePrompt(isRename, onDone){
+  const ov = document.getElementById('nameOverlay');
+  const inp = document.getElementById('playerNameInput');
+  const title = document.getElementById('nameModalTitle');
+  const sub = document.getElementById('nameModalSub');
+  const okBtn = document.getElementById('nameConfirmBtn');
+  const skipBtn = document.getElementById('nameSkipBtn');
+  title.textContent = isRename ? '✏️ 更改主角名字' : '你叫什麼名字呢？';
+  sub.textContent = isRename ? '輸入新的名字，故事與對話都會馬上跟著更新！' : '輸入你的名字或暱稱，成為這場英文冒險的主角！';
+  okBtn.textContent = isRename ? '✅ 儲存新名字' : '🚀 開始冒險！';
+  skipBtn.textContent = isRename ? '取消' : '先用「小勇者」開始';
+  inp.value = S.playerName || '';
+  ov.classList.remove('hidden');
+  setTimeout(() => { try{ inp.focus(); inp.select(); }catch(_){} }, 60);
+  const finish = (val) => {
+    const clean = String(val || '').replace(/[<>]/g, '').trim().slice(0, 12);
+    S.playerName = clean || '小勇者';
+    save();
+    ov.classList.add('hidden');
+    inp.blur();
+    ensureAudio();
+    sfxChest();
+    if(onDone) onDone();
+  };
+  okBtn.onclick = () => finish(inp.value);
+  skipBtn.onclick = () => {
+    if(isRename){ ov.classList.add('hidden'); inp.blur(); return; }
+    finish('小勇者');
+  };
+  inp.onkeydown = (e) => {
+    if(e.key === 'Enter'){ e.preventDefault(); finish(inp.value); }
+  };
+}
+
 document.getElementById('gearCoin').onclick = () => openShop();
 document.getElementById('closeShopBtn').onclick = () => document.getElementById('shopOverlay').classList.add('hidden');
-document.getElementById('floorHexBtn').onclick = () => openFloorSelector();
+document.getElementById('floorHexBtn').onclick = () => {
+  const lbl = document.getElementById('curHeroNameLbl');
+  if(lbl) lbl.textContent = heroName();
+  openFloorSelector();
+};
 document.getElementById('openChapBtn').onclick = () => { document.getElementById('floorSelectOverlay').classList.add('hidden'); openChapters(); };
+document.getElementById('changeNameBtn').onclick = () => {
+  document.getElementById('floorSelectOverlay').classList.add('hidden');
+  openNamePrompt(true, () => setStageMsg(`✨ 主角名字已更新為「${heroName()}」！`));
+};
 document.getElementById('closeChapBtn').onclick = () => document.getElementById('chapOverlay').classList.add('hidden');
 document.getElementById('closeFloorSelectBtn').onclick = () => document.getElementById('floorSelectOverlay').classList.add('hidden');
 document.getElementById('listBtn').onclick = () => { renderListModal(); document.getElementById('listOverlay').classList.remove('hidden'); };
@@ -4445,8 +4518,8 @@ document.getElementById('resetBtn').onclick = () => {
     const keepMute = muted;
     S = defaultState(); S.muted = keepMute; muted = keepMute;
     ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
-    setStageMsg('已重置！從 11F 劇院後台（Unit 1）重新出發！');
-    playStory(['intro']);
+    setStageMsg('已重置！請輸入你的名字，從 11F 劇院後台（Unit 1）重新出發！');
+    openNamePrompt(false, () => playStory(['intro']));
   }
 };
 document.getElementById('endBtn').onclick = () => {
@@ -4454,8 +4527,8 @@ document.getElementById('endBtn').onclick = () => {
   const keepMute = muted;
   S = defaultState(); S.muted = keepMute; muted = keepMute;
   ROOM_TYPES = buildFloorRooms(0); save(); updateUI();
-  setStageMsg('已重置！從 11F 劇院後台（Unit 1）重新出發！');
-  playStory(['intro']);
+  setStageMsg('已重置！請輸入你的名字，從 11F 劇院後台（Unit 1）重新出發！');
+  openNamePrompt(false, () => playStory(['intro']));
 };
 
 /* Restore contextual message & pending ambush cleanly on page reload */
@@ -4466,12 +4539,19 @@ document.getElementById('endBtn').onclick = () => {
   else if(S.phase === 'cleared') setStageMsg('✅ 本房已清理！點擊下方前進下一房！');
   else setStageMsg(`🚪 ${cfg.floor}F ${cfg.theme}（Unit ${curUnit().n}）· 點擊下方開始闖關！`);
   updateUI();
-  if(S.ambushPending && S.phase === 'battle') sched(() => showAmbushAlert(cur), 200);
-  // First-time story: prologue (and current floor's chapter for existing saves)
-  const pending = [];
-  if(!storySeen('intro')) pending.push('intro');
-  if(S.floorIdx > 0 && !storySeen('f' + S.floorIdx)) pending.push('f' + S.floorIdx);
-  if(pending.length) setTimeout(() => playStory(pending), 350);
+  const startPending = () => {
+    if(S.ambushPending && S.phase === 'battle') sched(() => showAmbushAlert(cur), 200);
+    // First-time story: prologue (and current floor's chapter for existing saves)
+    const pending = [];
+    if(!storySeen('intro')) pending.push('intro');
+    if(S.floorIdx > 0 && !storySeen('f' + S.floorIdx)) pending.push('f' + S.floorIdx);
+    if(pending.length) setTimeout(() => playStory(pending), 350);
+  };
+  if(!S.playerName){
+    openNamePrompt(false, startPending);
+  } else {
+    startPending();
+  }
 })();
 
 /* 鎖定 iPad / 手機 Safari 雙指縮放、雙擊放大與桌面快捷鍵縮放 */
