@@ -262,6 +262,22 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .upgLvRow{display:inline-flex;align-items:center;gap:8px;background:rgba(15,23,42,.88);border:1.5px solid #facc15;border-radius:99px;padding:4px 14px;font-size:14px;font-weight:900;color:#fef08a;margin-bottom:4px}
 .upgName{font-size:21px;font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(250,204,21,.6);margin:2px 0}
 .upgStat{font-size:13.5px;font-weight:800;color:#86efac;margin-bottom:6px}
+/* Full-Screen Boss Transformation Cutscene (Transformers / Sailor Moon style!) */
+.btOverlay{position:fixed;inset:0;z-index:32;background:#05030d;display:flex;flex-direction:column;overflow:hidden}
+#btCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.btFlash{position:absolute;inset:0;background:#ffffff;opacity:0;pointer-events:none;z-index:3;transition:opacity .55s ease}
+.btFlash.on{opacity:.96;transition:opacity .05s}
+.btTop{position:relative;z-index:4;display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 10px 0}
+.btBadge{background:rgba(88,28,135,.88);border:1.5px solid #c084fc;color:#f3e8ff;border-radius:99px;padding:4px 12px;font-size:12px;font-weight:900;letter-spacing:.5px}
+.btSkip{background:rgba(15,23,42,.85);border:1.5px solid #64748b;color:#e2e8f0;border-radius:99px;padding:6px 13px;font-size:12.5px;font-weight:900}
+.btBottom{position:relative;z-index:4;margin-top:auto;padding:10px 12px max(14px,env(safe-area-inset-bottom))}
+.btDialog{background:rgba(8,10,22,.92);border:2.5px solid #a855f7;border-radius:16px;padding:13px 15px 11px;box-shadow:0 10px 34px rgba(0,0,0,.85),0 0 24px rgba(168,85,247,.5)}
+.btDialog.bossReady{border-color:#facc15;box-shadow:0 10px 34px rgba(0,0,0,.9),0 0 28px rgba(250,204,21,.65)}
+.btSpeaker{display:inline-block;background:linear-gradient(180deg,#a855f7,#6b21a8);color:#fff;font-size:12.5px;font-weight:900;padding:2px 11px;border-radius:99px;margin-bottom:5px}
+.btSpeaker.gold{background:linear-gradient(180deg,#facc15,#d97706);color:#1c1917}
+.btLine{font-size:clamp(15px,4.2vw,18px);font-weight:900;color:#f8fafc;line-height:1.5;min-height:2.8em}
+.btBar{height:5px;background:rgba(255,255,255,.15);border-radius:99px;overflow:hidden;margin-top:8px}
+.btBar i{display:block;height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7,#fde047)}
 
 /* Treasure Chest 4-Choice Reward Grid */
 .supplyGrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 4px}
@@ -459,6 +475,23 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <h2 style="margin:0 0 2px;color:#fef08a;font-size:20px">請選擇一項強化獎勵</h2>
     <div id="supplyCountNote" style="font-size:12px;color:#cbd5e1;font-weight:800;margin-bottom:4px">四項上限皆 Lv.8（全 11 層共 22 個寶箱，無法全滿請自由搭配流派！）</div>
     <div class="supplyGrid" id="supplyGrid"></div>
+  </div>
+</div>
+
+<!-- Boss Transformation Cutscene Overlay -->
+<div class="btOverlay hidden" id="bossTransOverlay">
+  <canvas id="btCanvas"></canvas>
+  <div class="btFlash" id="btFlash"></div>
+  <div class="btTop">
+    <span class="btBadge" id="btBadge">⚡ 暗影魔化變身中…</span>
+    <button class="btSkip" id="btSkipBtn">跳過 ⏭</button>
+  </div>
+  <div class="btBottom">
+    <div class="btDialog" id="btDialog">
+      <span class="btSpeaker" id="btSpeaker">🐉 瘋狂電梯終極主宰</span>
+      <div class="btLine" id="btLine">哼哼哼……</div>
+      <div class="btBar"><i id="btProgFill"></i></div>
+    </div>
   </div>
 </div>
 
@@ -849,12 +882,13 @@ function clearAllTimers(){
   if(esb) esb.classList.remove('show','ult');
   const bib = document.getElementById('bossIntroBanner');
   if(bib) bib.classList.remove('show','scary','funny');
+  if(typeof btRaf !== 'undefined' && btRaf){ cancelAnimationFrame(btRaf); btRaf = 0; }
   corridorWalkFx = 0; enemyEnterFx = 0; bossIntroFx = 0;
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['ambushOverlay','supplyOverlay','upgradeOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
@@ -958,7 +992,7 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
+  return ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -1215,29 +1249,33 @@ function enterRoom(idx){
   const isMobRoom = (r.kind === 'enemy');
   const bIntro = isBossRoom ? (BOSS_INTROS[(r.mob && r.mob.name) || ''] || { style:'dragonDescent', cls:'scary', tag:'🔥 BOSS 登場', line:'「準備好接受挑戰了嗎！」' }) : null;
 
+  if(isBossRoom){
+    sched(() => {
+      dw.classList.remove('showPlaque'); dw.classList.remove('closed');
+      const df = document.getElementById('doorFlash'); df.classList.add('on');
+      sched(() => df.classList.remove('on'), 180);
+      sfxDoorSlide(true); heroEnterFx = 1.0;
+      playBossTransformCutscene(r, () => {
+        transitioning = false;
+        enemyActing = false;
+        enemyChargeFx = 0; enemyAtkFx = 0; stageShakeFx = 0; bossIntroFx = 0; enemyEnterFx = 0;
+        const esb = document.getElementById('enemySkillBanner');
+        if(esb) esb.classList.remove('show','ult');
+        const bib = document.getElementById('bossIntroBanner');
+        if(bib) bib.classList.remove('show','scary','funny');
+        if(S.ambushPending) showAmbushAlert(r);
+        else updateUI();
+      });
+    }, 1050);
+    return;
+  }
+
   sched(() => {
     dw.classList.remove('showPlaque'); dw.classList.remove('closed');
     const df = document.getElementById('doorFlash'); df.classList.add('on');
     sched(() => df.classList.remove('on'), 180);
     sfxDoorSlide(true); heroEnterFx = 1.0; walkFx = 1.0;
-    if(isBossRoom){
-      enemyEnterStyle = bIntro.style;
-      bossIntroStyle = bIntro.style;
-      enemyEnterDur = 1.95;
-      enemyEnterFx = 1.0;
-      bossIntroFx = 1.0;
-      sfxEnemyEnter(bIntro.style, true);
-      const bib = document.getElementById('bossIntroBanner');
-      document.getElementById('bibTag').textContent = bIntro.tag;
-      document.getElementById('bibName').textContent = `${r.icon} ${(r.mob && r.mob.name) || r.name}`;
-      document.getElementById('bibLine').textContent = bIntro.line;
-      bib.className = 'bossIntroBanner show' + (bIntro.cls ? ' ' + bIntro.cls : '');
-      if(['sirenDrop','dunkSlam','dragonDescent','hammerBonk'].includes(bIntro.style)){
-        sched(() => { stageShakeFx = 0.85; spawnBurst(cvW*0.58, cvH*0.60, '#fde047', 22); }, 580);
-      } else if(bIntro.style === 'spotlightFlash' || bIntro.style === 'gravityWarp'){
-        sched(() => { spawnBurst(cvW*0.58, cvH*0.52, '#c084fc', 20); }, 520);
-      }
-    } else if(isMobRoom){
+    if(isMobRoom){
       enemyEnterStyle = MOB_ENTER_STYLE[(r.mob && r.mob.shape) || ''] || 'rush';
       bossIntroStyle = '';
       enemyEnterDur = 0.88;
@@ -1248,7 +1286,7 @@ function enterRoom(idx){
     }
   }, 1050);
 
-  const finishMs = isBossRoom ? 3050 : (isMobRoom ? 1850 : 1420);
+  const finishMs = isMobRoom ? 1850 : 1420;
   sched(() => {
     transitioning = false;
     enemyActing = false;
@@ -2208,6 +2246,310 @@ function openChapters(){
 document.getElementById('storyOverlay').addEventListener('click', e => { if(e.target.id !== 'storySkip') storyTap(); });
 document.getElementById('storySkip').addEventListener('click', e => { e.stopPropagation(); storyClose(); });
 
+/* ==================== 魔王暗影變身過場動畫（6.5~8秒 變形金剛/美少女戰士式演出） ==================== */
+const BOSS_TRANSFORM_DATA = [
+  { item:'👑', itemName:'道具紙皇冠', taunt:'「哼哼哼…亮亮，以為走到劇院盡頭就過關了嗎？看我把這頂紙皇冠變成你的噩夢！」', morph:'紫藍暗影能量注入紙皇冠，布料與金紙瘋狂膨脹變形！' },
+  { item:'🚨', itemName:'桌上的小警燈', taunt:'「竟然還敢往下層跑？這顆小小的警燈，馬上就會變成最強的守衛機甲！」', morph:'小警燈吸收整層電流，金屬裝甲與機械手腳接連展開！' },
+  { item:'⏰', itemName:'舊鬧鐘', taunt:'「你的考試時間不多囉！看我把這顆舊鬧鐘魔化成時間巨像，把你永遠困住！」', morph:'時鐘齒輪在紫藍光渦中加速旋轉，巨大石臂破空長出！' },
+  { item:'🏆', itemName:'角落的舊獎盃', taunt:'「哈哈哈！這座沒人要的舊獎盃，就讓它變成一百連勝的暗黑巨人來收拾你！」', morph:'舊獎盃吞噬全場陰影，巨漢身軀與鐵拳轟然成形！' },
+  { item:'🪄', itemName:'斷掉的指揮棒', taunt:'「來聽聽這首停不下來的惡夢交響曲吧！指揮棒——暗影覺醒！」', morph:'樂譜與音符被吸入紫光旋渦，午夜指揮家華麗現身！' },
+  { item:'🚃', itemName:'玩具小列車', taunt:'「想搭車逃去 1 樓？我把這台玩具列車變成失控霓虹列車長，誰都別想上車！」', morph:'霓虹軌道能量狂湧而入，鋼鐵車頭與雙臂高速變形！' },
+  { item:'🪐', itemName:'小行星模型', taunt:'「宇宙的重力可是很沉重的喔！行星模型——吸收暗物質，進化吧！」', morph:'周圍星塵被吸入紫藍黑洞，星際魔像重裝組裝完成！' },
+  { item:'🏺', itemName:'迷你小陶像', taunt:'「古老的詛咒可不是鬧著玩的！這尊迷你石像，即將甦醒成千年法老守衛！」', morph:'黃金沙塵與紫藍咒文交織，法老王座與權杖拔地而起！' },
+  { item:'🔩', itemName:'生鏽小螺絲', taunt:'「只剩三層了就想得意？一顆小螺絲，就夠我造出鋼鐵工匠巨獸把門焊死！」', morph:'滿地齒輪與鐵塊飛旋合體，巨獸軀幹與巨鎚轟隆誕生！' },
+  { item:'🔮', itemName:'小玻璃彈珠', taunt:'「明天就是 Flyers 考試了，你一定很害怕吧？玻璃珠——吞噬他的勇氣！」', morph:'幽藍迷霧狂湧進玻璃珠，詭異魔導師緩緩展開雙臂！' },
+  { item:'🛗', itemName:'瘋狂電梯核心', taunt:'「終於走到 1 樓了，亮亮！這次我不派手下了——我要親手解放電梯核心的真身！」', morph:'整棟 11 層大樓的紫藍能量全部匯聚，終極主宰龍翼張開！' }
+];
+let btRaf = 0;
+function playBossTransformCutscene(r, onDone){
+  const ov = document.getElementById('bossTransOverlay');
+  const bcv = document.getElementById('btCanvas');
+  const fl = document.getElementById('btFlash');
+  const badge = document.getElementById('btBadge');
+  const spk = document.getElementById('btSpeaker');
+  const line = document.getElementById('btLine');
+  const dlg = document.getElementById('btDialog');
+  const progFill = document.getElementById('btProgFill');
+  const skipBtn = document.getElementById('btSkipBtn');
+
+  const data = BOSS_TRANSFORM_DATA[S.floorIdx] || BOSS_TRANSFORM_DATA[0];
+  const boss = r.mob;
+  const bIntro = BOSS_INTROS[(boss && boss.name) || ''] || { line:'「準備好接受挑戰了嗎！」', tag:'🔥 BOSS 降臨' };
+
+  ov.classList.remove('hidden');
+  dlg.classList.remove('bossReady');
+  spk.className = 'btSpeaker';
+  spk.textContent = '🐉 瘋狂電梯終極主宰';
+  line.textContent = data.taunt;
+  badge.textContent = `⚠️ ${curCfg().floor}F 魔王誕生 · ${data.item} ${data.itemName}`;
+  progFill.style.width = '0%';
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = window.innerWidth, h = window.innerHeight;
+  bcv.width = Math.round(w * dpr); bcv.height = Math.round(h * dpr);
+  const bc = bcv.getContext('2d');
+  bc.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+  const TOTAL_SEC = 7.6;
+  const t0 = performance.now();
+  let stage = 0; // 0:taunt, 1:infect, 2:morph, 3:reveal
+  let finished = false;
+
+  // Swirling energy ribbons & orbs sucked inward during transformation
+  const orbs = Array.from({length: 36}, (_, i) => ({
+    ang: (i / 36) * Math.PI * 2,
+    dist: 120 + (i % 5) * 42,
+    sp: 1.8 + (i % 4) * 0.65,
+    col: i % 3 === 0 ? '#a855f7' : i % 3 === 1 ? '#38bdf8' : '#fde047',
+    sz: 3 + (i % 4) * 2
+  }));
+
+  function finishCutscene(){
+    if(finished) return;
+    finished = true;
+    cancelAnimationFrame(btRaf);
+    btRaf = 0;
+    ov.classList.add('hidden');
+    if(onDone) onDone();
+  }
+  skipBtn.onclick = () => finishCutscene();
+
+  // Stage 0 sound: ominous boss laugh/warn
+  sfxBossWarn();
+
+  function frame(now){
+    if(finished) return;
+    const el = (now - t0) / 1000;
+    const t = now / 1000;
+    progFill.style.width = Math.min(100, (el / TOTAL_SEC) * 100).toFixed(1) + '%';
+
+    // Stage transitions + SFX
+    if(stage === 0 && el >= 2.0){
+      stage = 1;
+      badge.textContent = `🟣 紫藍暗影感染：${data.itemName} 正在異變！`;
+      line.textContent = data.morph;
+      beep(210, 0.35, 'sawtooth', 0.12, 180);
+      setTimeout(() => beep(320, 0.35, 'sawtooth', 0.12, 240), 320);
+    } else if(stage === 1 && el >= 3.7){
+      stage = 2;
+      badge.textContent = '⚡ 吸收周圍能量 · 變形合體中！';
+      // Rising Transformer-style mechanical power-up arpeggio
+      [260, 330, 415, 520, 660, 820].forEach((f, idx) => {
+        setTimeout(() => { if(!finished) beep(f, 0.16, 'sawtooth', 0.11, 90); }, idx * 280);
+      });
+    } else if(stage === 2 && el >= 5.7){
+      stage = 3;
+      fl.classList.add('on');
+      setTimeout(() => fl.classList.remove('on'), 180);
+      sfxWin();
+      beep(110, 0.45, 'square', 0.14, -45);
+      badge.textContent = `${bIntro.tag || '🔥 BOSS 降臨'} · ${r.icon} ${boss.name}`;
+      dlg.classList.add('bossReady');
+      spk.className = 'btSpeaker gold';
+      spk.textContent = `${r.icon} ${boss.name}`;
+      line.textContent = bIntro.line;
+    }
+    if(el >= TOTAL_SEC){ finishCutscene(); return; }
+
+    bc.clearRect(0, 0, w, h);
+    bc.save();
+
+    // Screen shake during infection & morphing & reveal boom
+    const shakeMag = stage === 1 ? 4 : stage === 2 ? 7 * ((el - 3.7) / 2.0) : (stage === 3 && el < 6.2 ? 12 * (1 - (el - 5.7) / 0.5) : 0);
+    if(shakeMag > 0.3){
+      bc.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
+    }
+
+    // Dramatic dark-fantasy backdrop
+    const bg = bc.createRadialGradient(w * 0.5, h * 0.44, 20, w * 0.5, h * 0.44, Math.max(w, h) * 0.72);
+    if(stage === 3){
+      bg.addColorStop(0, boss.aura || '#a855f7');
+      bg.addColorStop(0.45, '#1e1033');
+      bg.addColorStop(1, '#05030d');
+    } else {
+      bg.addColorStop(0, stage >= 1 ? '#3b0764' : '#1e1b4b');
+      bg.addColorStop(0.55, '#0f0a24');
+      bg.addColorStop(1, '#04020a');
+    }
+    bc.fillStyle = bg;
+    bc.fillRect(0, 0, w, h);
+
+    // Spinning Sailor-Moon / Anime transformation speed-rays behind center!
+    const cx = w * 0.5, cy = h * 0.46;
+    if(stage >= 1){
+      bc.save();
+      bc.translate(cx, cy);
+      bc.rotate(t * (stage === 2 ? 2.6 : 0.9));
+      const rayCount = 12;
+      for(let i = 0; i < rayCount; i++){
+        bc.rotate((Math.PI * 2) / rayCount);
+        bc.fillStyle = i % 2 === 0 ? 'rgba(168,85,247,0.16)' : 'rgba(56,189,248,0.14)';
+        bc.beginPath(); bc.moveTo(0, 0); bc.lineTo(-22, -Math.max(w, h)); bc.lineTo(22, -Math.max(w, h)); bc.closePath(); bc.fill();
+      }
+      bc.restore();
+    }
+
+    // Glowing magic pedestal circle
+    const pedY = cy + 66;
+    bc.save();
+    bc.strokeStyle = stage === 3 ? '#fde047' : stage >= 1 ? '#c084fc' : '#38bdf8';
+    bc.lineWidth = 3;
+    bc.beginPath(); bc.ellipse(cx, pedY, 96 + Math.sin(t * 6) * 6, 20, 0, 0, Math.PI * 2); bc.stroke();
+    bc.fillStyle = 'rgba(168,85,247,0.22)';
+    bc.beginPath(); bc.ellipse(cx, pedY, 88, 17, 0, 0, Math.PI * 2); bc.fill();
+    bc.restore();
+
+    // Final Boss Dragon looming at upper-left during Stages 0 & 1 (casting corruption beam!)
+    if(stage <= 1){
+      const dAlpha = stage === 1 && el > 3.2 ? Math.max(0, 1 - (el - 3.2) / 0.5) : 1;
+      const dx = w * 0.22, dy = h * 0.22 + Math.sin(t * 4) * 7;
+      bc.save();
+      bc.globalAlpha = dAlpha;
+      bc.shadowColor = '#a855f7'; bc.shadowBlur = 26;
+      bc.font = `${Math.min(96, Math.round(w * 0.22))}px sans-serif`;
+      bc.textAlign = 'center'; bc.textBaseline = 'middle';
+      bc.fillText('🐉', dx, dy);
+      // Purple-blue corruption beam shooting into tiny item in Stage 1!
+      if(stage === 1){
+        const bp = Math.min(1, (el - 2.0) / 0.35);
+        const bx = dx + (cx - dx) * bp, by = dy + (cy - dy) * bp;
+        bc.strokeStyle = '#a855f7'; bc.lineWidth = 18; bc.lineCap = 'round';
+        bc.shadowColor = '#38bdf8'; bc.shadowBlur = 24;
+        bc.beginPath(); bc.moveTo(dx + 18, dy + 14); bc.lineTo(bx, by); bc.stroke();
+        bc.strokeStyle = '#67e8f9'; bc.lineWidth = 7;
+        bc.beginPath(); bc.moveTo(dx + 18, dy + 14); bc.lineTo(bx, by); bc.stroke();
+      }
+      bc.restore();
+    }
+
+    // === STAGE 0 & 1: Tiny everyday object getting infected with purple/blue dark aura & shaking! ===
+    if(stage <= 1){
+      const inf = stage === 1 ? Math.min(1, (el - 2.0) / 1.7) : 0;
+      const jx = inf > 0 ? Math.sin(t * 48) * (4 + inf * 9) : 0;
+      const jy = inf > 0 ? -inf * 32 + Math.cos(t * 42) * (3 + inf * 5) : Math.sin(t * 3) * 4;
+      const sc = 1 + inf * 0.55;
+      if(inf > 0){
+        bc.save();
+        const ig = bc.createRadialGradient(cx + jx, cy + jy, 8, cx + jx, cy + jy, 52 + inf * 56);
+        ig.addColorStop(0, 'rgba(103,232,249,0.85)');
+        ig.addColorStop(0.5, 'rgba(168,85,247,0.65)');
+        ig.addColorStop(1, 'rgba(0,0,0,0)');
+        bc.fillStyle = ig;
+        bc.beginPath(); bc.arc(cx + jx, cy + jy, 108, 0, Math.PI * 2); bc.fill();
+        bc.restore();
+      }
+      bc.save();
+      bc.translate(cx + jx, cy + jy);
+      bc.rotate(inf > 0 ? Math.sin(t * 34) * 0.25 * inf : 0);
+      bc.scale(sc, sc);
+      bc.font = '56px sans-serif'; bc.textAlign = 'center'; bc.textBaseline = 'middle';
+      bc.fillText(data.item, 0, 0);
+      bc.restore();
+    }
+
+    // === STAGE 2: Absorbing energy ribbons + Transforming silhouette sprouting arms, legs, armor & horns! ===
+    if(stage === 2){
+      const mp = Math.min(1, (el - 3.7) / 2.0); // 0 -> 1 morph progress
+
+      // Swirling energy orbs & light ribbons sucked inward from edges!
+      orbs.forEach(o => {
+        const pull = (1 - ((mp * 1.6 + o.dist / 360) % 1));
+        const rDist = 18 + pull * (Math.min(w, h) * 0.48);
+        const ang = o.ang + t * o.sp * 1.8;
+        const ox = cx + Math.cos(ang) * rDist;
+        const oy = cy - 10 + Math.sin(ang) * rDist * 0.72;
+        bc.strokeStyle = o.col; bc.lineWidth = 2.2;
+        bc.beginPath();
+        bc.moveTo(ox, oy);
+        bc.lineTo(cx + Math.cos(ang - 0.18) * (rDist + 24), cy - 10 + Math.sin(ang - 0.18) * (rDist + 24) * 0.72);
+        bc.stroke();
+        bc.fillStyle = '#fff';
+        bc.beginPath(); bc.arc(ox, oy, o.sz * 0.65, 0, Math.PI * 2); bc.fill();
+      });
+
+      // Transforming Silhouette: core grows -> sprouts legs (mp>0.2) -> sprouts arms (mp>0.4) -> shoulders/horns/wings (mp>0.65)!
+      bc.save();
+      bc.translate(cx, cy + 10);
+      bc.shadowColor = mp > 0.7 ? '#fde047' : '#38bdf8';
+      bc.shadowBlur = 24 + mp * 24;
+      const bodyCol = mp > 0.75 ? '#e0f2fe' : '#a855f7';
+      const edgeCol = mp > 0.75 ? '#fde047' : '#38bdf8';
+      bc.fillStyle = bodyCol; bc.strokeStyle = edgeCol; bc.lineWidth = 3.5;
+
+      // Growing core torso
+      const tw = 26 + mp * 44, th = 28 + mp * 52;
+      bc.fillRect(-tw / 2, -th * 0.7, tw, th);
+      bc.strokeRect(-tw / 2, -th * 0.7, tw, th);
+
+      // Sprouting legs!
+      if(mp > 0.18){
+        const lp = Math.min(1, (mp - 0.18) / 0.35);
+        const lh = lp * 48;
+        bc.fillRect(-tw * 0.38, th * 0.25, 16, lh);
+        bc.fillRect(tw * 0.38 - 16, th * 0.25, 16, lh);
+        bc.strokeRect(-tw * 0.38, th * 0.25, 16, lh);
+        bc.strokeRect(tw * 0.38 - 16, th * 0.25, 16, lh);
+      }
+      // Sprouting arms & fists!
+      if(mp > 0.38){
+        const ap = Math.min(1, (mp - 0.38) / 0.35);
+        const aw = ap * 54;
+        bc.fillRect(-tw / 2 - aw, -th * 0.55, aw, 18);
+        bc.fillRect(tw / 2, -th * 0.55, aw, 18);
+        bc.strokeRect(-tw / 2 - aw, -th * 0.55, aw, 18);
+        bc.strokeRect(tw / 2, -th * 0.55, aw, 18);
+      }
+      // Head, horns / crown & glowing eyes!
+      if(mp > 0.55){
+        const hp2 = Math.min(1, (mp - 0.55) / 0.35);
+        const hr = 18 * hp2;
+        bc.beginPath(); bc.arc(0, -th * 0.75 - hr * 0.5, hr, 0, Math.PI * 2); bc.fill(); bc.stroke();
+        // Horns / crown spikes unfolding
+        bc.fillStyle = '#fde047';
+        bc.beginPath(); bc.moveTo(-hr, -th * 0.85); bc.lineTo(-hr - 18 * hp2, -th * 0.85 - 26 * hp2); bc.lineTo(-hr * 0.2, -th * 0.9); bc.closePath(); bc.fill();
+        bc.beginPath(); bc.moveTo(hr, -th * 0.85); bc.lineTo(hr + 18 * hp2, -th * 0.85 - 26 * hp2); bc.lineTo(hr * 0.2, -th * 0.9); bc.closePath(); bc.fill();
+        // Glowing menacing eyes
+        bc.fillStyle = '#fef08a';
+        bc.fillRect(-9 * hp2, -th * 0.78 - hr * 0.5, 6 * hp2, 4 * hp2);
+        bc.fillRect(3 * hp2, -th * 0.78 - hr * 0.5, 6 * hp2, 4 * hp2);
+      }
+      bc.restore();
+    }
+
+    // === STAGE 3: FULL GIANT BOSS REVEAL! ===
+    if(stage === 3){
+      const rp = Math.min(1, (el - 5.7) / 0.45);
+      // Expanding golden shockwave ring
+      if(rp < 1){
+        bc.save();
+        bc.strokeStyle = '#fde047'; bc.lineWidth = 7 * (1 - rp);
+        bc.beginPath(); bc.arc(cx, cy, 40 + rp * 220, 0, Math.PI * 2); bc.stroke();
+        bc.restore();
+      }
+      // Render the actual giant Boss on the pedestal using drawEntity!
+      bc.save();
+      const origCtx = ctx;
+      bc.translate(cx, pedY - 6);
+      const popSc = 1.25 + (1 - rp) * 0.35;
+      bc.scale(popSc, popSc);
+      // Draw boss directly onto bc by temporarily redirecting helper? Safer: draw boss on an offscreen/direct canvas call!
+      drawBossOnCanvas(bc, boss, 0, 0, t);
+      bc.restore();
+    }
+
+    bc.restore();
+    btRaf = requestAnimationFrame(frame);
+  }
+  btRaf = requestAnimationFrame(frame);
+}
+
+function drawBossOnCanvas(targetCtx, boss, x, y, t){
+  const prev = ctx;
+  ctx = targetCtx;
+  try { drawEntity(boss, true, x, y, t); }
+  finally { ctx = prev; }
+}
+
 function showGrandVictory(){
   sfxWin();
   document.getElementById('endTag').textContent = '11 層樓全制霸 🏆';
@@ -2218,7 +2560,8 @@ function showGrandVictory(){
 }
 
 /* ==================== 6. 11 層專屬舞台與獨立怪物／頭目繪製 ==================== */
-const cv = document.getElementById('stageCanvas'), ctx = cv.getContext('2d');
+const cv = document.getElementById('stageCanvas');
+let ctx = cv.getContext('2d');
 let cvW = 390, cvH = 380;
 function resizeCanvas(){
   const r = cv.parentElement.getBoundingClientRect();
