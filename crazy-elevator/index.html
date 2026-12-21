@@ -1160,7 +1160,8 @@ function updateUI(){
   if((cur.kind==='enemy'||cur.kind==='boss') && S.phase==='battle'){
     eh.classList.remove('hidden');
     const tag = cur.archTag ? ` ${cur.archTag}` : '';
-    const weakTag = isBossWeak() ? ' 💦虛弱' : '';
+    const dp = dragonPhase();
+    const weakTag = dp === 3 ? ' 💦三階・瀕危' : dp === 2 ? ' 💢二階・裂甲' : (isBossWeak() ? ' 💦虛弱' : '');
     document.getElementById('enemyName').textContent = cur.kind==='boss'
       ? `${cur.icon} ${cur.name}${tag}${weakTag}（剩 ${S.enemyHp} 題 · 攻${cur.atk} · 敏${curEnemySpd()}）`
       : `${cur.icon} ${cur.name}${tag} · HP ${S.enemyHp}/${S.enemyMaxHp} · 攻${cur.atk} · 敏${curEnemySpd()}`;
@@ -1265,7 +1266,7 @@ function enterRoom(idx){
   sched(() => {
     dw.classList.add('showPlaque');
     if(r.kind==='boss' || r.ambush) sfxBossWarn(); else sfxStep();
-    S.roomIdx = idx; chestOpenFx = 0; bossAtkCount = 0;
+    S.roomIdx = idx; chestOpenFx = 0; bossAtkCount = 0; dragonPhaseSeen = 1;
     S.ambushPending = !!((r.kind==='enemy' || r.kind==='boss') && r.ambush);
     if(r.kind === 'supply'){
       S.phase = 'supply';
@@ -1643,6 +1644,37 @@ const BOSS_DEFY_LINES = {
     '「還沒結束！亮亮！把最後這 {n} 題全部答完，再來打倒我吧！」'
   ]
 };
+let dragonPhaseSeen = 1;
+function dragonPhase(){
+  const cur = ROOM_TYPES[S.roomIdx];
+  if(!(cur && cur.kind === 'boss' && cur.mob && cur.mob.shape === 'dragon' && S.phase === 'battle' && S.enemyHp > 0)) return 0;
+  const r = S.enemyHp / Math.max(1, S.enemyMaxHp);
+  return r > 2/3 ? 1 : r > 1/3 ? 2 : 3;
+}
+function checkDragonPhaseTransition(boss){
+  const ph = dragonPhase();
+  if(ph <= dragonPhaseSeen || ph < 2) return false;
+  dragonPhaseSeen = ph;
+  stageShakeFx = ph === 3 ? 1.0 : 0.7;
+  sfxBossWarn();
+  spawnBurst(cvW * 0.58, cvH * 0.44, ph === 3 ? '#ef4444' : '#fb923c', 26);
+  const bib = document.getElementById('bossIntroBanner');
+  document.getElementById('bibTag').textContent = ph === 2
+    ? '💢 終極主宰 · 第二階段（2/3 血・裝甲龜裂！）'
+    : '💦 終極主宰 · 第三階段（1/3 血・殘翼虛弱！）';
+  document.getElementById('bibName').textContent = `${boss.icon} ${boss.name}`;
+  document.getElementById('bibLine').textContent = ph === 2
+    ? '「唔…你的英文程度真的有這麼厲害嗎！？可惡，別太得意了！」'
+    : '「哈…哈…沒想到你的英文程度這麼好…！但我絕不會就這樣認輸！」';
+  bib.className = 'bossIntroBanner show ' + (ph === 3 ? 'scary' : 'weak');
+  clearTimeout(bossDefyTimer);
+  bossDefyTimer = setTimeout(() => { bib.classList.remove('show','weak','scary'); }, 3300);
+  setStageMsg(ph === 2
+    ? '💢 終極主宰裝甲龜裂！進入第二階段：「你的英文程度真的有這麼厲害嗎！？」'
+    : '💦 終極主宰羽翼殘破、氣喘吁吁！進入最終階段：「沒想到你的英文程度這麼好…！」');
+  return true;
+}
+
 function isBossWeak(){
   const cur = ROOM_TYPES[S.roomIdx];
   return !!(cur && cur.kind === 'boss' && S.phase === 'battle' && S.enemyHp > 0 && (S.enemyHp / Math.max(1, S.enemyMaxHp)) <= 0.30);
@@ -1709,12 +1741,15 @@ function resolveAttack(isUlt, mashHits){
         }
       }
     } else {
+      const transitioned = checkDragonPhaseTransition(cfg.boss);
       const weakNow = (S.enemyHp / Math.max(1, S.enemyMaxHp)) <= 0.30;
-      if(weakNow && left > 0){
-        setStageMsg(`💦 ${cfg.boss.name} 已經很虛弱了！但還剩 ${left} 題未答完，他仍在硬撐！`);
-        showBossDefyQuote(cfg.boss, left);
-      } else {
-        setStageMsg(isUlt ? `🔥 必殺破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 武器破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      if(!transitioned){
+        if(weakNow && left > 0){
+          setStageMsg(`💦 ${cfg.boss.name} 已經很虛弱了！但還剩 ${left} 題未答完，他仍在硬撐！`);
+          showBossDefyQuote(cfg.boss, left);
+        } else {
+          setStageMsg(isUlt ? `🔥 必殺破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 武器破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+        }
       }
       heroAtb = 0; playerWaitingTurn = false; atbPauseTimer = 0.85;
     }
@@ -3925,22 +3960,40 @@ function drawEntity(m, isBoss, x, y, t){
     ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.beginPath(); ctx.ellipse(bx, y+14, 70, 14, 0, 0, Math.PI*2); ctx.fill();
     ctx.restore();
 
-    // Orbiting energy wisps around the boss
-    for(let k=0;k<4;k++){
-      const ang = t*2.4 + k*Math.PI/2;
+    // Orbiting energy wisps around the boss (1F Dragon loses orbs as it weakens!)
+    const dPh = (m.shape === 'dragon') ? dragonPhase() : 0;
+    const orbCnt = dPh === 3 ? 1 : dPh === 2 ? 2 : 4;
+    for(let k=0;k<orbCnt;k++){
+      const ang = t*2.4 + k*(Math.PI*2/Math.max(1, orbCnt));
       const ox = bx + Math.cos(ang)*72, oy = by + Math.sin(ang)*26;
-      ctx.fillStyle = m.accent; ctx.beginPath(); ctx.arc(ox, oy, 6, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = dPh === 3 ? '#94a3b8' : m.accent;
+      ctx.beginPath(); ctx.arc(ox, oy, dPh === 3 ? 4.5 : 6, 0, Math.PI*2); ctx.fill();
     }
 
-    ctx.fillStyle = hit ? '#ffffff' : m.col;
-    ctx.strokeStyle = m.accent; ctx.lineWidth = 4;
+    ctx.fillStyle = hit ? '#ffffff' : (dPh === 3 ? '#451a24' : m.col);
+    ctx.strokeStyle = dPh === 3 ? '#fb923c' : m.accent; ctx.lineWidth = 4;
 
     if(m.shape === 'dragon'){
-      // 1F Tower Overlord: Massive bat/energy wings + horned dragon crest
-      ctx.beginPath();
-      ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-98, by-55); ctx.lineTo(bx-82, by+20); ctx.lineTo(bx-48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(bx+18, by-10); ctx.lineTo(bx+98, by-55); ctx.lineTo(bx+82, by+20); ctx.lineTo(bx+48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
+      // 1F Final Boss 3-Phase Visual Degradation!
+      if(dPh === 3){
+        // Phase 3 (<=1/3 HP): Tattered, shrunken, folded-down wings!
+        ctx.beginPath();
+        ctx.moveTo(bx-16, by); ctx.lineTo(bx-60, by+6); ctx.lineTo(bx-50, by+34); ctx.lineTo(bx-32, by+44); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx+16, by); ctx.lineTo(bx+56, by+12); ctx.lineTo(bx+46, by+38); ctx.lineTo(bx+30, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else if(dPh === 2){
+        // Phase 2 (<=2/3 HP): Left wing strained, right wing chipped & drooping!
+        ctx.beginPath();
+        ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-90, by-42); ctx.lineTo(bx-76, by+22); ctx.lineTo(bx-46, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx+18, by-6); ctx.lineTo(bx+74, by-20); ctx.lineTo(bx+64, by+24); ctx.lineTo(bx+42, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+      } else {
+        // Phase 1 (>2/3 HP): Full pristine towering dragon wings!
+        ctx.beginPath();
+        ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-98, by-55); ctx.lineTo(bx-82, by+20); ctx.lineTo(bx-48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(bx+18, by-10); ctx.lineTo(bx+98, by-55); ctx.lineTo(bx+82, by+20); ctx.lineTo(bx+48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
     } else if(m.shape === 'mechBoss' || m.shape === 'titan'){
       // Broad armored mech / titan shoulders + chest core
       ctx.fillRect(bx-72, by-24, 144, 78); ctx.strokeRect(bx-72, by-24, 144, 78);
@@ -3965,12 +4018,24 @@ function drawEntity(m, isBoss, x, y, t){
     ctx.beginPath(); ctx.arc(bx, by-24, 44, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = hit ? '#fff' : m.accent;
     ctx.beginPath(); ctx.ellipse(bx, by-20, 32, 36, 0, 0, Math.PI*2); ctx.fill();
-    // Fierce glowing boss eyes
+    // Fierce glowing boss eyes (1F Dragon shows cracks & exhausted eyes in Phase 2 & 3!)
     ctx.fillStyle = '#0f172a';
-    ctx.beginPath(); ctx.ellipse(bx-12, by-26, 8, 6, -0.2, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, 6, 0.2, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = '#fef08a';
-    ctx.beginPath(); ctx.arc(bx-12, by-26, 3.5, 0, Math.PI*2); ctx.arc(bx+12, by-26, 3.5, 0, Math.PI*2); ctx.fill();
+    const eyeH = (m.shape === 'dragon' && dPh === 3) ? 3 : 6;
+    ctx.beginPath(); ctx.ellipse(bx-12, by-26, 8, eyeH, -0.2, 0, Math.PI*2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, eyeH, 0.2, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle = (m.shape === 'dragon' && dPh === 3) ? '#fb923c' : '#fef08a';
+    ctx.beginPath(); ctx.arc(bx-12, by-26, dPh === 3 ? 2.4 : 3.5, 0, Math.PI*2); ctx.arc(bx+12, by-26, dPh === 3 ? 2.4 : 3.5, 0, Math.PI*2); ctx.fill();
+    if(m.shape === 'dragon' && dPh >= 2){
+      // Jagged armor cracks across head & face!
+      ctx.save();
+      ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(bx-18, by-48); ctx.lineTo(bx-8, by-34); ctx.lineTo(bx-14, by-22); ctx.stroke();
+      if(dPh === 3){
+        ctx.beginPath(); ctx.moveTo(bx+20, by-44); ctx.lineTo(bx+10, by-30); ctx.lineTo(bx+18, by-14); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx-6, by-4); ctx.lineTo(bx+4, by+8); ctx.lineTo(bx-2, by+18); ctx.stroke();
+      }
+      ctx.restore();
+    }
     // Dramatic grin / visor
     ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
     ctx.beginPath(); ctx.arc(bx, by-10, 15, 0.12*Math.PI, 0.88*Math.PI); ctx.stroke();
