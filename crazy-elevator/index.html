@@ -100,6 +100,12 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .bossIntroBanner .bibTag{display:inline-block;font-size:11px;font-weight:900;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.45);color:#fde047;letter-spacing:.6px;margin-bottom:4px}
 .bossIntroBanner .bibName{font-size:clamp(19px,5.2vw,24px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .bossIntroBanner .bibLine{font-size:13.5px;font-weight:800;color:#fef3c7;margin-top:4px;line-height:1.4}
+/* Hero Revive Spirit Shout Banner */
+.heroShoutBanner{position:absolute;left:50%;top:28%;transform:translate(-50%,-50%) scale(.65);z-index:8;pointer-events:none;opacity:0;transition:transform .24s cubic-bezier(.2,1.25,.35,1.2),opacity .2s;max-width:92%;text-align:center}
+.heroShoutBanner.show{transform:translate(-50%,-50%) scale(1);opacity:1}
+.heroShoutBanner .hsbBox{display:inline-block;padding:10px 18px;border-radius:16px;background:linear-gradient(135deg,rgba(20,83,45,.97),rgba(6,78,59,.96));border:3px solid #4ade80;box-shadow:0 10px 32px rgba(0,0,0,.85),0 0 28px rgba(74,222,128,.8)}
+.heroShoutBanner .hsbWho{font-size:11.5px;font-weight:900;color:#bbf7d0;letter-spacing:.5px}
+.heroShoutBanner .hsbText{font-size:clamp(16px,4.6vw,21px);font-weight:900;color:#fef9c3;text-shadow:0 2px 8px rgba(0,0,0,.85);margin-top:2px}
 .storyOverlay{transition:opacity .35s ease}
 .storyOverlay.fading{opacity:0;pointer-events:none}
 
@@ -374,6 +380,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         </div>
         <div class="enemySkillBanner" id="enemySkillBanner"><div class="esbBox"><div class="esbWho" id="esbWho">👻 怪物</div><div class="esbName" id="esbName">暗影突襲！</div></div></div>
         <div class="bossIntroBanner" id="bossIntroBanner"><div class="bibBox"><div class="bibTag" id="bibTag">🔥 BOSS 登場</div><div class="bibName" id="bibName">👑 幻影國王</div><div class="bibLine" id="bibLine">「來挑戰吧！」</div></div></div>
+        <div class="heroShoutBanner" id="heroShoutBanner"><div class="hsbBox"><div class="hsbWho">💚 亮亮復活！</div><div class="hsbText" id="hsbText">「我還沒輸！英文不會打倒我的！」</div></div></div>
         <div class="doorFlash" id="doorFlash"></div>
         <div class="doorWrap" id="doorWrap">
           <div class="doorHalf left"></div>
@@ -882,8 +889,11 @@ function clearAllTimers(){
   if(esb) esb.classList.remove('show','ult');
   const bib = document.getElementById('bossIntroBanner');
   if(bib) bib.classList.remove('show','scary','funny');
+  const hsb = document.getElementById('heroShoutBanner');
+  if(hsb) hsb.classList.remove('show');
   if(typeof btRaf !== 'undefined' && btRaf){ cancelAnimationFrame(btRaf); btRaf = 0; }
   corridorWalkFx = 0; enemyEnterFx = 0; bossIntroFx = 0;
+  heroFallAngle = 0; heroFallTarget = 0; reviveHeartProg = -1; reviveBeamFx = 0; heroStandHop = 0;
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
@@ -951,6 +961,7 @@ let ROOM_TYPES = buildFloorRooms(S.floorIdx);
 let beamFx=0, beamUlt=false, enemyHitFx=0, heroHitFx=0, walkFx=0, chestOpenFx=0;
 let heroEnterFx=0, enemyEnterFx=0, enemyEnterDur=0.85, enemyEnterStyle='rush', bossIntroFx=0, bossIntroStyle='', corridorWalkFx=0, transitioning=false;
 let enemyChargeFx=0, enemyAtkFx=0, enemyAtkUlt=false, enemyAtkCol='#f87171', enemyActing=false, stageShakeFx=0;
+let heroFallAngle=0, heroFallTarget=0, reviveHeartProg=-1, reviveBeamFx=0, heroStandHop=0;
 
 const MOB_ENTER_STYLE = {
   ironGuard:'drop', terracotta:'drop', dinoSkull:'drop', pillBot:'drop', swatBot:'drop',
@@ -1713,6 +1724,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
   const actual = Math.round(calcEnemyDmg(rawAtk) * (bossUlt ? 1.5 : 1));
   const skill = getEnemySkill(cur, isAmbush, bossUlt);
   let defeated = false;
+  let reviving = false;
   const mobIcon = cur.icon || '👻';
   const mobName = (cur.mob && cur.mob.name) || cur.name;
 
@@ -1767,14 +1779,16 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     const blocked = Math.max(0, rawAtk - calcEnemyDmg(rawAtk));
     floatDmg = { txt: `-${actual} HP${blocked>0 ? ' (防減'+blocked+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
     if(S.hp <= 0){
+      heroFallTarget = 1; // Collapse onto the floor!
+      beep(240, 0.16, 'sawtooth', 0.12, -130);
+      setTimeout(() => beep(140, 0.28, 'triangle', 0.12, -70), 160);
       if(S.lives > 1){
-        S.lives--;
-        S.hp = S.maxHp;
-        setStageMsg(`💔 倒下了！消耗 1 顆復活心（剩 💗${S.lives}），記得血少時先補血！`);
+        reviving = true;
+        setStageMsg('😵 亮亮倒下了……快看！復活愛心飛來了！');
       } else {
         defeated = true;
         S.hp = 0;
-        setStageMsg('💔 復活心用完了……');
+        setStageMsg('💔 亮亮倒下了……復活心已經用完了……');
       }
     } else if(isAmbush){
       setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
@@ -1786,14 +1800,25 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     updateUI();
   }, delayBefore + 1350);
 
-  // Phase 4: Hide banner & unlock player controls / resume ATB race!
+  // Phase 4: Hide banner & unlock player controls / OR play collapse & heart-revive animation!
   sched(() => {
     const esb = document.getElementById('enemySkillBanner');
     if(esb) esb.classList.remove('show','ult');
+    if(defeated){
+      sched(() => {
+        enemyActing = false; enemyAtb = 0;
+        heroFallTarget = 0; heroFallAngle = 0;
+        showDefeat();
+      }, 600);
+      return;
+    }
+    if(reviving){
+      playHeroReviveSequence(isAmbush, rawAtk, mobName);
+      return;
+    }
     enemyActing = false;
     enemyAtb = 0;
     atbPauseTimer = 0.25;
-    if(defeated){ showDefeat(); return; }
     if(isAmbush && heroAtb < 100){
       heroAtb = 100;
       playerWaitingTurn = true;
@@ -1804,6 +1829,67 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     }
     updateUI();
   }, delayBefore + 2150);
+}
+
+const REVIVE_SHOUTS = [
+  '「我還沒輸！英文不會打倒我的！」',
+  '「再站起來！我一定要考過 Flyers！」',
+  '「謝謝復活愛心！輪到我反擊了！」',
+  '「永不放棄！勇者亮亮滿血復活！」',
+  '「跌倒沒關係，站起來繼續闖關！」'
+];
+function playHeroReviveSequence(isAmbush, rawAtk, mobName){
+  // Beat 1 (0 -> 1500ms): Glowing pink heart floats down zigzagging left-right-left-right with "咚咚咚咚" beats!
+  reviveHeartProg = 0;
+  setStageMsg('💗 復活愛心咚咚咚飄下來了！');
+  [0, 340, 680, 1020].forEach((ms, i) => {
+    sched(() => {
+      beep(260 + i * 35, 0.11, 'sine', 0.13, 55);
+      setTimeout(() => beep(340 + i * 35, 0.08, 'triangle', 0.09, 40), 90);
+    }, ms);
+  });
+
+  // Beat 2 (1550ms): Heart lands on hero -> GREEN LIGHT PILLAR bursts up + full HP restore!
+  sched(() => {
+    reviveHeartProg = -1;
+    reviveBeamFx = 1.0;
+    S.lives = Math.max(1, S.lives - 1);
+    S.hp = S.maxHp;
+    sfxWin();
+    spawnBurst(cvW * 0.25, cvH * 0.62, '#4ade80', 32);
+    spawnBurst(cvW * 0.25, cvH * 0.56, '#fef08a', 18);
+    floatDmg = { txt:'💚 滿血復活！', col:'#4ade80', x:cvW * 0.25, y:cvH * 0.44, t0: performance.now() };
+    updateUI();
+  }, 1550);
+
+  // Beat 3 (2150ms): Hero springs back upright + shouts spirited catchphrase!
+  sched(() => {
+    heroFallTarget = 0;
+    heroStandHop = 1.0;
+    const shout = REVIVE_SHOUTS[Math.floor(Math.random() * REVIVE_SHOUTS.length)];
+    document.getElementById('hsbText').textContent = shout;
+    document.getElementById('heroShoutBanner').classList.add('show');
+    setStageMsg(`💚 亮亮站起來了！${shout}（剩 💗${S.lives}）`);
+    sfxChest();
+  }, 2150);
+
+  // Beat 4 (3550ms): Hide shout banner & resume battle cleanly!
+  sched(() => {
+    const hsb = document.getElementById('heroShoutBanner');
+    if(hsb) hsb.classList.remove('show');
+    enemyActing = false;
+    enemyAtb = 0;
+    atbPauseTimer = 0.25;
+    if(isAmbush && heroAtb < 100){
+      heroAtb = 100;
+      playerWaitingTurn = true;
+    }
+    if(S.phase === 'battle' && bossUltNext()){
+      const pred = Math.round(calcEnemyDmg(rawAtk) * 1.5);
+      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP！`);
+    }
+    updateUI();
+  }, 3550);
 }
 function showDefeat(){
   const cfg = curCfg();
@@ -2812,12 +2898,69 @@ function drawStage(now){
     }
   }
 
-  // Hero Explorer (extra energetic bobbing during post-story corridor walk-in!)
+  // Hero Explorer (extra energetic bobbing during walk-in, collapse rotation when KO, spring hop on revive!)
   const enterH = heroEnterFx * heroEnterFx;
   const walkBob = corridorWalkFx > 0 ? Math.abs(Math.sin(t * 16)) * 9 * corridorWalkFx : 0;
+  const standHopY = heroStandHop > 0 ? Math.sin(heroStandHop * Math.PI) * 30 : 0;
   const hx = cvW*0.25 - enterH*cvW*0.38 + (heroHitFx>0 ? Math.sin(now/20)*8 : 0);
-  const hy = floorY + 34 - Math.abs(Math.sin(t*3))*3 - Math.sin(heroEnterFx*Math.PI)*14 - walkBob;
+  const hy = floorY + 34 - (heroFallAngle > 0.1 ? 0 : Math.abs(Math.sin(t*3))*3) - Math.sin(heroEnterFx*Math.PI)*14 - walkBob - standHopY;
+
+  // Radiant GREEN holy revive light pillar behind/around hero!
+  if(reviveBeamFx > 0.02){
+    ctx.save();
+    const bw = 64 * Math.sin(Math.min(1, reviveBeamFx) * Math.PI * 0.8 + 0.2) + 22;
+    const grd = ctx.createLinearGradient(hx - bw, 0, hx + bw, 0);
+    grd.addColorStop(0, 'rgba(74,222,128,0)');
+    grd.addColorStop(0.3, `rgba(74,222,128,${0.55 * reviveBeamFx})`);
+    grd.addColorStop(0.5, `rgba(220,252,231,${0.88 * reviveBeamFx})`);
+    grd.addColorStop(0.7, `rgba(74,222,128,${0.55 * reviveBeamFx})`);
+    grd.addColorStop(1, 'rgba(74,222,128,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(hx - bw, 0, bw * 2, hy + 24);
+    ctx.strokeStyle = `rgba(134,239,172,${reviveBeamFx})`;
+    ctx.lineWidth = 3.5;
+    ctx.beginPath(); ctx.ellipse(hx, hy + 16, 46 + (1 - reviveBeamFx) * 32, 11, 0, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  if(heroFallAngle > 0.01){
+    // Pivot around hero's feet so he visibly collapses backward onto the floor!
+    const pivX = hx - 4, pivY = hy + 14;
+    ctx.translate(pivX, pivY);
+    ctx.rotate(-heroFallAngle * (Math.PI * 0.48));
+    ctx.translate(-pivX, -pivY);
+  }
   drawHero(hx, hy, t);
+  ctx.restore();
+
+  // Dizzy spinning stars above collapsed hero!
+  if(heroFallAngle > 0.7){
+    ctx.save();
+    ctx.font = '18px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('💫', hx - 48 + Math.cos(t * 7) * 14, hy - 8 + Math.sin(t * 7) * 5);
+    ctx.fillText('⭐', hx - 48 - Math.cos(t * 7) * 14, hy - 14 - Math.sin(t * 7) * 5);
+    ctx.restore();
+  }
+
+  // Swaying pink Revive Heart floating down left-right-left-right ("咚咚咚咚") onto hero!
+  if(reviveHeartProg >= 0 && reviveHeartProg <= 1){
+    const hp = reviveHeartProg;
+    const sway = Math.sin(hp * Math.PI * 5.5) * 44 * (1 - hp * 0.65);
+    const heartX = hx - 10 + sway;
+    const heartY = 26 + hp * (hy - 32);
+    const pulse = 1 + Math.abs(Math.sin(hp * Math.PI * 8)) * 0.34;
+    ctx.save();
+    ctx.shadowColor = '#f472b6'; ctx.shadowBlur = 20;
+    ctx.translate(heartX, heartY);
+    ctx.scale(pulse, pulse);
+    ctx.font = '34px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('💗', 0, 0);
+    ctx.restore();
+    if(Math.random() < 0.35){
+      particles.push({ x:heartX, y:heartY, vx:(Math.random()-0.5)*35, vy:-20-Math.random()*25, life:0.55, col:'#f9a8d4', r:3 });
+    }
+  }
 
   // Player Energy Beam
   if(beamFx > 0.02){
@@ -2911,6 +3054,15 @@ function drawStage(now){
   if(heroEnterFx>0) heroEnterFx = Math.max(0, heroEnterFx - dt / 0.55);
   if(enemyEnterFx>0) enemyEnterFx = Math.max(0, enemyEnterFx - dt / Math.max(0.35, enemyEnterDur));
   if(bossIntroFx>0) bossIntroFx = Math.max(0, bossIntroFx - dt / 1.95);
+  if(heroFallAngle !== heroFallTarget){
+    const dir = heroFallTarget > heroFallAngle ? 1 : -1;
+    heroFallAngle = dir > 0 ? Math.min(heroFallTarget, heroFallAngle + dt * 3.4) : Math.max(heroFallTarget, heroFallAngle - dt * 4.5);
+  }
+  if(reviveHeartProg >= 0){
+    reviveHeartProg = Math.min(1, reviveHeartProg + dt / 1.5);
+  }
+  if(reviveBeamFx > 0) reviveBeamFx = Math.max(0, reviveBeamFx - dt / 0.95);
+  if(heroStandHop > 0) heroStandHop = Math.max(0, heroStandHop - dt / 0.45);
 }
 
 function snapshotHero(){
