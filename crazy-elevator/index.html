@@ -97,6 +97,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .bossIntroBanner .bibBox{padding:11px 16px;border-radius:16px;background:linear-gradient(135deg,rgba(15,23,42,.96),rgba(88,28,135,.94));border:3px solid #facc15;box-shadow:0 12px 38px rgba(0,0,0,.92),0 0 34px rgba(250,204,21,.65)}
 .bossIntroBanner.scary .bibBox{background:linear-gradient(135deg,rgba(17,24,39,.97),rgba(69,10,10,.96));border-color:#ef4444;box-shadow:0 12px 38px rgba(0,0,0,.95),0 0 34px rgba(239,68,68,.75)}
 .bossIntroBanner.funny .bibBox{background:linear-gradient(135deg,rgba(20,83,45,.96),rgba(113,63,18,.95));border-color:#fde047;box-shadow:0 12px 34px rgba(0,0,0,.9),0 0 28px rgba(250,204,21,.75)}
+.bossIntroBanner.weak .bibBox{background:linear-gradient(135deg,rgba(30,27,75,.95),rgba(124,45,18,.94));border-color:#fb923c;box-shadow:0 10px 28px rgba(0,0,0,.9),0 0 24px rgba(251,146,60,.65)}
 .bossIntroBanner .bibTag{display:inline-block;font-size:11px;font-weight:900;padding:2px 10px;border-radius:99px;background:rgba(0,0,0,.45);color:#fde047;letter-spacing:.6px;margin-bottom:4px}
 .bossIntroBanner .bibName{font-size:clamp(19px,5.2vw,24px);font-weight:900;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.9)}
 .bossIntroBanner .bibLine{font-size:13.5px;font-weight:800;color:#fef3c7;margin-top:4px;line-height:1.4}
@@ -1127,8 +1128,9 @@ function updateUI(){
   if((cur.kind==='enemy'||cur.kind==='boss') && S.phase==='battle'){
     eh.classList.remove('hidden');
     const tag = cur.archTag ? ` ${cur.archTag}` : '';
+    const weakTag = isBossWeak() ? ' 💦虛弱' : '';
     document.getElementById('enemyName').textContent = cur.kind==='boss'
-      ? `${cur.icon} ${cur.name}${tag}（剩 ${S.enemyHp} 題 · 攻${cur.atk} · 敏${curEnemySpd()}）`
+      ? `${cur.icon} ${cur.name}${tag}${weakTag}（剩 ${S.enemyHp} 題 · 攻${cur.atk} · 敏${curEnemySpd()}）`
       : `${cur.icon} ${cur.name}${tag} · HP ${S.enemyHp}/${S.enemyMaxHp} · 攻${cur.atk} · 敏${curEnemySpd()}`;
     document.getElementById('enemyHpFill').style.width = Math.max(0,(S.enemyHp/S.enemyMaxHp)*100) + '%';
   } else eh.classList.add('hidden');
@@ -1563,6 +1565,69 @@ function spawnBurst(x, y, col, n=18){
   for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, sp=60+Math.random()*180; particles.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:0.7,col,r:3+Math.random()*4}); }
 }
 
+const BOSS_DEFY_LINES = {
+  '幻影國王': [
+    '「哈…哈…還剩 {n} 題沒答完，本王的紙皇冠還撐得住！」',
+    '「咳咳…戲還沒演完！還有 {n} 題，休想讓本王謝幕！」'
+  ],
+  '超級警長機甲': [
+    '「警告…裝甲破損…但還有 {n} 題紀錄未完成，系統拒絕關機！」',
+    '「滋滋…只要還有 {n} 題沒解開，警長絕不倒下！」'
+  ],
+  '時間守門巨像': [
+    '「滴…答…時間還沒走完…還欠 {n} 題，我不會碎裂…」',
+    '「咕隆…只要這層還有 {n} 題空白，時間就會把我拼回來！」'
+  ],
+  '暗黑冠軍巨人': [
+    '「呼…呼…才不會輸！還有 {n} 題沒完賽，冠軍絕不認輸！」',
+    '「膝蓋在抖…但比賽還沒吹哨！還有 {n} 題呢！」'
+  ],
+  '午夜指揮家': [
+    '「呵…喘不過氣了…但樂章還缺 {n} 個音符，演奏絕不停止！」',
+    '「還差 {n} 題…指揮棒還沒斷，本場安可還沒結束！」'
+  ],
+  '失控霓虹列車長': [
+    '「嘶——蒸汽快沒了…但還有 {n} 站沒停完，列車絕不進站！」',
+    '「車頭冒煙又怎樣！{n} 題沒寫完，休想下車！」'
+  ],
+  '星際重力魔像': [
+    '「重力核心過熱…但還有 {n} 顆星圖未點亮，我絕不墜落！」',
+    '「能量只剩一點點…可這 {n} 題就是我的引力，別想打倒我！」'
+  ],
+  '古代法老守衛': [
+    '「沙礫正在剝落…但石碑還剩 {n} 道謎題，法老絕不沉睡！」',
+    '「千年詛咒還在…沒解完這 {n} 題，我不會倒下！」'
+  ],
+  '鋼鐵工匠巨獸': [
+    '「喀啦…螺絲鬆了幾顆…但還有 {n} 題沒鍛造完，老子撐得住！」',
+    '「呼呼…鐵鎚還舉得起來！剩下 {n} 題不答完，門絕不開！」'
+  ],
+  '情緒迷霧魔導': [
+    '「唔…迷霧快散了…可是你還有 {n} 題沒克服，我還能站起來…」',
+    '「嘻…別小看我…只要還有 {n} 題沒學會，迷霧就不會消失！」'
+  ],
+  '瘋狂電梯終極主宰': [
+    '「吼…翅膀快撐不住了…但最後 {n} 題沒過，我絕不交出出口！」',
+    '「還沒結束！亮亮！把最後這 {n} 題全部答完，再來打倒我吧！」'
+  ]
+};
+function isBossWeak(){
+  const cur = ROOM_TYPES[S.roomIdx];
+  return !!(cur && cur.kind === 'boss' && S.phase === 'battle' && S.enemyHp > 0 && (S.enemyHp / Math.max(1, S.enemyMaxHp)) <= 0.30);
+}
+let bossDefyTimer = null;
+function showBossDefyQuote(boss, left){
+  const lines = BOSS_DEFY_LINES[boss.name] || ['「呼…還有 {n} 題沒完成，我不會輕易倒下的！」'];
+  const text = lines[Math.floor(Math.random() * lines.length)].replace(/\{n\}/g, left);
+  const bib = document.getElementById('bossIntroBanner');
+  document.getElementById('bibTag').textContent = `💦 虛弱硬撐 · 還剩 ${left} 題未完成`;
+  document.getElementById('bibName').textContent = `${boss.icon} ${boss.name}`;
+  document.getElementById('bibLine').textContent = text;
+  bib.className = 'bossIntroBanner show weak';
+  clearTimeout(bossDefyTimer);
+  bossDefyTimer = setTimeout(() => { bib.classList.remove('show','weak'); }, 2500);
+}
+
 function resolveAttack(isUlt, mashHits){
   sfxLaser(isUlt); beamFx = 1.0; beamUlt = isUlt; enemyHitFx = 1.0;
   const atk = baseAtk();
@@ -1578,14 +1643,18 @@ function resolveAttack(isUlt, mashHits){
   const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
   if(cur.kind === 'boss'){
     S.enemyHp = Math.max(0, S.enemyHp - 1);
+    const ds = new Set(curDoneList());
+    const left = curQs().filter(x => !ds.has(x.id)).length;
     if(S.enemyHp <= 0){
-      const ds = new Set(curDoneList());
-      const left = curQs().filter(x => !ds.has(x.id)).length;
       if(left > 0){
         S.enemyHp = left;
-        setStageMsg(`👑 ${cfg.boss.name} 還在撐！還有 ${left} 題未掌握，繼續答對！`);
+        setStageMsg(`💦 ${cfg.boss.name} 虛弱硬撐！還有 ${left} 題未掌握，繼續答對！`);
+        showBossDefyQuote(cfg.boss, left);
+        heroAtb = 0; playerWaitingTurn = false; atbPauseTimer = 0.85;
       } else {
         S.phase = 'cleared'; sfxWin();
+        const bibEnd = document.getElementById('bossIntroBanner');
+        if(bibEnd) bibEnd.classList.remove('show','weak');
         if(!S.badges.includes(S.floorIdx)) S.badges.push(S.floorIdx);
         if(S.floorIdx < 10){
           setStageMsg(`🏆 擊敗 ${cfg.boss.name}！獲得【${cfg.boss.icon} ${cfg.boss.name}徽章】！點擊搭電梯前往 ${cfg.floor-1}F！`);
@@ -1597,7 +1666,13 @@ function resolveAttack(isUlt, mashHits){
         }
       }
     } else {
-      setStageMsg(isUlt ? `🔥 必殺破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 武器破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      const weakNow = (S.enemyHp / Math.max(1, S.enemyMaxHp)) <= 0.30;
+      if(weakNow && left > 0){
+        setStageMsg(`💦 ${cfg.boss.name} 已經很虛弱了！但還剩 ${left} 題未答完，他仍在硬撐！`);
+        showBossDefyQuote(cfg.boss, left);
+      } else {
+        setStageMsg(isUlt ? `🔥 必殺破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！` : `⚡ 武器破甲 -${dmgNum}！${cfg.boss.name} 還剩 ${S.enemyHp} 題！`);
+      }
       heroAtb = 0; playerWaitingTurn = false; atbPauseTimer = 0.85;
     }
   } else {
@@ -2867,13 +2942,33 @@ function drawStage(now){
       ctx.beginPath(); ctx.arc(ex, ey-44, enemyAtkUlt ? 96 : 74, 0, Math.PI*2); ctx.fill();
       ctx.restore();
     }
+    const weakBoss = isBossWeak();
     ctx.save();
-    ctx.globalAlpha = Math.max(0, Math.min(1, eAlpha));
-    ctx.translate(ex, ey);
-    ctx.rotate(eRot);
-    ctx.scale(eScaleX, eScaleY);
+    ctx.globalAlpha = Math.max(0, Math.min(1, eAlpha * (weakBoss ? (0.78 + 0.14 * Math.sin(t * 14)) : 1)));
+    const weakShakeX = weakBoss ? Math.sin(t * 26) * 2.5 : 0;
+    const weakDroopY = weakBoss ? 12 + Math.abs(Math.sin(t * 4.5)) * 5 : 0;
+    const weakTilt = weakBoss ? 0.11 + Math.sin(t * 4.5) * 0.04 : 0;
+    ctx.translate(ex + weakShakeX, ey + weakDroopY);
+    ctx.rotate(eRot + weakTilt);
+    ctx.scale(eScaleX * (weakBoss ? 0.94 : 1), eScaleY * (weakBoss ? (0.90 + Math.sin(t * 5) * 0.04) : 1));
     drawEntity(cur.mob, cur.kind==='boss', 0, 0, t);
     ctx.restore();
+
+    // Weakened Boss visual indicators: dripping sweat 💦, panting breath, dark smoke puffs!
+    if(weakBoss && enemyEnterFx <= 0.02){
+      ctx.save();
+      ctx.font = '20px sans-serif'; ctx.textAlign = 'center';
+      const swY = (t * 28) % 24;
+      ctx.globalAlpha = 1 - swY / 24;
+      ctx.fillText('💦', ex - 44, ey - 82 + swY);
+      ctx.fillText('💦', ex + 40, ey - 74 + ((swY + 12) % 24));
+      ctx.globalAlpha = 0.85;
+      ctx.fillText('💫', ex + Math.cos(t * 5) * 24, ey - 118 + Math.sin(t * 5) * 6);
+      ctx.restore();
+      if(Math.random() < 0.12){
+        particles.push({ x:ex + (Math.random()-0.5)*50, y:ey - 55, vx:(Math.random()-0.5)*16, vy:-34 - Math.random()*20, life:0.55, col:'#64748b', r:4 });
+      }
+    }
 
     // Funny Boss flying props (King's tumbling crown, Dunk basketball, Craftsman's falling hammer!)
     if(enemyEnterFx > 0.02){
