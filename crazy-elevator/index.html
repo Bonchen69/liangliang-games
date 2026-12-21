@@ -1381,7 +1381,7 @@ function updateUI(){
   const shopOpen = canOpenShop();
   gc.textContent = shopOpen ? `💰${S.coins}🛒` : `💰${S.coins}`;
   gc.classList.toggle('coinBtn', shopOpen);
-  gc.title = shopOpen ? '點擊開啟本層入口補給商店' : '商店只在每層樓一開始開放購買';
+  gc.title = shopOpen ? '點擊開啟補給商店' : '戰鬥中無法開啟商店';
 
   const chBar = document.getElementById('chargeBar');
   document.getElementById('chargeFill').style.width = Math.min(100, S.charge) + '%';
@@ -1428,7 +1428,7 @@ function renderDeck(){
         btn.innerHTML = `<span class="big">🛗 搭乘電梯下降至 ${nextF.floor}F（Unit ${S.floorIdx+2}）</span><span class="sub">本層 Unit ${curUnit().n} 已 100% 破關！</span>`;
         btn.onclick = () => descendToNextFloor();
       } else {
-        btn.innerHTML = `<span class="big">🚪 衝出 1F EXIT！查看全破榮譽</span><span class="sub">全部 11 課 279 題 100% 通關！</span>`;
+        btn.innerHTML = `<span class="big">🚪 衝出 1F EXIT！查看全破榮譽</span><span class="sub">全部 11 課 ${ALL_UNITS.reduce((s,u)=>s+getUnitQs(u).length,0)} 題 100% 通關！</span>`;
         btn.onclick = () => showGrandVictory();
       }
     } else {
@@ -5109,13 +5109,13 @@ function jumpToFloor(targetIdx){
 }
 
 function canOpenShop(){
-  return S.phase === 'ready' && S.roomIdx === 0;
+  return S.phase === 'ready' || S.phase === 'cleared';
 }
 function openShop(){
   if(transitioning || enemyActing) return;
   if(!canOpenShop()){
     ensureAudio(); sfxStep();
-    setStageMsg('🛒 補給商店只在每一層樓一開始（入口準備時）才能購買喔！');
+    setStageMsg('🛒 戰鬥中無法開啟補給商店，打完這間房就可以購買囉！');
     return;
   }
   ensureAudio();
