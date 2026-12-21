@@ -1229,7 +1229,11 @@ function updateUI(){
   document.getElementById('gearSpd').textContent = `👟${baseSpd()}`;
   document.getElementById('gearShield').classList.toggle('hidden', !S.shield);
   document.getElementById('gearLives').textContent = `💗${S.lives}`;
-  document.getElementById('gearCoin').textContent = `💰${S.coins}`;
+  const gc = document.getElementById('gearCoin');
+  const shopOpen = canOpenShop();
+  gc.textContent = shopOpen ? `💰${S.coins}🛒` : `💰${S.coins}`;
+  gc.classList.toggle('coinBtn', shopOpen);
+  gc.title = shopOpen ? '點擊開啟本層入口補給商店' : '商店只在每層樓一開始開放購買';
 
   const chBar = document.getElementById('chargeBar');
   document.getElementById('chargeFill').style.width = Math.min(100, S.charge) + '%';
@@ -4956,8 +4960,16 @@ function jumpToFloor(targetIdx){
   sched(() => { transitioning = false; updateUI(); }, 1450);
 }
 
+function canOpenShop(){
+  return S.phase === 'ready' && S.roomIdx === 0;
+}
 function openShop(){
   if(transitioning || enemyActing) return;
+  if(!canOpenShop()){
+    ensureAudio(); sfxStep();
+    setStageMsg('🛒 補給商店只在每一層樓一開始（入口準備時）才能購買喔！');
+    return;
+  }
   ensureAudio();
   renderShop();
   document.getElementById('shopOverlay').classList.remove('hidden');
