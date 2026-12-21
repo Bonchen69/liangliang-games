@@ -4174,17 +4174,31 @@ function drawEntity(m, isBoss, x, y, t){
     ctx.strokeStyle = bPh === 3 ? '#fb923c' : m.accent; ctx.lineWidth = 4;
 
     if(m.shape === 'dragon'){
-      // Dragon 3-Phase Visual Degradation
+      // Dragon 3-Phase Dramatic Visual Damage
       if(bPh === 3){
+        // Phase 3: Both wings snapped & tattered stubs + broken wing pieces on the floor!
         ctx.beginPath();
-        ctx.moveTo(bx-16, by); ctx.lineTo(bx-60, by+6); ctx.lineTo(bx-50, by+34); ctx.lineTo(bx-32, by+44); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(bx-14, by+2); ctx.lineTo(bx-46, by+12); ctx.lineTo(bx-36, by+34); ctx.lineTo(bx-24, by+40); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.beginPath();
-        ctx.moveTo(bx+16, by); ctx.lineTo(bx+56, by+12); ctx.lineTo(bx+46, by+38); ctx.lineTo(bx+30, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(bx+14, by+4); ctx.lineTo(bx+42, by+18); ctx.lineTo(bx+34, by+36); ctx.lineTo(bx+22, by+42); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Fallen broken wingtips on floor
+        ctx.save(); ctx.translate(bx+64, y+8); ctx.rotate(0.55);
+        ctx.beginPath(); ctx.moveTo(-22,0); ctx.lineTo(22,-14); ctx.lineTo(14,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        ctx.save(); ctx.translate(bx-66, y+6); ctx.rotate(-0.45);
+        ctx.beginPath(); ctx.moveTo(-20,-10); ctx.lineTo(20,2); ctx.lineTo(-10,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       } else if(bPh === 2){
+        // Phase 2: Left wing notched, RIGHT wing SNAPPED OFF and lying on the floor!
         ctx.beginPath();
-        ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-90, by-42); ctx.lineTo(bx-76, by+22); ctx.lineTo(bx-46, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-92, by-44); ctx.lineTo(bx-74, by-4); ctx.lineTo(bx-84, by+18); ctx.lineTo(bx-48, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Broken right wing stub
         ctx.beginPath();
-        ctx.moveTo(bx+18, by-6); ctx.lineTo(bx+74, by-20); ctx.lineTo(bx+64, by+24); ctx.lineTo(bx+42, by+46); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.moveTo(bx+18, by-6); ctx.lineTo(bx+48, by-16); ctx.lineTo(bx+38, by+4); ctx.lineTo(bx+46, by+22); ctx.lineTo(bx+32, by+40); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Fallen right wingtip on the ground!
+        ctx.save(); ctx.translate(bx+68, y+6); ctx.rotate(0.42);
+        ctx.beginPath(); ctx.moveTo(-24,-6); ctx.lineTo(24,-18); ctx.lineTo(14,14); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       } else {
         ctx.beginPath();
         ctx.moveTo(bx-18, by-10); ctx.lineTo(bx-98, by-55); ctx.lineTo(bx-82, by+20); ctx.lineTo(bx-48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
@@ -4192,55 +4206,104 @@ function drawEntity(m, isBoss, x, y, t){
         ctx.moveTo(bx+18, by-10); ctx.lineTo(bx+98, by-55); ctx.lineTo(bx+82, by+20); ctx.lineTo(bx+48, by+48); ctx.closePath(); ctx.fill(); ctx.stroke();
       }
     } else if(m.shape === 'mechBoss' || m.shape === 'titan'){
-      // Armored mech / titan 3-Phase Visual Degradation
-      ctx.fillRect(bx-72, by-24, 144, 78); ctx.strokeRect(bx-72, by-24, 144, 78);
-      ctx.fillStyle = bPh === 3 ? '#78716c' : m.accent;
-      ctx.fillRect(bx-82, by-32 + (bPh === 3 ? 10 : 0), 34, bPh === 3 ? 32 : 42);
+      // Mech / Titan 3-Phase Dramatic Visual Damage (Arms & shoulders snap off onto the floor!)
+      ctx.save();
+      if(bPh === 3){ ctx.translate(bx, by+18); ctx.rotate(-0.14); ctx.translate(-bx, -(by+18)); }
+      ctx.fillRect(bx-68, by-24, 136, 76); ctx.strokeRect(bx-68, by-24, 136, 76);
+      // Left shoulder: intact in P1 & P2, blown off in P3!
       if(bPh < 3){
-        // Phase 2: right shoulder sagging slightly; Phase 3: right shoulder blown off!
-        ctx.save();
-        if(bPh === 2){ ctx.translate(bx+65, by-11); ctx.rotate(0.24); ctx.fillRect(-17, -21, 34, 42); }
-        else { ctx.fillRect(bx+48, by-32, 34, 42); }
+        ctx.fillStyle = m.accent;
+        ctx.fillRect(bx-84, by-32, 34, 44);
+      } else {
+        // Sparking exposed left socket
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(bx-68, by-10); ctx.lineTo(bx-86, by-18); ctx.moveTo(bx-68, by); ctx.lineTo(bx-84, by+8); ctx.stroke();
+      }
+      // Right shoulder: intact in P1 ONLY; snapped off in P2 & P3 with sparking wires!
+      if(bPh === 1){
+        ctx.fillStyle = m.accent;
+        ctx.fillRect(bx+50, by-32, 34, 44);
+      } else {
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(bx+68, by-14); ctx.lineTo(bx+86, by-22); ctx.moveTo(bx+68, by-2); ctx.lineTo(bx+88, by+6); ctx.moveTo(bx+68, by+8); ctx.lineTo(bx+82, by+18); ctx.stroke();
+      }
+      // Chest core
+      ctx.fillStyle = bPh === 3 ? (Math.sin(t*22)>0 ? '#ef4444' : '#334155') : bPh === 2 ? '#fb923c' : m.aura;
+      ctx.beginPath(); ctx.arc(bx, by+16, bPh === 3 ? 13 : 20, 0, Math.PI*2); ctx.fill();
+      if(bPh >= 2){
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+        ctx.beginPath(); ctx.moveTo(bx-40, by-20); ctx.lineTo(bx-14, by+6); ctx.lineTo(bx-28, by+34); ctx.stroke();
+        if(bPh === 3){ ctx.beginPath(); ctx.moveTo(bx+36, by-18); ctx.lineTo(bx+10, by+14); ctx.lineTo(bx+26, by+44); ctx.stroke(); }
+      }
+      ctx.restore();
+      // Fallen detached right shoulder/arm lying on the floor in P2 & P3!
+      if(bPh >= 2){
+        ctx.save(); ctx.translate(bx+68, y+6); ctx.rotate(0.62);
+        ctx.fillStyle = bPh === 3 ? '#78716c' : m.accent; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.fillRect(-18, -16, 36, 32); ctx.strokeRect(-18, -16, 36, 32);
         ctx.restore();
       }
-      ctx.fillStyle = bPh === 3 ? (Math.sin(t*22)>0 ? '#ef4444' : '#334155') : bPh === 2 ? '#fb923c' : m.aura;
-      ctx.beginPath(); ctx.arc(bx, by+18, bPh === 3 ? 14 : 20, 0, Math.PI*2); ctx.fill();
-      if(bPh >= 2){
-        ctx.save(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(bx-42, by-18); ctx.lineTo(bx-24, by+2); ctx.lineTo(bx-34, by+26); ctx.stroke();
-        if(bPh === 3){ ctx.beginPath(); ctx.moveTo(bx+38, by-14); ctx.lineTo(bx+18, by+12); ctx.lineTo(bx+30, by+40); ctx.stroke(); }
+      // Fallen detached left arm lying on the floor in P3!
+      if(bPh === 3){
+        ctx.save(); ctx.translate(bx-68, y+8); ctx.rotate(-0.55);
+        ctx.fillStyle = '#78716c'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2.5;
+        ctx.fillRect(-18, -15, 36, 30); ctx.strokeRect(-18, -15, 36, 30);
         ctx.restore();
       }
     } else if(m.shape === 'golem'){
-      // Floating monolith golem 3-Phase Visual Degradation
-      ctx.beginPath(); ctx.moveTo(bx-58, by-12); ctx.lineTo(bx, by-52); ctx.lineTo(bx+58, by-12); ctx.lineTo(bx+44, by+62); ctx.lineTo(bx-44, by+62); ctx.closePath(); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = bPh === 3 ? '#64748b' : m.accent;
-      ctx.beginPath(); ctx.arc(bx-76, by+18 + (bPh >= 2 ? 12 : 0) + Math.sin(t*4)*(bPh === 3 ? 3 : 8), bPh === 3 ? 13 : 18, 0, Math.PI*2); ctx.fill();
-      if(bPh < 3){
-        ctx.beginPath(); ctx.arc(bx+76, by+18 + (bPh === 2 ? 18 : 0) - Math.sin(t*4)*8, bPh === 2 ? 15 : 18, 0, Math.PI*2); ctx.fill();
-      }
-      if(bPh >= 2){
-        ctx.save(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.moveTo(bx-26, by-32); ctx.lineTo(bx-6, by-6); ctx.lineTo(bx-20, by+24); ctx.stroke();
-        if(bPh === 3){ ctx.beginPath(); ctx.moveTo(bx+28, by-24); ctx.lineTo(bx+10, by+8); ctx.lineTo(bx+24, by+42); ctx.stroke(); }
+      // Monolith Golem 3-Phase Dramatic Visual Damage (Hands crash to floor & body splits in two!)
+      if(bPh === 3){
+        // Body split into two crooked sliding stone halves!
+        ctx.save(); ctx.translate(bx-8, by-10); ctx.rotate(-0.14);
+        ctx.beginPath(); ctx.moveTo(-54, 4); ctx.lineTo(0, -40); ctx.lineTo(54, 4); ctx.lineTo(44, 24); ctx.lineTo(-46, 20); ctx.closePath(); ctx.fill(); ctx.stroke();
         ctx.restore();
+        ctx.save(); ctx.translate(bx+8, by+32); ctx.rotate(0.10);
+        ctx.beginPath(); ctx.moveTo(-46, -12); ctx.lineTo(46, -8); ctx.lineTo(40, 32); ctx.lineTo(-40, 32); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        // BOTH floating hands crashed onto the floor!
+        ctx.fillStyle = '#64748b';
+        ctx.beginPath(); ctx.arc(bx-68, y+6, 15, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+        ctx.beginPath(); ctx.arc(bx+68, y+8, 15, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      } else if(bPh === 2){
+        ctx.beginPath(); ctx.moveTo(bx-58, by-12); ctx.lineTo(bx, by-52); ctx.lineTo(bx+58, by-12); ctx.lineTo(bx+44, by+62); ctx.lineTo(bx-44, by+62); ctx.closePath(); ctx.fill(); ctx.stroke();
+        // Huge diagonal fracture across stone body
+        ctx.save(); ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(bx-38, by-24); ctx.lineTo(bx-4, by+4); ctx.lineTo(bx+18, by+2); ctx.lineTo(bx+42, by+38); ctx.stroke();
+        ctx.restore();
+        // Left hand still floating, RIGHT hand crashed onto the ground!
+        ctx.fillStyle = m.accent;
+        ctx.beginPath(); ctx.arc(bx-76, by+18+Math.sin(t*4)*8, 18, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx+68, y+6, 16, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      } else {
+        ctx.beginPath(); ctx.moveTo(bx-58, by-12); ctx.lineTo(bx, by-52); ctx.lineTo(bx+58, by-12); ctx.lineTo(bx+44, by+62); ctx.lineTo(bx-44, by+62); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = m.accent;
+        ctx.beginPath(); ctx.arc(bx-76, by+18+Math.sin(t*4)*8, 18, 0, Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.arc(bx+76, by+18-Math.sin(t*4)*8, 18, 0, Math.PI*2); ctx.fill();
       }
     } else {
-      // Royal Cape (King / Maestro / Pharaoh) 3-Phase Visual Degradation
+      // Royal Cape (King / Maestro / Pharaoh) 3-Phase Dramatic Visual Damage
       if(bPh === 3){
-        // Heavily tattered, shrunken frayed cloak
+        // Shredded rags + fallen cape scrap on floor
         ctx.beginPath();
-        ctx.moveTo(bx-54, by+52); ctx.quadraticCurveTo(bx-48, by-28, bx, by-44);
-        ctx.quadraticCurveTo(bx+48, by-28, bx+52, by+48);
-        ctx.lineTo(bx+32, by+34); ctx.lineTo(bx+16, by+56); ctx.lineTo(bx, by+38); ctx.lineTo(bx-18, by+58); ctx.lineTo(bx-34, by+36); ctx.closePath();
+        ctx.moveTo(bx-44, by+48); ctx.quadraticCurveTo(bx-40, by-24, bx, by-40);
+        ctx.quadraticCurveTo(bx+40, by-24, bx+44, by+42);
+        ctx.lineTo(bx+26, by+22); ctx.lineTo(bx+14, by+52); ctx.lineTo(bx, by+26); ctx.lineTo(bx-14, by+54); ctx.lineTo(bx-28, by+24); ctx.closePath();
         ctx.fill(); ctx.stroke();
+        // Fallen tattered cape cloth on floor
+        ctx.save(); ctx.translate(bx-64, y+8); ctx.rotate(-0.35);
+        ctx.beginPath(); ctx.moveTo(-24,0); ctx.lineTo(22,-8); ctx.lineTo(14,10); ctx.lineTo(-18,12); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       } else if(bPh === 2){
-        // Torn notches along cape edges
+        // Right half of cape violently torn off + torn piece lying on floor!
         ctx.beginPath();
-        ctx.moveTo(bx-72, by+66); ctx.quadraticCurveTo(bx-58, by-32, bx, by-46);
-        ctx.quadraticCurveTo(bx+58, by-32, bx+70, by+62);
-        ctx.lineTo(bx+44, by+46); ctx.lineTo(bx+28, by+66); ctx.lineTo(bx, by+54); ctx.lineTo(bx-26, by+68); ctx.lineTo(bx-46, by+48); ctx.closePath();
+        ctx.moveTo(bx-76, by+70); ctx.quadraticCurveTo(bx-60, by-34, bx, by-46);
+        ctx.quadraticCurveTo(bx+44, by-32, bx+46, by+14);
+        ctx.lineTo(bx+24, by+24); ctx.lineTo(bx+34, by+52); ctx.lineTo(bx, by+44); ctx.lineTo(bx-34, by+66); ctx.closePath();
         ctx.fill(); ctx.stroke();
+        // Torn cape chunk lying on floor to the right
+        ctx.save(); ctx.translate(bx+64, y+8); ctx.rotate(0.4);
+        ctx.beginPath(); ctx.moveTo(-22,-6); ctx.lineTo(20,-10); ctx.lineTo(16,12); ctx.lineTo(-18,8); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.restore();
       } else {
         ctx.beginPath();
         ctx.moveTo(bx-78, by+72); ctx.quadraticCurveTo(bx-62, by-36, bx, by-48);
@@ -4249,49 +4312,96 @@ function drawEntity(m, isBoss, x, y, t){
       }
     }
 
-    // Glowing giant head / mask
+    // Glowing giant head / mask — KNOCKED CROOKED in Phase 2, SLUMPED SIDEWAYS in Phase 3!
+    ctx.save();
+    if(bPh === 2){
+      ctx.translate(bx - 5, by - 16);
+      ctx.rotate(-0.22);
+      ctx.translate(-bx, -(by - 20));
+    } else if(bPh === 3){
+      ctx.translate(bx + 8, by - 6);
+      ctx.rotate(0.36);
+      ctx.translate(-bx, -(by - 20));
+    }
     ctx.fillStyle = hit ? '#fff' : (bPh === 3 ? '#64748b' : m.aura);
     ctx.beginPath(); ctx.arc(bx, by-24, 44, 0, Math.PI*2); ctx.fill();
     ctx.fillStyle = hit ? '#fff' : m.accent;
     ctx.beginPath(); ctx.ellipse(bx, by-20, 32, 36, 0, 0, Math.PI*2); ctx.fill();
-    // Fierce glowing boss eyes (ALL bosses show cracks & exhausted eyes in Phase 2 & 3!)
-    ctx.fillStyle = '#0f172a';
-    const eyeH = (bPh === 3) ? 3 : 6;
-    ctx.beginPath(); ctx.ellipse(bx-12, by-26, 8, eyeH, -0.2, 0, Math.PI*2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, eyeH, 0.2, 0, Math.PI*2); ctx.fill();
-    ctx.fillStyle = (bPh === 3) ? '#fb923c' : '#fef08a';
-    ctx.beginPath(); ctx.arc(bx-12, by-26, bPh === 3 ? 2.4 : 3.5, 0, Math.PI*2); ctx.arc(bx+12, by-26, bPh === 3 ? 2.4 : 3.5, 0, Math.PI*2); ctx.fill();
-    if(bPh >= 2){
-      // Jagged armor/mask cracks across head & face!
-      ctx.save();
-      ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 2.5;
-      ctx.beginPath(); ctx.moveTo(bx-18, by-48); ctx.lineTo(bx-8, by-34); ctx.lineTo(bx-14, by-22); ctx.stroke();
-      if(bPh === 3){
-        ctx.beginPath(); ctx.moveTo(bx+20, by-44); ctx.lineTo(bx+10, by-30); ctx.lineTo(bx+18, by-14); ctx.stroke();
-        ctx.beginPath(); ctx.moveTo(bx-6, by-4); ctx.lineTo(bx+4, by+8); ctx.lineTo(bx-2, by+18); ctx.stroke();
-      }
-      ctx.restore();
+
+    // Eyes: P1 fierce glow -> P2 one eye squinting ">" in pain -> P3 dizzy/exhausted X / > < eyes!
+    ctx.fillStyle = '#0f172a'; ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 3.5;
+    if(bPh === 3){
+      // Exhausted "> <" wincing eyes
+      ctx.beginPath(); ctx.moveTo(bx-20, by-31); ctx.lineTo(bx-8, by-25); ctx.lineTo(bx-20, by-19); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(bx+20, by-31); ctx.lineTo(bx+8, by-25); ctx.lineTo(bx+20, by-19); ctx.stroke();
+    } else if(bPh === 2){
+      // Left eye wincing ">", right eye shocked wide!
+      ctx.beginPath(); ctx.moveTo(bx-20, by-31); ctx.lineTo(bx-8, by-25); ctx.lineTo(bx-20, by-19); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, 7, 0.1, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(bx+12, by-26, 3.2, 0, Math.PI*2); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.ellipse(bx-12, by-26, 8, 6, -0.2, 0, Math.PI*2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(bx+12, by-26, 8, 6, 0.2, 0, Math.PI*2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(bx-12, by-26, 3.5, 0, Math.PI*2); ctx.arc(bx+12, by-26, 3.5, 0, Math.PI*2); ctx.fill();
     }
-    // Dramatic grin -> grimace in Phase 3
+
+    // Cracks & battle band-aid on face in P2 & P3
+    if(bPh >= 2){
+      ctx.save();
+      ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(bx-18, by-50); ctx.lineTo(bx-6, by-34); ctx.lineTo(bx-14, by-18); ctx.stroke();
+      // Band-aid on cheek in P2 & P3!
+      ctx.translate(bx+16, by-12); ctx.rotate(-0.35);
+      ctx.fillStyle = '#fde68a'; ctx.strokeStyle = '#92400e'; ctx.lineWidth = 1.5;
+      ctx.fillRect(-10, -4, 20, 8); ctx.strokeRect(-10, -4, 20, 8);
+      ctx.restore();
+      if(bPh === 3){
+        ctx.save(); ctx.strokeStyle = '#1c1917'; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(bx+20, by-46); ctx.lineTo(bx+10, by-28); ctx.lineTo(bx+18, by-10); ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    // Mouth: P1 confident grin -> P2 shocked wavy frown -> P3 pained grimace
     ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 4;
     if(bPh === 3){
       ctx.beginPath(); ctx.arc(bx, by+4, 13, 1.15*Math.PI, 1.85*Math.PI); ctx.stroke();
+    } else if(bPh === 2){
+      ctx.beginPath(); ctx.moveTo(bx-14, by-4); ctx.quadraticCurveTo(bx-5, by-12, bx, by-4); ctx.quadraticCurveTo(bx+5, by+2, bx+14, by-6); ctx.stroke();
     } else {
       ctx.beginPath(); ctx.arc(bx, by-10, 15, 0.12*Math.PI, 0.88*Math.PI); ctx.stroke();
     }
 
-    // Giant Crown + Emblem (tilts crookedly in Phase 3!)
-    ctx.save();
-    if(bPh === 3){ ctx.translate(bx, by-58); ctx.rotate(0.22); ctx.translate(-bx, -(by-58)); }
-    else if(bPh === 2){ ctx.translate(bx, by-58); ctx.rotate(0.08); ctx.translate(-bx, -(by-58)); }
-    ctx.fillStyle = bPh === 3 ? '#ca8a04' : '#fde047';
-    ctx.beginPath();
-    ctx.moveTo(bx-30, by-54); ctx.lineTo(bx-20, by-82); ctx.lineTo(bx, by-62); ctx.lineTo(bx+20, by-82); ctx.lineTo(bx+30, by-54);
-    ctx.closePath(); ctx.fill();
-    ctx.shadowBlur = 0; ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(m.icon, bx, by-90);
-    ctx.restore();
+    // Crown + Emblem: P1 straight on head -> P2 knocked sideways -> P3 FALLEN OFF onto the floor!
+    if(bPh < 3){
+      ctx.save();
+      if(bPh === 2){ ctx.translate(bx + 14, by - 56); ctx.rotate(0.42); ctx.translate(-bx, -(by - 56)); }
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath();
+      ctx.moveTo(bx-30, by-54); ctx.lineTo(bx-20, by-82); ctx.lineTo(bx, by-62); ctx.lineTo(bx+20, by-82); ctx.lineTo(bx+30, by-54);
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.font = '34px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(m.icon, bx, by-90);
+      ctx.restore();
+    }
+    ctx.restore(); // end crooked head transform
+
+    // In Phase 3: Crown & boss emblem completely knocked off onto the floor beside the boss!
+    if(bPh === 3){
+      ctx.save();
+      ctx.translate(bx - 52, y + 6);
+      ctx.rotate(-0.85);
+      ctx.fillStyle = '#ca8a04';
+      ctx.beginPath();
+      ctx.moveTo(-22, 8); ctx.lineTo(-14, -14); ctx.lineTo(0, 2); ctx.lineTo(14, -14); ctx.lineTo(22, 8);
+      ctx.closePath(); ctx.fill();
+      ctx.shadowBlur = 0; ctx.font = '26px "Apple Color Emoji","Segoe UI Emoji",sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(m.icon, 0, -22);
+      ctx.restore();
+    }
   }
   ctx.restore();
 }
