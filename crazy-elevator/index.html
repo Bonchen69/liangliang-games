@@ -181,8 +181,14 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .overlay{position:fixed;inset:0;z-index:20;background:rgba(5,8,16,.84);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:12px}
 .modal{width:100%;max-width:460px;max-height:92dvh;overflow:auto;background:linear-gradient(180deg,#1a2234,#0f1523);border:2.5px solid #64748b;border-radius:20px;padding:16px 14px;box-shadow:0 18px 50px rgba(0,0,0,.8);text-align:center}
 .modal.ultMode{border-color:#facc15;box-shadow:0 0 32px rgba(250,204,21,.45)}
+.modal.reviveMode{border-color:#f472b6;box-shadow:0 0 34px rgba(244,114,182,.55)}
 .tag{display:inline-block;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:900;margin-bottom:6px;background:#1e3a8a;color:#dbeafe;border:1px solid #60a5fa}
 .tag.ult{background:#7c2d12;border-color:#facc15;color:#fef08a}
+.tag.revive{background:#831843;border-color:#f472b6;color:#fce7f3}
+.reviveBar{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 8px;padding:6px 10px;border-radius:12px;background:rgba(131,24,67,.35);border:1.5px solid rgba(244,114,182,.6);font-size:13px;font-weight:900;color:#fbcfe8}
+.revivePips{display:inline-flex;gap:6px;align-items:center}
+.revivePip{width:24px;height:24px;border-radius:50%;border:2px solid #f472b6;background:rgba(15,23,42,.7);display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-style:normal;transition:transform .2s,background .2s}
+.revivePip.on{background:linear-gradient(180deg,#4ade80,#16a34a);border-color:#bbf7d0;color:#052e16;transform:scale(1.12);box-shadow:0 0 10px rgba(74,222,128,.7)}
 .timerWrap{height:10px;background:#0b101b;border-radius:99px;overflow:hidden;border:1px solid #f59e0b;margin:6px 0}
 .timerWrap i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#facc15);transition:width .1s linear}
 .timerTxt{font-size:13px;font-weight:900;color:#fde047;margin-bottom:6px}
@@ -378,7 +384,6 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
         <span class="gPill" id="gearWpn">🔦攻100</span>
         <span class="gPill" id="gearArm">🛡️防0</span>
         <span class="gPill" id="gearSpd" style="border-color:#22d3ee;color:#a5f3fc">👟敏100</span>
-        <span class="gPill" id="gearLives" style="border-color:#f472b6;color:#fbcfe8" title="本層復活心">💗3</span>
         <span class="gPill shieldPill hidden" id="gearShield">🔰護盾</span>
         <button class="gPill coinBtn" id="gearCoin" title="點擊開啟金幣商店">💰0</button>
       </div>
@@ -457,6 +462,10 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div class="hidden" id="timerBox">
       <div class="timerWrap"><i id="timerFill" style="width:100%"></i></div>
       <div class="timerTxt" id="timerTxt">🔥 大招倒數：12.0 秒</div>
+    </div>
+    <div class="reviveBar hidden" id="reviveBox">
+      <span id="reviveTxt">💗 復活連勝：0 / 3</span>
+      <span class="revivePips" id="revivePips"><i class="revivePip">○</i><i class="revivePip">○</i><i class="revivePip">○</i></span>
     </div>
     <div class="passageBox hidden" id="quizPassage"></div>
     <div class="qPrompt" id="quizPrompt"></div>
@@ -577,17 +586,6 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div style="font-size:12px;color:#94a3b8">已解鎖的章節可以隨時重看</div>
     <div class="chapGrid" id="chapGrid"></div>
     <button class="primaryBtn" id="closeChapBtn">關閉</button>
-  </div>
-</div>
-
-<!-- Defeat Modal -->
-<div class="overlay hidden" id="defeatOverlay">
-  <div class="modal" style="border-color:#f87171;box-shadow:0 0 36px rgba(239,68,68,.6)">
-    <div class="tag" style="background:#7f1d1d;border-color:#f87171;color:#fecaca">💔 復活心用完了</div>
-    <div style="font-size:50px;line-height:1.1;margin:4px 0">🏃</div>
-    <h2 style="margin:0 0 6px;color:#fca5a5">撤退回本層入口！</h2>
-    <p id="defeatBody" style="font-size:14px;line-height:1.6;color:#e2e8f0;margin:6px 0 4px"></p>
-    <button class="primaryBtn goGreen" id="defeatOkBtn">💪 補滿體力，重新挑戰！</button>
   </div>
 </div>
 
@@ -896,10 +894,12 @@ function buildFloorRooms(fIdx){
   const cfg = FLOOR_CONFIGS[fIdx];
   const totalQs = getUnitQs(ALL_UNITS[fIdx]).length;
   const corridorCount = 10;
-  // Steep RPG scaling from 11F (fIdx=0) to 1F (fIdx=10) so build choices (ATK/DEF/SPD/HP) truly matter!
+  // Per-floor damage curve calibrated for 0.8-1.2 deaths/floor across all 5 builds (mobBaseHp unchanged)
   const mobBaseHp = 450 + fIdx * 105 + Math.round(fIdx * fIdx * 4.5);
-  const mobBaseAtk = 20 + fIdx * 4.6 + fIdx * fIdx * 0.08;
-  const bossBaseAtk = 26 + fIdx * 5.0 + fIdx * fIdx * 0.092;
+  const MOB_BASE_ATK = [26, 30, 32, 41, 51, 53, 55, 62, 67, 80, 62];
+  const BOSS_BASE_ATK = [19, 20, 22, 29, 36, 38, 39, 44, 49, 57, 45];
+  const mobBaseAtk = MOB_BASE_ATK[fIdx] || 26;
+  const bossBaseAtk = BOSS_BASE_ATK[fIdx] || 19;
   const mobBaseSpd = 74 + fIdx * 8.2;
   const bossBaseSpd = 88 + fIdx * 9.0;
   const rooms = [];
@@ -1243,19 +1243,19 @@ function clearAllTimers(){
   if(hsb) hsb.classList.remove('show');
   if(typeof btRaf !== 'undefined' && btRaf){ cancelAnimationFrame(btRaf); btRaf = 0; }
   corridorWalkFx = 0; enemyEnterFx = 0; bossIntroFx = 0;
-  heroFallAngle = 0; heroFallTarget = 0; reviveHeartProg = -1; reviveBeamFx = 0; heroStandHop = 0;
+  heroFallAngle = 0; heroFallTarget = 0; reviveHeartProg = -1; reviveBeamFx = 0; heroStandHop = 0; reviveSession = null;
   camZoom = 1; camTargetZoom = 1; hitStopTimer = 0; invertFlashFx = 0; glitchFx = 0; playerVfx = null; enemyVfx = null;
   const dw = document.getElementById('doorWrap');
   if(dw){ dw.classList.remove('closed','showPlaque'); }
   const df = document.getElementById('doorFlash');
   if(df){ df.classList.remove('on'); }
-  ['nameOverlay','ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
+  ['nameOverlay','ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
 }
 
 function defaultState(){
-  return { playerName:'', floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, lives:3, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], attempts:[], qStats:{}, mockHistory:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
+  return { playerName:'', floorIdx:0, maxFloorIdx:0, roomIdx:0, phase:'ready', hp:100, maxHp:100, hpLv:1, atkBonus:0, spdBonus:0, weaponLv:1, armorLv:1, shoeLv:1, shield:false, atkBuff:false, storySeen:[], openedChests:[], potions:2, coins:0, charge:50, done:{}, badges:[], wrongIds:[], attempts:[], qStats:{}, mockHistory:[], ambushPending:false, muted:false, enemyHp:0, enemyMaxHp:1 };
 }
 function acceptSpelling(given, ans){
   return normalizeAnswer(given) === normalizeAnswer(ans);
@@ -1317,7 +1317,7 @@ function loadState(){
     s.armorLv = Number.isInteger(s.armorLv) ? Math.max(1, Math.min(8, s.armorLv)) : 1;
     s.shoeLv = Number.isInteger(s.shoeLv) ? Math.max(1, Math.min(8, s.shoeLv)) : 1;
     s.shield = !!s.shield;
-    s.lives = Number.isInteger(s.lives) ? Math.max(1, Math.min(3, s.lives)) : 3;
+    delete s.lives; // Legacy saves: unlimited quiz-revive replaces finite lives
     if(!Array.isArray(s.storySeen)) s.storySeen = [];
     if(!Array.isArray(s.openedChests)) s.openedChests = [];
     s.atkBuff = !!s.atkBuff;
@@ -1423,7 +1423,7 @@ let heroAtb=100, enemyAtb=35, playerWaitingTurn=true, atbPauseTimer=0, lastFrame
 let floatDmg=null, particles=[];
 
 function anyOverlayOpen(){
-  return ['nameOverlay','quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','defeatOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
+  return ['nameOverlay','quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'].some(id => {
     const el = document.getElementById(id);
     return el && !el.classList.contains('hidden');
   });
@@ -1439,8 +1439,8 @@ function curEnemySpd(){
   return base;
 }
 let bossAtkCount = 0;
-function healAmt(){ return Math.max(50, Math.round(S.maxHp * 0.3)); }
-function calcEnemyDmg(raw){ return Math.max(Math.round(raw * 0.4), Math.round(raw - baseDef())); }
+function healAmt(){ return Math.round(38 + S.maxHp * 0.05); }
+function calcEnemyDmg(raw){ return Math.max(Math.round(raw * 0.55), Math.round(raw * 100 / (100 + baseDef()))); }
 function bossUltNext(){
   const cur = ROOM_TYPES[S.roomIdx];
   return !!(cur && cur.kind === 'boss' && bossAtkCount % 3 === 2);
@@ -1534,7 +1534,6 @@ function updateUI(){
   document.getElementById('gearArm').textContent = `🛡️${baseDef()}`;
   document.getElementById('gearSpd').textContent = `👟${baseSpd()}`;
   document.getElementById('gearShield').classList.toggle('hidden', !S.shield);
-  document.getElementById('gearLives').textContent = `💗${S.lives}`;
   const gc = document.getElementById('gearCoin');
   const shopOpen = canOpenShop();
   gc.textContent = shopOpen ? `💰${S.coins}🛒` : `💰${S.coins}`;
@@ -1764,7 +1763,7 @@ function descendToNextFloor(){
   sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
     S.floorIdx = nextIdx; S.maxFloorIdx = Math.max(S.maxFloorIdx || 0, nextIdx); S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
-    S.hp = S.maxHp; S.lives = 3; // Full HP & lives refresh on new floor
+    S.hp = S.maxHp; // Full HP refresh on new floor
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🎉 抵達 ${nextCfg.floor}F ${nextCfg.theme}（Unit ${nextUnit.n}）！點擊前進展開挑戰！`);
     updateUI();
@@ -1783,6 +1782,21 @@ function descendToNextFloor(){
 
 /* ==================== 5. 答題與搓大招系統 ==================== */
 let timerInt = null;
+let reviveSession = null;
+function renderReviveBar(streak, target, wasReset){
+  const rBox = document.getElementById('reviveBox');
+  const rTxt = document.getElementById('reviveTxt');
+  const rPips = document.getElementById('revivePips');
+  if(!rBox || !rTxt || !rPips) return;
+  rTxt.textContent = streak >= target
+    ? `✨ 復活成功！${streak} / ${target}`
+    : wasReset
+    ? `💔 連勝歸零：0 / ${target}`
+    : `💗 復活連勝：${streak} / ${target}`;
+  rPips.innerHTML = Array.from({ length: target }, (_, i) =>
+    `<i class="revivePip${i < streak ? ' on' : ''}">${i < streak ? '✓' : '○'}</i>`
+  ).join('');
+}
 function isReadingQ(x){
   return !!(x.q.type === 'read' || x.q.type === 'cloze' || x.q.passage || x.cat === 'r');
 }
@@ -1792,7 +1806,7 @@ function isQuickQ(x){
   if((x.q.choices || []).some(c => String(c).length > 26)) return false;
   return true;
 }
-function pickQuestion(preferShort){
+function pickQuestion(preferShort, excludeId){
   const qs = curQs(), ds = new Set(curDoneList());
   let pool = qs.filter(x => !ds.has(x.id));
   if(preferShort){
@@ -1806,6 +1820,10 @@ function pickQuestion(preferShort){
     }
   }
   if(pool.length === 0) pool = qs.slice();
+  if(excludeId && pool.length > 1){
+    const filtered = pool.filter(x => x.id !== excludeId);
+    if(filtered.length > 0) pool = filtered;
+  }
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
@@ -1814,27 +1832,39 @@ function openQuiz(isUlt, mode, wrongTarget){
   const isWrongMode = (mode === 'wrong' && wrongTarget);
   const isMockMode = (mode === 'mock' && wrongTarget);
   const isDodge = (mode === 'dodge');
+  const isRevive = (mode === 'revive');
   const fIdxForQ = (isWrongMode || isMockMode) ? wrongTarget.fIdx : S.floorIdx;
   const u = (isWrongMode || isMockMode) ? ALL_UNITS[fIdxForQ] : curUnit();
   const cfg = (isWrongMode || isMockMode) ? FLOOR_CONFIGS[fIdxForQ] : curCfg();
-  const entry = (isWrongMode || isMockMode) ? wrongTarget.entry : pickQuestion(isUlt || isDodge);
+  const entry = (isWrongMode || isMockMode)
+    ? wrongTarget.entry
+    : pickQuestion(isUlt || isDodge, isRevive && reviveSession ? reviveSession.lastQid : null);
+  if(isRevive && reviveSession) reviveSession.lastQid = entry.id;
   const q = entry.q;
   const wrongKey = `${fIdxForQ}:${entry.id}`;
   const qStartMs = performance.now();
   const ov = document.getElementById('quizOverlay'), modal = document.getElementById('quizModal');
   const tag = document.getElementById('quizTag'), title = document.getElementById('quizTitle');
   const tBox = document.getElementById('timerBox'), tFill = document.getElementById('timerFill'), tTxt = document.getElementById('timerTxt');
+  const rBox = document.getElementById('reviveBox');
   const passage = document.getElementById('quizPassage'), prompt = document.getElementById('quizPrompt');
   const body = document.getElementById('quizBody'), fb = document.getElementById('quizFb'), nx = document.getElementById('quizNextBtn');
 
   modal.classList.toggle('ultMode', isUlt);
-  tag.className = 'tag' + (isUlt ? ' ult' : '');
+  modal.classList.toggle('reviveMode', isRevive);
+  tag.className = 'tag' + (isUlt ? ' ult' : isRevive ? ' revive' : '');
   tag.textContent = isMockMode
     ? `📝 迷你模擬考 · 第 ${mockSession.idx + 1}/${mockSession.list.length} 題 · Unit ${u.n}`
     : isWrongMode
     ? `🔁 錯題電梯（${wrongSession.done + 1}/${wrongSession.target}）· ${cfg.floor}F Unit ${u.n}`
+    : isRevive
+    ? `💗 復活挑戰（${reviveSession ? reviveSession.streak : 0}/3）· ${cfg.floor}F Unit ${u.n}`
     : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : isDodge ? ' · 💨 偷襲閃躲' : mode==='heal' ? ' · 💚 補血詠唱' : '');
-  title.textContent = isMockMode ? '📝 迷你模擬考（答完公佈成績）' : isWrongMode ? '🔁 錯題電梯特訓！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? `💚 答對恢復 +${healAmt()} HP！` : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  title.textContent = isMockMode ? '📝 迷你模擬考（答完公佈成績）' : isWrongMode ? '🔁 錯題電梯特訓！' : isRevive ? '💫 連對 3 題英文，立即滿血復活！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? `💚 答對恢復 +${healAmt()} HP！` : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  if(rBox){
+    rBox.classList.toggle('hidden', !isRevive);
+    if(isRevive && reviveSession) renderReviveBar(reviveSession.streak, reviveSession.target, false);
+  }
   fb.classList.add('hidden'); nx.classList.add('hidden'); body.innerHTML = '';
 
   if(q.passage==='USE_STORY' && u.story){ passage.textContent=u.story; passage.classList.remove('hidden'); }
@@ -1896,7 +1926,25 @@ function openQuiz(isUlt, mode, wrongTarget){
       fb.className = 'fb ok';
       const extraInfo = renderDialogTranscript(q) + ukUsHintHtml(q);
       const expLine = (q.explain ? `<br><span style="color:#fde68a">💡 解析：</span>${q.explain}` : '') + extraInfo;
-      if(mode === 'supply'){
+      if(isRevive && reviveSession){
+        reviveSession.streak++;
+        sfxChest();
+        renderReviveBar(reviveSession.streak, reviveSession.target, false);
+        const doneRevive = reviveSession.streak >= reviveSession.target;
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}<br><span style="color:#4ade80">${doneRevive ? '✨ 連對 3 題！復活能量全滿，準備 100% 滿血復活！' : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target}！再答對 ${reviveSession.target - reviveSession.streak} 題就能復活！`}</span>`;
+        nx.textContent = doneRevive ? '✨ 連對 3 題！立即滿血復活！' : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target} · 挑戰下一題`;
+        nx.onclick = () => {
+          ov.classList.add('hidden');
+          if(doneRevive){
+            const rs = reviveSession;
+            reviveSession = null;
+            playHeroReviveSequence(rs.isAmbush, rs.rawAtk, rs.mobName);
+          } else {
+            setStageMsg(`💗 復活連勝 ${reviveSession.streak}/${reviveSession.target}！再答對 ${reviveSession.target - reviveSession.streak} 題即可復活！`);
+            openQuiz(false, 'revive');
+          }
+        };
+      } else if(mode === 'supply'){
         fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}`;
         nx.textContent = '🎁 打開補給寶箱！';
         nx.onclick = () => { ov.classList.add('hidden'); grantSupplyReward(); };
@@ -1945,6 +1993,18 @@ function openQuiz(isUlt, mode, wrongTarget){
         const more = wrongSession.done < wrongSession.target && wrongSession.queue.length > 0;
         nx.textContent = more ? `🔁 繼續下一題（${wrongSession.done}/${wrongSession.target}）` : '📋 查看本次錯題特訓結算';
         nx.onclick = () => { ov.classList.add('hidden'); if(more) nextWrongSessionQ(); else showWrongSummary(); };
+        return;
+      }
+      if(isRevive && reviveSession){
+        reviveSession.streak = 0;
+        renderReviveBar(0, reviveSession.target, true);
+        fb.innerHTML += `<br><span style="color:#fde68a">💔 復活連勝歸零（0/${reviveSession.target}）！不會被踢出本層，看懂解析再挑戰新題目！</span>`;
+        nx.textContent = `🔄 重新挑戰復活題（0/${reviveSession.target}）`;
+        nx.onclick = () => {
+          ov.classList.add('hidden');
+          setStageMsg(`💫 復活連勝歸零（0/${reviveSession.target}），深呼吸再挑戰下一題！`);
+          openQuiz(false, 'revive');
+        };
         return;
       }
       nx.textContent = mode==='supply' ? '🔄 再挑戰一次寶箱' : isDodge ? '🛡️ 閃躲失敗，承受偷襲' : '🛡️ 承受敵人反擊';
@@ -2407,10 +2467,10 @@ function resolveQuizHeal(){
 }
 
 function showAmbushAlert(r){
-  const raw = r.atk || 18, def = baseDef(), actual = calcEnemyDmg(raw);
+  const raw = r.atk || 18, actual = calcEnemyDmg(raw), blocked = Math.max(0, raw - actual);
   document.getElementById('ambushIcon').textContent = r.icon;
   document.getElementById('ambushTitle').textContent = r.kind==='boss' ? `👑 ${r.name} 先手偷襲！` : `⚡ ${r.name} 躲在門後偷襲！`;
-  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b> － 你的防具防禦 <b>${def}</b> ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
+  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b>${blocked > 0 ? `（防具減傷 <b>-${blocked}</b>）` : ''} ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
   const ov = document.getElementById('ambushOverlay');
   ov.classList.remove('hidden');
   document.getElementById('ambushDodgeBtn').onclick = () => {
@@ -2496,7 +2556,6 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
   if(isBoss) bossAtkCount++;
   const actual = Math.round(calcEnemyDmg(rawAtk) * (bossUlt ? 1.5 : 1));
   const skill = getEnemySkill(cur, isAmbush, bossUlt);
-  let defeated = false;
   let reviving = false;
   const mobIcon = cur.icon || '👻';
   const mobName = (cur.mob && cur.mob.name) || cur.name;
@@ -2566,38 +2625,24 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       heroFallTarget = 1; // Collapse onto the floor!
       beep(240, 0.16, 'sawtooth', 0.12, -130);
       setTimeout(() => beep(140, 0.28, 'triangle', 0.12, -70), 160);
-      if(S.lives > 1){
-        reviving = true;
-        setStageMsg(`😵 ${heroName()}倒下了……快看！復活愛心飛來了！`);
-      } else {
-        defeated = true;
-        S.hp = 0;
-        setStageMsg(`💔 ${heroName()}倒下了……復活心已經用完了……`);
-      }
+      reviving = true;
+      setStageMsg(`😵 ${heroName()}倒下了！連續答對 3 題英文即可滿血復活！`);
     } else if(isAmbush){
-      setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP（防具減傷 ${def}）！快答題反擊！`);
+      setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
     } else if(isCounter){
       setStageMsg(`💥 ${cur.name}「${skill.name}」反擊扣了 ${actual} HP！升級防具可以更抗打！`);
     } else {
-      setStageMsg(`💥 答錯被「${skill.name}」反擊扣了 ${actual} HP（防具減傷 ${def}）！看清楚再攻！`);
+      setStageMsg(`💥 答錯被「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！看清楚再攻！`);
     }
     updateUI();
   }, delayBefore + 1350);
 
-  // Phase 4: Hide banner & unlock player controls / OR play collapse & heart-revive animation!
+  // Phase 4: Hide banner & unlock player controls / OR start 3-streak quiz revive challenge!
   sched(() => {
     const esb = document.getElementById('enemySkillBanner');
     if(esb) esb.classList.remove('show','ult');
-    if(defeated){
-      sched(() => {
-        enemyActing = false; enemyAtb = 0;
-        heroFallTarget = 0; heroFallAngle = 0;
-        showDefeat();
-      }, 600);
-      return;
-    }
     if(reviving){
-      playHeroReviveSequence(isAmbush, rawAtk, mobName);
+      startReviveChallenge(isAmbush, rawAtk, mobName);
       return;
     }
     enemyActing = false;
@@ -2618,14 +2663,19 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
 const REVIVE_SHOUTS = [
   '「我還沒輸！英文不會打倒我的！」',
   '「再站起來！我一定要考過 Flyers！」',
-  '「謝謝復活愛心！輪到我反擊了！」',
+  '「連對三題滿血復活！輪到我反擊了！」',
   '「永不放棄！勇者亮亮滿血復活！」',
   '「跌倒沒關係，站起來繼續闖關！」'
 ];
+function startReviveChallenge(isAmbush, rawAtk, mobName){
+  reviveSession = { streak: 0, target: 3, isAmbush, rawAtk, mobName, lastQid: null };
+  setStageMsg(`💫 復活挑戰！連續答對 3 題英文讓 ${heroName()} 滿血復活（0/3）！`);
+  openQuiz(false, 'revive');
+}
 function playHeroReviveSequence(isAmbush, rawAtk, mobName){
   // Beat 1 (0 -> 1500ms): Glowing pink heart floats down zigzagging left-right-left-right with "咚咚咚咚" beats!
   reviveHeartProg = 0;
-  setStageMsg('💗 復活愛心咚咚咚飄下來了！');
+  setStageMsg('💗 連對 3 題成功！復活愛心咚咚咚飄下來了！');
   [0, 340, 680, 1020].forEach((ms, i) => {
     sched(() => {
       beep(260 + i * 35, 0.11, 'sine', 0.13, 55);
@@ -2633,11 +2683,10 @@ function playHeroReviveSequence(isAmbush, rawAtk, mobName){
     }, ms);
   });
 
-  // Beat 2 (1550ms): Heart lands on hero -> GREEN LIGHT PILLAR bursts up + full HP restore!
+  // Beat 2 (1550ms): Heart lands on hero -> GREEN LIGHT PILLAR bursts up + full 100% HP restore!
   sched(() => {
     reviveHeartProg = -1;
     reviveBeamFx = 1.0;
-    S.lives = Math.max(1, S.lives - 1);
     S.hp = S.maxHp;
     sfxWin();
     spawnBurst(cvW * 0.25, cvH * 0.62, '#4ade80', 32);
@@ -2655,41 +2704,25 @@ function playHeroReviveSequence(isAmbush, rawAtk, mobName){
     if(hsbWho) hsbWho.textContent = `💚 ${heroName()}復活！`;
     document.getElementById('hsbText').textContent = shout;
     document.getElementById('heroShoutBanner').classList.add('show');
-    setStageMsg(`💚 ${heroName()}站起來了！${shout}（剩 💗${S.lives}）`);
+    setStageMsg(`💚 ${heroName()}滿血復活了！${shout}`);
     sfxChest();
   }, 2150);
 
-  // Beat 4 (3550ms): Hide shout banner & resume battle cleanly!
+  // Beat 4 (3550ms): Hide shout banner & resume battle cleanly with protected turn reset!
   sched(() => {
     const hsb = document.getElementById('heroShoutBanner');
     if(hsb) hsb.classList.remove('show');
     enemyActing = false;
     enemyAtb = 0;
-    atbPauseTimer = 0.25;
-    if(isAmbush && heroAtb < 100){
-      heroAtb = 100;
-      playerWaitingTurn = true;
-    }
+    heroAtb = 100;
+    playerWaitingTurn = true;
+    atbPauseTimer = 0.85;
     if(S.phase === 'battle' && bossUltNext()){
       const pred = Math.round(calcEnemyDmg(rawAtk) * 1.5);
-      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP！`);
+      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP，輪到你先行動！`);
     }
     updateUI();
   }, 3550);
-}
-function showDefeat(){
-  const cfg = curCfg();
-  document.getElementById('defeatBody').innerHTML = `體力和 3 顆復活心都用完了，被送回 <b>${cfg.floor}F 入口</b>重新挑戰。<br>✅ 裝備、金幣、已掌握的題目<b>全部保留</b>！<br><span style="color:#fde68a">💡 小技巧：血量低於敵人一擊時先「答題補血」，看到魔王蓄力必殺更要先補！</span>`;
-  S.roomIdx = 0; S.phase = 'ready'; S.hp = S.maxHp; S.lives = 3; S.ambushPending = false;
-  bossAtkCount = 0; enemyActing = false;
-  save();
-  document.getElementById('defeatOverlay').classList.remove('hidden');
-  document.getElementById('defeatOkBtn').onclick = () => {
-    document.getElementById('defeatOverlay').classList.add('hidden');
-    heroEnterFx = 1.0;
-    setStageMsg(`🏃 撤退回 ${cfg.floor}F 入口！整理好再出發！`);
-    updateUI();
-  };
 }
 function resolveEnemyCounter(){
   enemyAtb = 0;
@@ -5373,7 +5406,7 @@ function jumpToFloor(targetIdx){
 
   sched(() => {
     dw.classList.add('showPlaque'); sfxElevDown();
-    S.floorIdx = targetIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false; S.lives = 3;
+    S.floorIdx = targetIdx; S.roomIdx = 0; S.phase = 'ready'; S.ambushPending = false;
     S.hp = Math.max(1, Math.min(S.maxHp, S.hp));
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🛗 已切換至 ${targetCfg.floor}F ${targetCfg.theme}（Unit ${targetUnit.n}）！點擊前進挑戰！`);
