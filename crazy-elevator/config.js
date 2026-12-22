@@ -13,10 +13,10 @@ const BALANCE = {
   bossBaseSpd: { base: 88, perFloor: 9.0 },
   bossAtkArchCap: 1.12,
   dmgVariance: {
-    spread: 0.15,
+    spread: 0.25,
     bossUltMult: 1.5,
-    critThreshold: 0.80,
-    glancingThreshold: 0.20,
+    critThreshold: 0.72,
+    glancingThreshold: 0.28,
     defFloorMult: 0.55,
     defDivisor: 100
   },
