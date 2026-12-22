@@ -349,10 +349,17 @@ function calcEnemyDmg(raw){
   const dv = BALANCE.dmgVariance;
   return Math.max(Math.round(raw * dv.defFloorMult), Math.round(raw * dv.defDivisor / (dv.defDivisor + baseDef())));
 }
+function calcEnemyDmgRange(rawBase, isBossUlt){
+  const dv = BALANCE.dmgVariance;
+  const base = rawBase * (isBossUlt ? dv.bossUltMult : 1);
+  const minRaw = Math.max(1, Math.round(base * (1 - dv.spread)));
+  const maxRaw = Math.max(1, Math.round(base * (1 + dv.spread)));
+  return { min: Math.max(1, calcEnemyDmg(minRaw)), max: Math.max(1, calcEnemyDmg(maxRaw)) };
+}
 function rollEnemyDamage(rawBase, isBossUlt){
   const dv = BALANCE.dmgVariance;
   const u = (Math.random() + Math.random()) / 2; // Bell-curve (middle-weighted) in [0, 1]
-  const mult = 1 + (u * 2 - 1) * dv.spread; // ±15% variance
+  const mult = 1 + (u * 2 - 1) * dv.spread; // ±spread variance (configured in config.js)
   const rolledRaw = Math.max(1, Math.round(rawBase * (isBossUlt ? dv.bossUltMult : 1) * mult));
   const actual = Math.max(1, calcEnemyDmg(rolledRaw));
   const blocked = Math.max(0, rolledRaw - actual);
@@ -1386,16 +1393,18 @@ function resolveQuizHeal(){
 
 function showAmbushAlert(r){
   const raw = r.atk || 18, actual = calcEnemyDmg(raw), blocked = Math.max(0, raw - actual);
+  const rng = calcEnemyDmgRange(raw, false);
+  const rngTxt = rng.min === rng.max ? `-${rng.min}` : `-${rng.min}～-${rng.max}`;
   document.getElementById('ambushIcon').textContent = r.icon;
   document.getElementById('ambushTitle').textContent = r.kind==='boss' ? `👑 ${r.name} 先手偷襲！` : `⚡ ${r.name} 躲在門後偷襲！`;
-  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b>${blocked > 0 ? `（防具減傷 <b>-${blocked}</b>）` : ''} ＝ 預計扣血 <b style="color:#f87171">-${actual} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
+  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b>${blocked > 0 ? `（防具減傷約 <b>-${blocked}</b>）` : ''} ＝ 預計扣血 <b style="color:#f87171">${rngTxt} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
   const ov = document.getElementById('ambushOverlay');
   ov.classList.remove('hidden');
   document.getElementById('ambushDodgeBtn').onclick = () => {
     ov.classList.add('hidden');
     openQuiz(false, 'dodge');
   };
-  document.getElementById('ambushOkBtn').textContent = `🛡️ 不閃躲，直接承受 (-${actual} HP)`;
+  document.getElementById('ambushOkBtn').textContent = `🛡️ 不閃躲，直接承受 (${rngTxt} HP)`;
   document.getElementById('ambushOkBtn').onclick = () => {
     ov.classList.add('hidden');
     S.ambushPending = false;
@@ -1572,8 +1581,9 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       playerWaitingTurn = true;
     }
     if(S.phase === 'battle' && bossUltNext()){
-      const pred = Math.round(calcEnemyDmg(rawAtk) * 1.5);
-      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP${S.hp <= pred ? '，血量不夠快補血！' : '！'}`);
+      const rng = calcEnemyDmgRange(rawAtk, true);
+      const rngTxt = rng.min === rng.max ? `-${rng.min}` : `-${rng.min}～-${rng.max}`;
+      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 ${rngTxt} HP${S.hp <= rng.max ? '，血量不夠快補血！' : '！'}`);
     }
     updateUI();
   }, delayBefore + 2150);
@@ -1639,8 +1649,9 @@ function playHeroReviveSequence(isAmbush, rawAtk, mobName){
     playerWaitingTurn = true;
     atbPauseTimer = 0.85;
     if(S.phase === 'battle' && bossUltNext()){
-      const pred = Math.round(calcEnemyDmg(rawAtk) * 1.5);
-      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 -${pred} HP，輪到你先行動！`);
+      const rng = calcEnemyDmgRange(rawAtk, true);
+      const rngTxt = rng.min === rng.max ? `-${rng.min}` : `-${rng.min}～-${rng.max}`;
+      setStageMsg(`⚠️ ${mobName} 正在蓄力必殺技！下一擊約 ${rngTxt} HP，輪到你先行動！`);
     }
     updateUI();
   }, 3550);
