@@ -776,9 +776,9 @@ function openQuiz(isUlt, mode, wrongTarget){
     : isWrongMode
     ? `🔁 錯題電梯（${wrongSession.done + 1}/${wrongSession.target}）· ${cfg.floor}F Unit ${u.n}`
     : isRevive
-    ? `💗 復活挑戰（${reviveSession ? reviveSession.streak : 0}/3）· ${cfg.floor}F Unit ${u.n}`
+    ? `💗 復活挑戰（${reviveSession ? reviveSession.streak : 0}/${reviveSession ? reviveSession.target : BALANCE.reviveTarget}）· ${cfg.floor}F Unit ${u.n}`
     : `${cfg.floor}F Unit ${u.n} · ${CAT_LABEL[entry.cat]||'綜合'}` + (isUlt ? ' · 🔥 搓大招限時' : isDodge ? ' · 💨 偷襲閃躲' : mode==='heal' ? ' · 💚 補血詠唱' : '');
-  title.textContent = isMockMode ? '📝 迷你模擬考（答完公佈成績）' : isWrongMode ? '🔁 錯題電梯特訓！' : isRevive ? '💫 連對 3 題英文，立即滿血復活！' : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? `💚 答對恢復 +${healAmt()} HP！` : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
+  title.textContent = isMockMode ? '📝 迷你模擬考（答完公佈成績）' : isWrongMode ? '🔁 錯題電梯特訓！' : isRevive ? `💫 連對 ${reviveSession ? reviveSession.target : BALANCE.reviveTarget} 題英文，立即滿血復活！` : isDodge ? '💨 答對即可閃躲怪物偷襲！' : mode==='supply' ? '🎁 解開寶箱密碼' : mode==='heal' ? `💚 答對恢復 +${healAmt()} HP！` : (isUlt ? '🔥 限時內答對發動超級大招！' : '⚡ 答對發動閃光攻擊！');
   if(rBox){
     rBox.classList.toggle('hidden', !isRevive);
     if(isRevive && reviveSession) renderReviveBar(reviveSession.streak, reviveSession.target, false);
@@ -849,8 +849,8 @@ function openQuiz(isUlt, mode, wrongTarget){
         sfxChest();
         renderReviveBar(reviveSession.streak, reviveSession.target, false);
         const doneRevive = reviveSession.streak >= reviveSession.target;
-        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}<br><span style="color:#4ade80">${doneRevive ? '✨ 連對 3 題！復活能量全滿，準備 100% 滿血復活！' : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target}！再答對 ${reviveSession.target - reviveSession.streak} 題就能復活！`}</span>`;
-        nx.textContent = doneRevive ? '✨ 連對 3 題！立即滿血復活！' : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target} · 挑戰下一題`;
+        fb.innerHTML = `✅ 答對！<b>${q.ans}</b>${expLine}<br><span style="color:#4ade80">${doneRevive ? `✨ 連對 ${reviveSession.target} 題！復活能量全滿，準備 100% 滿血復活！` : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target}！再答對 ${reviveSession.target - reviveSession.streak} 題就能復活！`}</span>`;
+        nx.textContent = doneRevive ? `✨ 連對 ${reviveSession.target} 題！立即滿血復活！` : `💗 復活連勝 ${reviveSession.streak}/${reviveSession.target} · 挑戰下一題`;
         nx.onclick = () => {
           ov.classList.add('hidden');
           if(doneRevive){
@@ -1545,7 +1545,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       beep(240, 0.16, 'sawtooth', 0.12, -130);
       setTimeout(() => beep(140, 0.28, 'triangle', 0.12, -70), 160);
       reviving = true;
-      setStageMsg(`😵 ${heroName()}倒下了！連續答對 3 題英文即可滿血復活！`);
+      setStageMsg(`😵 ${heroName()}倒下了！連續答對 ${BALANCE.reviveTarget} 題英文即可滿血復活！`);
     } else if(isAmbush){
       setStageMsg(`⚡ ${rollPrefix}被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
     } else if(isCounter){
@@ -1582,7 +1582,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
 const REVIVE_SHOUTS = [
   '「我還沒輸！英文不會打倒我的！」',
   '「再站起來！我一定要考過 Flyers！」',
-  '「連對三題滿血復活！輪到我反擊了！」',
+  `「連對 ${BALANCE.reviveTarget} 題滿血復活！輪到我反擊了！」`,
   '「永不放棄！勇者亮亮滿血復活！」',
   '「跌倒沒關係，站起來繼續闖關！」'
 ];
@@ -1595,7 +1595,7 @@ function startReviveChallenge(isAmbush, rawAtk, mobName){
 function playHeroReviveSequence(isAmbush, rawAtk, mobName){
   // Beat 1 (0 -> 1500ms): Glowing pink heart floats down zigzagging left-right-left-right with "咚咚咚咚" beats!
   reviveHeartProg = 0;
-  setStageMsg('💗 連對 3 題成功！復活愛心咚咚咚飄下來了！');
+  setStageMsg(`💗 連對 ${BALANCE.reviveTarget} 題成功！復活愛心咚咚咚飄下來了！`);
   [0, 340, 680, 1020].forEach((ms, i) => {
     sched(() => {
       beep(260 + i * 35, 0.11, 'sine', 0.13, 55);
