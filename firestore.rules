@@ -4,7 +4,7 @@ rules_version = '2';
 // 1. Collection `users` (doc ID: `{userId}` == request.auth.uid)
 //    - uid: string (required, immutable, == userId)
 //    - displayName: string (optional, size <= 80)
-//    - updatedAt: timestamp (required)
+//    - updatedAt: timestamp (required, == request.time)
 // 2. Subcollection `users/{userId}/saves` (doc ID: `{gameId}` in ['flyers', 'movers'])
 //    - uid: string (required, immutable, == userId)
 //    - gameId: string (required, immutable, == gameId, in ['flyers', 'movers'])
@@ -13,9 +13,9 @@ rules_version = '2';
 //    - floorIdx: int (required, 0 <= floorIdx <= 10)
 //    - masteredCount: int (required, 0 <= masteredCount <= 600)
 //    - badgeCount: int (required, 0 <= badgeCount <= 11)
-//    - saveJson: string (required, size <= 200000)
+//    - saveJson: string (required, 2 <= UTF-8 bytes <= 400000)
 //    - source: string (required, in ['local_migration', 'checkpoint'])
-//    - updatedAt: timestamp (required)
+//    - updatedAt: timestamp (required, == request.time)
 //
 // Access Matrix:
 // - `users/{userId}`: get/create/update/delete by owner (`request.auth.uid == userId`) only; list denied.
@@ -50,7 +50,7 @@ service cloud.firestore {
         && hasRequiredFields(['uid', 'updatedAt'])
         && data.uid is string && data.uid == userId
         && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 80))
-        && data.updatedAt is timestamp;
+        && data.updatedAt == request.time;
     }
 
     function isValidSaveDoc(data, userId, gameId) {
@@ -64,9 +64,9 @@ service cloud.firestore {
         && data.floorIdx is int && data.floorIdx >= 0 && data.floorIdx <= 10
         && data.masteredCount is int && data.masteredCount >= 0 && data.masteredCount <= 600
         && data.badgeCount is int && data.badgeCount >= 0 && data.badgeCount <= 11
-        && data.saveJson is string && data.saveJson.size() >= 2 && data.saveJson.size() <= 200000
+        && data.saveJson is string && data.saveJson.size() >= 2 && data.saveJson.size() <= 400000
         && data.source is string && (data.source == 'local_migration' || data.source == 'checkpoint')
-        && data.updatedAt is timestamp;
+        && data.updatedAt == request.time;
     }
 
     match /users/{userId} {
