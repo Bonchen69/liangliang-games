@@ -1,16 +1,18 @@
 'use strict';
 
-/* ==================== Plug-in Cloud Adapter (Part 3/7 of #13) ====================
+/* ==================== Plug-in Cloud Adapter (Part 4/7 of #13) ====================
  * Pure-static, removable cloud adapter shared by crazy-elevator/ and crazy-elevator-movers/.
  * - Single-Player mode (?mode=single or default): NEVER loads Firebase SDK, zero network calls.
  * - Cloud mode (?mode=online): dynamically imports official Firebase v10 ESM CDN for
- *   Google Sign-In and one-time upload of existing localStorage progress to Firestore.
- *   (Continuous checkpoint sync & conflict resolution follow in PR 4/7.)
+ *   Google Sign-In, one-time local save migration, and bidirectional Firestore save sync
+ *   at coarse checkpoints (room_clear, floor_clear, drill_complete, mock_complete).
  */
 (function initCloudSync(global){
   const FIREBASE_CDN_VER = '10.14.1';
   const MAX_SAVE_JSON_BYTES = 400000;
+  const MAX_DISPLAY_NAME_BYTES = 80;
   const MAX_CLOUD_ATTEMPTS = 250;
+  const ALLOWED_CHECKPOINTS = new Set(['room_clear', 'floor_clear', 'drill_complete', 'mock_complete']);
   // Runtime source of truth (mirrors root firebase-applet-config.json for pure-static hosting)
   const FIREBASE_CONFIG = {
     apiKey: 'AIzaSyBpYPTn7yMAazTSGcSVHd9dPUTEeif7Hyg',
@@ -37,19 +39,68 @@
     return unescape(encodeURIComponent(str)).length;
   }
 
+  function trimUtf8(str, maxBytes){
+    const s = String(str || '').trim();
+    if(utf8ByteLength(s) <= maxBytes) return s;
+    let out = '';
+    for(const ch of s){
+      if(utf8ByteLength(out + ch) > maxBytes) break;
+      out += ch;
+    }
+    return out;
+  }
+
+  function summarizeStateObj(d){
+    if(!d || typeof d !== 'object') return null;
+    const doneObj = (d.done && typeof d.done === 'object' && !Array.isArray(d.done)) ? d.done : {};
+    let masteredCount = 0;
+    Object.values(doneObj).forEach(arr => { if(Array.isArray(arr)) masteredCount += arr.length; });
+    const badgeCount = Array.isArray(d.badges) ? Math.min(11, d.badges.length) : 0;
+    const maxFloorIdx = Number.isInteger(d.maxFloorIdx) ? Math.max(0, Math.min(10, d.maxFloorIdx)) : 0;
+    const floorIdx = Number.isInteger(d.floorIdx) ? Math.max(0, Math.min(10, d.floorIdx)) : 0;
+    const gearSum = (d.weaponLv || 1) + (d.armorLv || 1) + (d.shoeLv || 1) + (d.hpLv || 1);
+    const coins = (typeof d.coins === 'number' && d.coins > 0) ? Math.floor(d.coins) : 0;
+    const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || coins > 0;
+    // Trim verbose attempts log for cloud payload while preserving all progress fields
+    const cloudObj = Object.assign({}, d);
+    if(Array.isArray(cloudObj.attempts) && cloudObj.attempts.length > MAX_CLOUD_ATTEMPTS){
+      cloudObj.attempts = cloudObj.attempts.slice(-MAX_CLOUD_ATTEMPTS);
+    }
+    const cloudJson = JSON.stringify(cloudObj);
+    const cloudBytes = utf8ByteLength(cloudJson);
+    return { data: d, cloudJson, cloudBytes, masteredCount, badgeCount, maxFloorIdx, floorIdx, gearSum, coins, hasProgress };
+  }
+
+  /** Compare two state summaries: >0 if a is higher progress than b, <0 if b is higher, 0 if equal. */
+  function compareProgress(a, b){
+    if(!a && !b) return 0;
+    if(a && !b) return 1;
+    if(!a && b) return -1;
+    const keys = ['masteredCount', 'badgeCount', 'maxFloorIdx', 'gearSum', 'coins'];
+    for(const k of keys){
+      const diff = (a[k] || 0) - (b[k] || 0);
+      if(diff !== 0) return diff;
+    }
+    return 0;
+  }
+
   let activeGameId = null;
   let activeSaveKey = null;
+  let applyCloudSaveCb = null;
   let activeMode = readRequestedMode();
   let sdk = null;
   let sdkLoading = null;
   let sdkReady = false;
+  let signingIn = false;
   let currentUser = null;
   let barEl = null;
   let statusMsg = '';
   let lastError = '';
   let popupFallbackUrl = '';
   let cloudSaveExists = null; // null = unknown, true/false = checked
-  let uploading = false;
+  let pendingCloudRestore = null; // { saveJson, masteredCount } when deferred during active battle/quiz
+  let syncing = false;
+  let queuedSync = null; // { reason, snapshot, meta }
 
   function logFirestoreError(error, operationType, path){
     const u = currentUser;
@@ -77,23 +128,7 @@
     try{
       const raw = global.localStorage.getItem(activeSaveKey);
       if(!raw) return null;
-      const d = JSON.parse(raw);
-      if(!d || typeof d !== 'object') return null;
-      const doneObj = (d.done && typeof d.done === 'object' && !Array.isArray(d.done)) ? d.done : {};
-      let masteredCount = 0;
-      Object.values(doneObj).forEach(arr => { if(Array.isArray(arr)) masteredCount += arr.length; });
-      const badgeCount = Array.isArray(d.badges) ? Math.min(11, d.badges.length) : 0;
-      const maxFloorIdx = Number.isInteger(d.maxFloorIdx) ? Math.max(0, Math.min(10, d.maxFloorIdx)) : 0;
-      const floorIdx = Number.isInteger(d.floorIdx) ? Math.max(0, Math.min(10, d.floorIdx)) : 0;
-      const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || (d.coins || 0) > 0;
-      // Trim verbose attempts log for cloud payload while keeping all progress fields intact
-      const cloudObj = Object.assign({}, d);
-      if(Array.isArray(cloudObj.attempts) && cloudObj.attempts.length > MAX_CLOUD_ATTEMPTS){
-        cloudObj.attempts = cloudObj.attempts.slice(-MAX_CLOUD_ATTEMPTS);
-      }
-      const cloudJson = JSON.stringify(cloudObj);
-      const cloudBytes = utf8ByteLength(cloudJson);
-      return { raw, cloudJson, cloudBytes, data: d, masteredCount, badgeCount, maxFloorIdx, floorIdx, hasProgress };
+      return summarizeStateObj(JSON.parse(raw));
     }catch(_){
       return null;
     }
@@ -158,6 +193,26 @@
     return barEl;
   }
 
+  function applyPendingCloudRestore(){
+    if(!pendingCloudRestore || !activeSaveKey) return false;
+    try{
+      global.localStorage.setItem(activeSaveKey, pendingCloudRestore.saveJson);
+      const restoredCount = pendingCloudRestore.masteredCount;
+      pendingCloudRestore = null;
+      if(typeof applyCloudSaveCb === 'function'){
+        applyCloudSaveCb();
+      }
+      statusMsg = `✅ 已套用雲端進度（${restoredCount} 題）`;
+      lastError = '';
+      renderBar();
+      return true;
+    }catch(_){
+      lastError = '套用雲端進度失敗，請重新整理頁面。';
+      renderBar();
+      return false;
+    }
+  }
+
   function renderBar(){
     if(activeMode !== 'online') return;
     const el = ensureBar();
@@ -174,8 +229,8 @@
       const btn = global.document.createElement('button');
       btn.type = 'button';
       btn.className = 'cbSignIn';
-      btn.disabled = !sdkReady;
-      btn.textContent = sdkReady ? 'Google 登入' : '載入中…';
+      btn.disabled = !sdkReady || signingIn;
+      btn.textContent = !sdkReady ? '載入中…' : (signingIn ? '登入中…' : 'Google 登入');
       btn.onclick = () => signInWithGoogle();
       right.appendChild(btn);
 
@@ -201,15 +256,24 @@
         left.appendChild(stSpan);
       }
 
-      const localInfo = readLocalSaveSummary();
-      if(cloudSaveExists === false && localInfo && localInfo.hasProgress){
-        const upBtn = global.document.createElement('button');
-        upBtn.type = 'button';
-        upBtn.className = 'cbUpload';
-        upBtn.disabled = uploading;
-        upBtn.textContent = uploading ? '上傳中…' : `⬆️ 上傳本機進度（${localInfo.masteredCount} 題）`;
-        upBtn.onclick = () => uploadLocalSaveOnce();
-        right.appendChild(upBtn);
+      if(pendingCloudRestore){
+        const dlBtn = global.document.createElement('button');
+        dlBtn.type = 'button';
+        dlBtn.className = 'cbUpload';
+        dlBtn.textContent = `⬇️ 套用雲端進度（${pendingCloudRestore.masteredCount} 題）`;
+        dlBtn.onclick = () => applyPendingCloudRestore();
+        right.appendChild(dlBtn);
+      } else {
+        const localInfo = readLocalSaveSummary();
+        if(cloudSaveExists === false && localInfo && localInfo.hasProgress){
+          const upBtn = global.document.createElement('button');
+          upBtn.type = 'button';
+          upBtn.className = 'cbUpload';
+          upBtn.disabled = syncing;
+          upBtn.textContent = syncing ? '上傳中…' : `⬆️ 上傳本機進度（${localInfo.masteredCount} 題）`;
+          upBtn.onclick = () => uploadLocalSaveOnce();
+          right.appendChild(upBtn);
+        }
       }
 
       const outBtn = global.document.createElement('button');
@@ -232,7 +296,69 @@
     }
   }
 
-  async function checkCloudSaveStatus(){
+  async function writeSaveToFirestore(summary, source){
+    if(syncing || !sdk || !currentUser || !activeGameId || !summary) return false;
+    if(summary.cloudBytes > MAX_SAVE_JSON_BYTES){
+      lastError = '存檔過大，無法同步至雲端。';
+      renderBar();
+      return false;
+    }
+    const uid = currentUser.uid;
+    syncing = true;
+    lastError = '';
+    renderBar();
+
+    const userPath = `users/${uid}`;
+    const savePath = `users/${uid}/saves/${activeGameId}`;
+    let currentPath = userPath;
+    try{
+      const nowTs = sdk.fsMod.serverTimestamp();
+      const displayName = trimUtf8(currentUser.displayName || '', MAX_DISPLAY_NAME_BYTES);
+      await sdk.fsMod.setDoc(
+        sdk.fsMod.doc(sdk.db, 'users', uid),
+        { uid, displayName, updatedAt: nowTs },
+        { merge: true }
+      );
+      if(!currentUser || currentUser.uid !== uid) return false;
+      currentPath = savePath;
+      await sdk.fsMod.setDoc(
+        sdk.fsMod.doc(sdk.db, 'users', uid, 'saves', activeGameId),
+        {
+          uid,
+          gameId: activeGameId,
+          displayName,
+          maxFloorIdx: summary.maxFloorIdx,
+          floorIdx: summary.floorIdx,
+          masteredCount: Math.min(600, summary.masteredCount),
+          badgeCount: summary.badgeCount,
+          saveJson: summary.cloudJson,
+          source: source,
+          updatedAt: nowTs
+        }
+      );
+      if(!currentUser || currentUser.uid !== uid) return false;
+      cloudSaveExists = true;
+      statusMsg = source === 'local_migration'
+        ? `✅ 已上傳本機進度（${summary.masteredCount} 題）`
+        : `✅ 雲端已同步（${summary.masteredCount} 題）`;
+      return true;
+    }catch(err){
+      if(!currentUser || currentUser.uid !== uid) return false;
+      logFirestoreError(err, 'write', currentPath);
+      lastError = '雲端同步失敗，本機進度已保留。';
+      return false;
+    }finally{
+      syncing = false;
+      renderBar();
+      if(queuedSync && currentUser && currentUser.uid === uid){
+        const next = queuedSync;
+        queuedSync = null;
+        CloudSync.onCheckpoint(next.reason, next.snapshot, next.meta);
+      }
+    }
+  }
+
+  async function reconcileOnSignIn(){
     if(!sdk || !currentUser || !activeGameId) return;
     const uid = currentUser.uid;
     const path = `users/${uid}/saves/${activeGameId}`;
@@ -241,13 +367,40 @@
       const snap = await sdk.fsMod.getDoc(ref);
       if(!currentUser || currentUser.uid !== uid) return;
       cloudSaveExists = snap.exists();
-      if(cloudSaveExists){
-        statusMsg = '已連線（雲端已有紀錄）';
-      } else {
-        const localInfo = readLocalSaveSummary();
-        statusMsg = (localInfo && localInfo.hasProgress)
+      const localSummary = readLocalSaveSummary();
+
+      if(!cloudSaveExists){
+        statusMsg = (localSummary && localSummary.hasProgress)
           ? '已連線 · 可上傳本機舊進度'
-          : '已連線（雲端同步將於下一階段啟用）';
+          : '已連線（過關將自動同步雲端）';
+        lastError = '';
+        renderBar();
+        return;
+      }
+
+      const cloudDoc = snap.data() || {};
+      let cloudSummary = null;
+      if(typeof cloudDoc.saveJson === 'string'){
+        try{ cloudSummary = summarizeStateObj(JSON.parse(cloudDoc.saveJson)); }catch(_){}
+      }
+
+      const cmp = compareProgress(localSummary, cloudSummary);
+      if(cmp < 0 && cloudSummary){
+        // Cloud has higher progress than local: apply immediately if engine is idle, else prompt
+        pendingCloudRestore = { saveJson: cloudDoc.saveJson, masteredCount: cloudSummary.masteredCount };
+        const applied = (typeof applyCloudSaveCb === 'function') ? applyCloudSaveCb(cloudDoc.saveJson) : false;
+        if(applied === true){
+          pendingCloudRestore = null;
+          statusMsg = `✅ 已同步雲端進度（${cloudSummary.masteredCount} 題）`;
+        } else {
+          statusMsg = '雲端有較新進度';
+        }
+      } else if(cmp > 0 && localSummary && localSummary.hasProgress){
+        // Local has higher progress than cloud: push local up to cloud (keeping higher progress)
+        await writeSaveToFirestore(localSummary, 'checkpoint');
+        return;
+      } else {
+        statusMsg = `✅ 雲端已同步（${cloudSummary ? cloudSummary.masteredCount : 0} 題）`;
       }
       lastError = '';
     }catch(err){
@@ -260,66 +413,19 @@
   }
 
   async function uploadLocalSaveOnce(){
-    if(uploading || !sdk || !currentUser || !activeGameId) return;
+    if(syncing || !sdk || !currentUser || !activeGameId) return;
     if(cloudSaveExists !== false) return; // Never overwrite an existing or unchecked cloud save
-    const uid = currentUser.uid;
     const localInfo = readLocalSaveSummary();
     if(!localInfo || !localInfo.hasProgress){
       statusMsg = '本機尚無可上傳進度';
       renderBar();
       return;
     }
-    if(localInfo.cloudBytes > MAX_SAVE_JSON_BYTES){
-      lastError = '本機存檔過大，無法上傳。';
-      renderBar();
-      return;
-    }
-    uploading = true;
-    lastError = '';
-    renderBar();
-
-    const userPath = `users/${uid}`;
-    const savePath = `users/${uid}/saves/${activeGameId}`;
-    let currentPath = userPath;
-    try{
-      const nowTs = sdk.fsMod.serverTimestamp();
-      const displayName = String(currentUser.displayName || '').trim().slice(0, 80);
-      await sdk.fsMod.setDoc(
-        sdk.fsMod.doc(sdk.db, 'users', uid),
-        { uid, displayName, updatedAt: nowTs },
-        { merge: true }
-      );
-      if(!currentUser || currentUser.uid !== uid) return;
-      currentPath = savePath;
-      await sdk.fsMod.setDoc(
-        sdk.fsMod.doc(sdk.db, 'users', uid, 'saves', activeGameId),
-        {
-          uid,
-          gameId: activeGameId,
-          displayName,
-          maxFloorIdx: localInfo.maxFloorIdx,
-          floorIdx: localInfo.floorIdx,
-          masteredCount: Math.min(600, localInfo.masteredCount),
-          badgeCount: localInfo.badgeCount,
-          saveJson: localInfo.cloudJson,
-          source: 'local_migration',
-          updatedAt: nowTs
-        }
-      );
-      if(!currentUser || currentUser.uid !== uid) return;
-      cloudSaveExists = true;
-      statusMsg = `✅ 已上傳本機進度（${localInfo.masteredCount} 題）`;
-    }catch(err){
-      if(!currentUser || currentUser.uid !== uid) return;
-      logFirestoreError(err, 'write', currentPath);
-      lastError = '上傳失敗，請確認網路與權限後重試。';
-    }finally{
-      uploading = false;
-      renderBar();
-    }
+    await writeSaveToFirestore(localInfo, 'local_migration');
   }
 
   function signInWithGoogle(){
+    if(signingIn) return Promise.resolve();
     lastError = '';
     popupFallbackUrl = '';
     try{
@@ -336,6 +442,7 @@
       return Promise.resolve();
     }
     // Call signInWithPopup synchronously inside the user gesture (no await beforehand) for iOS Safari
+    signingIn = true;
     statusMsg = '正在連線 Google 登入…';
     renderBar();
     const provider = new sdk.authMod.GoogleAuthProvider();
@@ -350,6 +457,8 @@
         lastError = 'Google 登入失敗，請稍後再試。';
       }
       statusMsg = '';
+    }).finally(() => {
+      signingIn = false;
       renderBar();
     });
   }
@@ -360,6 +469,8 @@
       await sdk.authMod.signOut(sdk.auth);
       currentUser = null;
       cloudSaveExists = null;
+      pendingCloudRestore = null;
+      queuedSync = null;
       statusMsg = '已登出';
       lastError = '';
       renderBar();
@@ -380,10 +491,12 @@
       s.authMod.onAuthStateChanged(s.auth, user => {
         currentUser = user || null;
         cloudSaveExists = null;
+        pendingCloudRestore = null;
+        queuedSync = null;
         if(currentUser){
           statusMsg = '連線中…';
           renderBar();
-          checkCloudSaveStatus();
+          reconcileOnSignIn();
         } else {
           statusMsg = '';
           renderBar();
@@ -399,6 +512,7 @@
     init(opts){
       if(opts && opts.gameId) activeGameId = String(opts.gameId);
       if(opts && opts.saveKey) activeSaveKey = String(opts.saveKey);
+      if(opts && typeof opts.onApplyCloudSave === 'function') applyCloudSaveCb = opts.onApplyCloudSave;
       activeMode = readRequestedMode();
       if(activeMode === 'online'){
         startOnlineSession();
@@ -431,13 +545,31 @@
       return uploadLocalSaveOnce();
     },
 
-    onCheckpoint(/* reason, stateSnapshot, meta */){
-      // Continuous Firestore checkpoint sync will be wired in PR 4/7.
+    /** Coarse checkpoint sync: writes only on room_clear / floor_clear / drill_complete / mock_complete. */
+    onCheckpoint(reason, stateSnapshot, meta){
+      if(activeMode !== 'online' || !currentUser || !sdk) return;
+      if(!ALLOWED_CHECKPOINTS.has(reason)) return;
+      if(meta && meta.devMode){
+        statusMsg = '🧪 測試模式暫停雲端同步';
+        renderBar();
+        return;
+      }
+      if(syncing){
+        queuedSync = { reason, snapshot: stateSnapshot, meta };
+        return;
+      }
+      const summary = summarizeStateObj(stateSnapshot);
+      if(!summary || !summary.hasProgress) return;
+      writeSaveToFirestore(summary, 'checkpoint');
     },
 
     onSave(/* stateSnapshot */){
       // Intentionally no-op: never write Firestore on frequent updateUI() -> save() calls.
-    }
+    },
+
+    // Exposed for unit verification
+    _compareProgress: compareProgress,
+    _trimUtf8: trimUtf8
   };
 
   global.CloudSync = CloudSync;
