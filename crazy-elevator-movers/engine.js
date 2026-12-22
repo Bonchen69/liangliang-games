@@ -2479,8 +2479,8 @@ document.getElementById('endBtn').onclick = () => {
 (function restoreOnLoad(){
   const applyCloudSave = (cloudJson) => {
     if(transitioning || enemyActing || S.phase === 'battle') return false;
-    const quizOv = document.getElementById('quizOverlay');
-    if(quizOv && !quizOv.classList.contains('hidden')) return false;
+    const blockingOverlays = ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'];
+    if(blockingOverlays.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return false;
     try{
       if(typeof cloudJson === 'string') localStorage.setItem(SAVE_KEY, cloudJson);
       clearAllTimers();
@@ -2495,7 +2495,7 @@ document.getElementById('endBtn').onclick = () => {
       return true;
     }catch(_){ return false; }
   };
-  try{ if(window.CloudSync && typeof window.CloudSync.init === 'function') window.CloudSync.init({ gameId:'movers', saveKey:SAVE_KEY, onApplyCloudSave: applyCloudSave }); }catch(_){}
+  try{ if(window.CloudSync && typeof window.CloudSync.init === 'function') window.CloudSync.init({ gameId:'movers', saveKey:SAVE_KEY, onApplyCloudSave: applyCloudSave, isDevMode }); }catch(_){}
   const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
   if(S.phase === 'battle') setStageMsg(`${cur.icon} 繼續迎戰 ${cur.name}！`);
   else if(S.phase === 'supply') setStageMsg('🎁 安全補給房！答對 1 題開啟寶箱！');

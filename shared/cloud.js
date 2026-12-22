@@ -87,6 +87,7 @@
   let activeGameId = null;
   let activeSaveKey = null;
   let applyCloudSaveCb = null;
+  let isDevModeCb = null;
   let activeMode = readRequestedMode();
   let sdk = null;
   let sdkLoading = null;
@@ -196,16 +197,20 @@
   function applyPendingCloudRestore(){
     if(!pendingCloudRestore || !activeSaveKey) return false;
     try{
-      global.localStorage.setItem(activeSaveKey, pendingCloudRestore.saveJson);
       const restoredCount = pendingCloudRestore.masteredCount;
-      pendingCloudRestore = null;
-      if(typeof applyCloudSaveCb === 'function'){
-        applyCloudSaveCb();
+      const applied = (typeof applyCloudSaveCb === 'function')
+        ? applyCloudSaveCb(pendingCloudRestore.saveJson)
+        : false;
+      if(applied === true){
+        pendingCloudRestore = null;
+        statusMsg = `✅ 已套用雲端進度（${restoredCount} 題）`;
+        lastError = '';
+        renderBar();
+        return true;
       }
-      statusMsg = `✅ 已套用雲端進度（${restoredCount} 題）`;
-      lastError = '';
+      lastError = '請先結束目前戰鬥或視窗，再點一次套用雲端進度。';
       renderBar();
-      return true;
+      return false;
     }catch(_){
       lastError = '套用雲端進度失敗，請重新整理頁面。';
       renderBar();
@@ -396,6 +401,12 @@
           statusMsg = '雲端有較新進度';
         }
       } else if(cmp > 0 && localSummary && localSummary.hasProgress){
+        if(typeof isDevModeCb === 'function' && isDevModeCb()){
+          statusMsg = '🧪 測試模式暫停雲端同步';
+          lastError = '';
+          renderBar();
+          return;
+        }
         // Local has higher progress than cloud: push local up to cloud (keeping higher progress)
         await writeSaveToFirestore(localSummary, 'checkpoint');
         return;
@@ -513,6 +524,7 @@
       if(opts && opts.gameId) activeGameId = String(opts.gameId);
       if(opts && opts.saveKey) activeSaveKey = String(opts.saveKey);
       if(opts && typeof opts.onApplyCloudSave === 'function') applyCloudSaveCb = opts.onApplyCloudSave;
+      if(opts && typeof opts.isDevMode === 'function') isDevModeCb = opts.isDevMode;
       activeMode = readRequestedMode();
       if(activeMode === 'online'){
         startOnlineSession();
@@ -549,11 +561,12 @@
     onCheckpoint(reason, stateSnapshot, meta){
       if(activeMode !== 'online' || !currentUser || !sdk) return;
       if(!ALLOWED_CHECKPOINTS.has(reason)) return;
-      if(meta && meta.devMode){
+      if((meta && meta.devMode) || (typeof isDevModeCb === 'function' && isDevModeCb())){
         statusMsg = '🧪 測試模式暫停雲端同步';
         renderBar();
         return;
       }
+      if(cloudSaveExists === null || pendingCloudRestore) return;
       if(syncing){
         queuedSync = { reason, snapshot: stateSnapshot, meta };
         return;
