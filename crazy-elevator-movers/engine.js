@@ -273,7 +273,17 @@ function loadState(){
 }
 let S = loadState();
 muted = !!S.muted;
-function save(){ try{ S.muted = muted; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(_){} }
+function save(){
+  try{ S.muted = muted; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(_){}
+  try{ if(window.CloudSync && typeof window.CloudSync.onSave === 'function') window.CloudSync.onSave(S); }catch(_){}
+}
+function notifyCloudCheckpoint(reason){
+  try{
+    if(window.CloudSync && typeof window.CloudSync.onCheckpoint === 'function'){
+      window.CloudSync.onCheckpoint(reason, S, { devMode: isDevMode() });
+    }
+  }catch(_){}
+}
 
 function curUnit(){ return ALL_UNITS[S.floorIdx]; }
 function curCfg(){ return FLOOR_CONFIGS[S.floorIdx]; }
@@ -693,6 +703,7 @@ function descendToNextFloor(){
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     setStageMsg(`🎉 抵達 ${nextCfg.floor}F ${nextCfg.theme}（Unit ${nextUnit.n}）！點擊前進展開挑戰！`);
     updateUI();
+    notifyCloudCheckpoint('floor_clear');
     Array.from(document.querySelectorAll('#deckBtns button')).forEach(b => b.disabled = true);
   }, 340);
 
@@ -1271,6 +1282,7 @@ function resolveAttack(isUlt, mashHits){
         const bibEnd = document.getElementById('bossIntroBanner');
         if(bibEnd) bibEnd.classList.remove('show','weak');
         if(!S.badges.includes(S.floorIdx)) S.badges.push(S.floorIdx);
+        notifyCloudCheckpoint('room_clear');
         if(S.floorIdx < 10){
           setStageMsg(`🏆 擊敗 ${cfg.boss.name}！獲得【${cfg.boss.icon} ${cfg.boss.name}徽章】！點擊搭電梯前往 ${cfg.floor-1}F！`);
           const bk = 'b' + S.floorIdx;
@@ -1302,6 +1314,7 @@ function resolveAttack(isUlt, mashHits){
       const esbDone = document.getElementById('enemySkillBanner');
       if(esbDone) esbDone.classList.remove('show','ult');
       S.hp = Math.min(S.maxHp, S.hp + 12);
+      notifyCloudCheckpoint('room_clear');
       setStageMsg(isUlt
         ? `🔥 必殺技擊敗 ${cur.name}！回血 +12！`
         : `💥 擊敗 ${cur.name}！回血 +12！`);
@@ -2019,6 +2032,7 @@ function showWrongSummary(){
   renderListModal();
   document.getElementById('listOverlay').classList.remove('hidden');
   updateUI();
+  notifyCloudCheckpoint('drill_complete');
 }
 
 let mockSession = { list:[], idx:0, results:[], startMs:0 };
@@ -2057,6 +2071,7 @@ function finishMockExam(){
   renderListModal();
   document.getElementById('listOverlay').classList.remove('hidden');
   sfxWin();
+  notifyCloudCheckpoint('mock_complete');
 }
 
 let parentUnlocked = false;
@@ -2462,6 +2477,7 @@ document.getElementById('endBtn').onclick = () => {
 
 /* Restore contextual message & pending ambush cleanly on page reload */
 (function restoreOnLoad(){
+  try{ if(window.CloudSync && typeof window.CloudSync.init === 'function') window.CloudSync.init({ gameId:'movers', saveKey:SAVE_KEY }); }catch(_){}
   const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
   if(S.phase === 'battle') setStageMsg(`${cur.icon} 繼續迎戰 ${cur.name}！`);
   else if(S.phase === 'supply') setStageMsg('🎁 安全補給房！答對 1 題開啟寶箱！');
