@@ -2640,9 +2640,9 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     } else if(isAmbush){
       setStageMsg(`⚡ ${rollPrefix}被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
     } else if(isCounter){
-      setStageMsg(`💥 ${rollPrefix}${cur.name}「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！升級防具可以更抗打！`);
+      setStageMsg(`${rollPrefix || '💥 '}${cur.name}「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！升級防具可以更抗打！`);
     } else {
-      setStageMsg(`💥 ${rollPrefix}答錯被「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！看清楚再攻！`);
+      setStageMsg(`${rollPrefix || '💥 '}答錯被「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！看清楚再攻！`);
     }
     updateUI();
   }, delayBefore + 1350);
@@ -4076,10 +4076,12 @@ function drawStage(now){
   if(floatDmg){
     const dt = (now - floatDmg.t0)/1000;
     if(dt < 1.15){
-      const fx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
+      const rawFx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
       const fy = (floatDmg.y !== undefined) ? floatDmg.y : (ey - 75);
       ctx.save(); ctx.globalAlpha = 1 - dt/1.15;
       ctx.font = '900 24px -apple-system,sans-serif'; ctx.textAlign='center';
+      const tw = ctx.measureText(floatDmg.txt).width;
+      const fx = Math.max(tw / 2 + 8, Math.min(cvW - tw / 2 - 8, rawFx));
       ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
       ctx.strokeText(floatDmg.txt, fx, fy - dt*42);
       ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42);
