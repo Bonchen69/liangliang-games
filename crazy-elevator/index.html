@@ -1441,6 +1441,15 @@ function curEnemySpd(){
 let bossAtkCount = 0;
 function healAmt(){ return Math.round(38 + S.maxHp * 0.05); }
 function calcEnemyDmg(raw){ return Math.max(Math.round(raw * 0.55), Math.round(raw * 100 / (100 + baseDef()))); }
+function rollEnemyDamage(rawBase, isBossUlt){
+  const u = (Math.random() + Math.random()) / 2; // Bell-curve (middle-weighted) in [0, 1]
+  const mult = 1 + (u * 2 - 1) * 0.15; // ±15% variance
+  const rolledRaw = Math.max(1, Math.round(rawBase * (isBossUlt ? 1.5 : 1) * mult));
+  const actual = Math.max(1, calcEnemyDmg(rolledRaw));
+  const blocked = Math.max(0, rolledRaw - actual);
+  const tier = u >= 0.80 ? 'crit' : (u <= 0.20 ? 'glancing' : 'normal');
+  return { actual, blocked, rolledRaw, tier };
+}
 function bossUltNext(){
   const cur = ROOM_TYPES[S.roomIdx];
   return !!(cur && cur.kind === 'boss' && bossAtkCount % 3 === 2);
@@ -2550,11 +2559,11 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
 
   const cur = ROOM_TYPES[S.roomIdx];
   const rawAtk = cur.atk || 18;
-  const def = baseDef();
   const isBoss = cur.kind === 'boss';
   const bossUlt = bossUltNext();
   if(isBoss) bossAtkCount++;
-  const actual = Math.round(calcEnemyDmg(rawAtk) * (bossUlt ? 1.5 : 1));
+  const dmgRoll = rollEnemyDamage(rawAtk, bossUlt);
+  const actual = dmgRoll.actual, blocked = dmgRoll.blocked, dmgTier = dmgRoll.tier;
   const skill = getEnemySkill(cur, isAmbush, bossUlt);
   let reviving = false;
   const mobIcon = cur.icon || '👻';
@@ -2619,8 +2628,9 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     sfxHurt(); heroHitFx = 1.0;
     spawnBurst(cvW*0.25, cvH*0.64, skill.isUlt ? '#fde047' : '#f87171', skill.isUlt ? 30 : 20);
     S.hp = Math.max(0, S.hp - actual);
-    const blocked = Math.max(0, rawAtk - calcEnemyDmg(rawAtk));
-    floatDmg = { txt: `-${actual} HP${blocked>0 ? ' (防減'+blocked+')' : ''}`, col:'#f87171', x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
+    const rollPrefix = dmgTier === 'crit' ? '💥 痛擊! ' : dmgTier === 'glancing' ? '✨ 擦傷! ' : '';
+    const rollCol = dmgTier === 'crit' ? '#fb923c' : dmgTier === 'glancing' ? '#38bdf8' : '#f87171';
+    floatDmg = { txt: `${rollPrefix}-${actual} HP${blocked>0 ? ' (防減'+blocked+')' : ''}`, col:rollCol, x:cvW*0.25, y:cvH*0.48, t0: performance.now() };
     if(S.hp <= 0){
       heroFallTarget = 1; // Collapse onto the floor!
       beep(240, 0.16, 'sawtooth', 0.12, -130);
@@ -2628,11 +2638,11 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       reviving = true;
       setStageMsg(`😵 ${heroName()}倒下了！連續答對 3 題英文即可滿血復活！`);
     } else if(isAmbush){
-      setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
+      setStageMsg(`⚡ ${rollPrefix}被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
     } else if(isCounter){
-      setStageMsg(`💥 ${cur.name}「${skill.name}」反擊扣了 ${actual} HP！升級防具可以更抗打！`);
+      setStageMsg(`${rollPrefix || '💥 '}${cur.name}「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！升級防具可以更抗打！`);
     } else {
-      setStageMsg(`💥 答錯被「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！看清楚再攻！`);
+      setStageMsg(`${rollPrefix || '💥 '}答錯被「${skill.name}」反擊扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！看清楚再攻！`);
     }
     updateUI();
   }, delayBefore + 1350);
@@ -2688,6 +2698,7 @@ function playHeroReviveSequence(isAmbush, rawAtk, mobName){
     reviveHeartProg = -1;
     reviveBeamFx = 1.0;
     S.hp = S.maxHp;
+    save();
     sfxWin();
     spawnBurst(cvW * 0.25, cvH * 0.62, '#4ade80', 32);
     spawnBurst(cvW * 0.25, cvH * 0.56, '#fef08a', 18);
@@ -4065,10 +4076,12 @@ function drawStage(now){
   if(floatDmg){
     const dt = (now - floatDmg.t0)/1000;
     if(dt < 1.15){
-      const fx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
+      const rawFx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
       const fy = (floatDmg.y !== undefined) ? floatDmg.y : (ey - 75);
       ctx.save(); ctx.globalAlpha = 1 - dt/1.15;
       ctx.font = '900 24px -apple-system,sans-serif'; ctx.textAlign='center';
+      const tw = ctx.measureText(floatDmg.txt).width;
+      const fx = Math.max(tw / 2 + 8, Math.min(cvW - tw / 2 - 8, rawFx));
       ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
       ctx.strokeText(floatDmg.txt, fx, fy - dt*42);
       ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42);
