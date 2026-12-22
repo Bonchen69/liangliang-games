@@ -2601,7 +2601,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
       beep(240, 0.16, 'sawtooth', 0.12, -130);
       setTimeout(() => beep(140, 0.28, 'triangle', 0.12, -70), 160);
       reviving = true;
-      setStageMsg(`😵 ${heroName()}倒下了！連續答對 3 題英文即可滿血復活！`);
+      setStageMsg(`😵 ${heroName()}倒下了！連續答對 2 題英文即可滿血復活！`);
     } else if(isAmbush){
       setStageMsg(`⚡ 被 ${cur.name}「${skill.name}」偷襲扣了 ${actual} HP${blocked>0 ? `（防具減傷 ${blocked}）` : ''}！快答題反擊！`);
     } else if(isCounter){
@@ -2612,7 +2612,7 @@ function resolveEnemyHit(isAmbush, isCounter, delayBefore=0){
     updateUI();
   }, delayBefore + 1350);
 
-  // Phase 4: Hide banner & unlock player controls / OR start 3-streak quiz revive challenge!
+  // Phase 4: Hide banner & unlock player controls / OR start 2-streak quiz revive challenge!
   sched(() => {
     const esb = document.getElementById('enemySkillBanner');
     if(esb) esb.classList.remove('show','ult');
