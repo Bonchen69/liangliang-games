@@ -29,7 +29,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .floorCard.cur{border-color:#facc15;background:linear-gradient(180deg,#451a03,#1c1917);box-shadow:0 0 12px rgba(250,204,21,.35)}
 .floorCard.cleared{border-color:#22c55e}
 .floorCard:disabled{opacity:.42;filter:grayscale(.9);cursor:not-allowed}
-.floorCard .fcTop{display:flex;justify-content:space-between;align-items:center;font-size:13.5px;font-weight:900;color:#fef08a}
+.floorCard .fcTop{display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:13.5px;font-weight:900;color:#fef08a}
+.floorCard .fcTop span:last-child{white-space:nowrap;font-size:12px}
 .floorCard .fcTheme{font-size:11.5px;font-weight:800;color:#e2e8f0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .floorCard .fcSub{font-size:10.5px;font-weight:700;color:#94a3b8}
 .floorHex b{display:block;font-size:16px;font-weight:900}
@@ -606,7 +607,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <div class="tag">🛗 電梯樓層選擇</div>
     <h2 style="margin:0 0 4px;font-size:18px;color:#fef08a">切換已解鎖的關卡</h2>
     <div id="floorHeroBadge" style="font-size:12.5px;font-weight:800;color:#93c5fd;margin-bottom:2px">🧒 本次冒險紀錄：小勇者</div>
-    <div style="font-size:12px;color:#94a3b8;margin-bottom:4px">只開放先前已經到達過的樓層，裝備與答對紀錄都會保留</div>
+    <div id="floorSelectSub" style="font-size:12px;color:#94a3b8;margin-bottom:4px">只開放先前已經到達過的樓層，裝備與答對紀錄都會保留</div>
     <div class="floorGrid" id="floorSelectGrid"></div>
     <button class="primaryBtn goGreen" id="openChapBtn">📖 故事回顧</button>
     <button class="primaryBtn" id="closeFloorSelectBtn">關閉</button>
@@ -636,9 +637,9 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
   </div>
 </div>
 
-<script src="config.js?v=20261222-1"></script>
-<script src="questions.js?v=20261222-1"></script>
-<script src="render.js?v=20261222-1"></script>
-<script src="engine.js?v=20261222-1"></script>
+<script src="config.js?v=20261222-2"></script>
+<script src="questions.js?v=20261222-2"></script>
+<script src="render.js?v=20261222-2"></script>
+<script src="engine.js?v=20261222-2"></script>
 </body>
 </html>

@@ -258,8 +258,11 @@ function loadState(){
     if(!s.qStats || typeof s.qStats !== 'object' || Array.isArray(s.qStats)) s.qStats = {};
     if(!Array.isArray(s.mockHistory)) s.mockHistory = [];
     const badgeMax = s.badges.reduce((m, b) => Number.isInteger(b) ? Math.max(m, Math.min(ALL_UNITS.length - 1, b + 1)) : m, 0);
-    s.maxFloorIdx = Number.isInteger(s.maxFloorIdx) ? Math.max(0, Math.min(ALL_UNITS.length - 1, s.maxFloorIdx)) : 0;
-    s.maxFloorIdx = Math.max(s.maxFloorIdx, s.floorIdx, badgeMax);
+    const hasMaxFloor = Number.isInteger(d.maxFloorIdx);
+    s.maxFloorIdx = hasMaxFloor
+      ? Math.max(0, Math.min(ALL_UNITS.length - 1, d.maxFloorIdx))
+      : Math.max(0, Math.min(ALL_UNITS.length - 1, s.floorIdx));
+    s.maxFloorIdx = Math.max(s.maxFloorIdx, badgeMax);
     s.ambushPending = !!s.ambushPending;
     s.muted = !!s.muted;
     s.playerName = (typeof s.playerName === 'string') ? s.playerName.trim().slice(0, 12) : '';
@@ -2390,14 +2393,21 @@ document.getElementById('tabUkUs').onclick = () => { listTab='ukus'; renderListM
 function openFloorSelector(){
   if(transitioning || enemyActing) return;
   ensureAudio();
-  const maxUnlocked = Math.max(S.maxFloorIdx || 0, S.floorIdx);
+  const devMode = isDevMode();
+  const heroBadge = document.getElementById('floorHeroBadge');
+  if(heroBadge) heroBadge.textContent = `🧒 本次冒險紀錄：${heroName()}`;
+  const subEl = document.getElementById('floorSelectSub');
+  if(subEl) subEl.textContent = devMode
+    ? '🧪 測試模式：全部 11 層皆可自由進入，裝備與答對紀錄都會保留'
+    : '只開放先前已經到達過的樓層，裝備與答對紀錄都會保留';
+  const maxUnlocked = S.maxFloorIdx || 0;
   const grid = document.getElementById('floorSelectGrid');
   grid.innerHTML = '';
 
   FLOOR_CONFIGS.forEach((cfg, i) => {
     const u = ALL_UNITS[i];
-    const unlocked = i <= maxUnlocked;
     const isCur = i === S.floorIdx;
+    const unlocked = devMode || i <= maxUnlocked || isCur;
     const total = getUnitQs(u).length;
     const doneCnt = (S.done[String(u.n)] || []).length;
     const isCleared = doneCnt >= total || S.badges.includes(i);
@@ -2405,7 +2415,7 @@ function openFloorSelector(){
     const b = document.createElement('button');
     b.className = 'floorCard' + (isCur ? ' cur' : isCleared ? ' cleared' : '');
     b.disabled = !unlocked;
-    const status = !unlocked ? '🔒' : isCur ? '📍 目前' : isCleared ? `✅ ${doneCnt}/${total}` : (S.badges.includes(i) ? `🏅 ${doneCnt}/${total}` : '進入');
+    const status = !unlocked ? '🔒' : isCur ? '📍 目前' : isCleared ? `✅ ${doneCnt}/${total}` : (S.badges.includes(i) ? `🏅 ${doneCnt}/${total}` : (devMode && i > maxUnlocked ? '🧪 測試' : '進入'));
     b.innerHTML = `<div class="fcTop"><span>${cfg.floor}F · U${u.n}</span><span>${status}</span></div><div class="fcTheme">${cfg.theme}</div><div class="fcSub">${unlocked ? `掌握 ${doneCnt}/${total} 題` : '尚未到達'}</div>`;
     b.onclick = () => {
       document.getElementById('floorSelectOverlay').classList.add('hidden');
@@ -2419,7 +2429,7 @@ function openFloorSelector(){
 }
 
 function jumpToFloor(targetIdx){
-  if(transitioning || targetIdx < 0 || targetIdx > Math.max(S.maxFloorIdx || 0, S.floorIdx)) return;
+  if(transitioning || targetIdx < 0 || targetIdx >= FLOOR_CONFIGS.length || (!isDevMode() && targetIdx > (S.maxFloorIdx || 0))) return;
   clearAllTimers();
   transitioning = true;
   ensureAudio(); sfxDoorSlide(false);
@@ -2542,11 +2552,7 @@ function openNamePrompt(onDone){
 
 document.getElementById('gearCoin').onclick = () => openShop();
 document.getElementById('closeShopBtn').onclick = () => document.getElementById('shopOverlay').classList.add('hidden');
-document.getElementById('floorHexBtn').onclick = () => {
-  const b = document.getElementById('floorHeroBadge');
-  if(b) b.textContent = `🧒 本次冒險紀錄：${heroName()}`;
-  openFloorSelector();
-};
+document.getElementById('floorHexBtn').onclick = () => openFloorSelector();
 document.getElementById('openChapBtn').onclick = () => { document.getElementById('floorSelectOverlay').classList.add('hidden'); openChapters(); };
 document.getElementById('closeChapBtn').onclick = () => document.getElementById('chapOverlay').classList.add('hidden');
 document.getElementById('closeFloorSelectBtn').onclick = () => document.getElementById('floorSelectOverlay').classList.add('hidden');
@@ -2613,17 +2619,18 @@ window.addEventListener('keydown', e => {
 /* ===== 隱藏測試功能：連點左上 ❤️ 10 下召喚「⏭ 直接過關」按鈕 ===== */
 const DEV_KEY = 'crazyElevator_devSkip';
 let devTapCount = 0, devTapTimer = null;
-function syncDevBtn(){ document.getElementById('devSkipBtn').classList.toggle('hidden', localStorage.getItem(DEV_KEY) !== '1'); }
+function isDevMode(){ try{ return localStorage.getItem(DEV_KEY) === '1'; }catch(_){ return false; } }
+function syncDevBtn(){ document.getElementById('devSkipBtn').classList.toggle('hidden', !isDevMode()); }
 document.getElementById('heartIcon').addEventListener('click', () => {
   devTapCount++;
   clearTimeout(devTapTimer);
   devTapTimer = setTimeout(() => { devTapCount = 0; }, 2500);
   if(devTapCount >= 10){
     devTapCount = 0;
-    const on = localStorage.getItem(DEV_KEY) !== '1';
+    const on = !isDevMode();
     try{ localStorage.setItem(DEV_KEY, on ? '1' : '0'); }catch(_){}
     syncDevBtn(); ensureAudio(); sfxChest();
-    setStageMsg(on ? '🧪 測試模式開啟！右上角出現 ⏭，按一下直接過關（再連點 ❤️ 10 下可關閉）' : '🧪 測試模式已關閉');
+    setStageMsg(on ? '🧪 測試模式開啟！右上角出現 ⏭，且左上角樓層可自由選關（再連點 ❤️ 10 下可關閉）' : '🧪 測試模式已關閉');
   }
 });
 document.getElementById('devSkipBtn').onclick = () => {
