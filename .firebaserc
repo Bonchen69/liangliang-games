@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "primordial-eon-gtpdm",
+    "production": "primordial-eon-gtpdm"
+  }
+}

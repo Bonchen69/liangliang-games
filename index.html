@@ -16,7 +16,8 @@ body{font-family:system-ui,-apple-system,"PingFang TC",sans-serif;background:#ed
 .modeBtn{flex:1 1 165px;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:10px 12px;border-radius:12px;font-family:inherit;font-size:15px;font-weight:700;line-height:1.2;text-decoration:none;text-align:center;box-sizing:border-box;white-space:nowrap;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .modeBtn.single{background:#125a47;color:#fff;border:1px solid #0e4a3a}
 .modeBtn.single:active{opacity:.88}
-.modeBtn.cloud{background:#f1f5f9;color:#64748b;border:1px dashed #cbd5e1;cursor:not-allowed}
+.modeBtn.cloud{background:#0284c7;color:#fff;border:1px solid #0369a1}
+.modeBtn.cloud:active{opacity:.88}
 .modeNote{font-size:12.5px;font-weight:500;color:#475569;margin:12px 4px 0;line-height:1.5}
 </style>
 <h1>亮亮遊戲</h1>
@@ -25,7 +26,7 @@ body{font-family:system-ui,-apple-system,"PingFang TC",sans-serif;background:#ed
   <div class="badges"><span class="badge b-new">✨ 劍橋 2025 升級</span><span class="badge b-mode">💬 對話・克漏字・拼字</span><span class="badge b-uk">🇬🇧 英美拼法對照</span><span class="badge b-word">🍬 +60 新單字</span></div>
   <div class="modeRow">
     <a class="modeBtn single" href="crazy-elevator-movers/?mode=single">🎮 單人版（免登入）</a>
-    <button type="button" class="modeBtn cloud" disabled>☁️ 雲端版（即將推出）</button>
+    <a class="modeBtn cloud" href="crazy-elevator-movers/?mode=online">☁️ 雲端版（Google 登入）</a>
   </div>
 </div>
 <div class="card">
@@ -33,8 +34,8 @@ body{font-family:system-ui,-apple-system,"PingFang TC",sans-serif;background:#ed
   <div class="badges"><span class="badge b-new">✨ 劍橋 2025 升級</span><span class="badge b-mode">💬 對話・克漏字・拼字</span><span class="badge b-uk">🇬🇧 英美拼法對照</span></div>
   <div class="modeRow">
     <a class="modeBtn single" href="crazy-elevator/?mode=single">🎮 單人版（免登入）</a>
-    <button type="button" class="modeBtn cloud" disabled>☁️ 雲端版（即將推出）</button>
+    <a class="modeBtn cloud" href="crazy-elevator/?mode=online">☁️ 雲端版（Google 登入）</a>
   </div>
 </div>
-<p class="modeNote">雲端版開發中：未來將支援 Google 登入、跨裝置存檔與個人弱點分析。</p>
+<p class="modeNote">☁️ 雲端版支援 Google 登入與本機舊進度上傳；跨裝置即時同步與個人弱點分析將於後續更新加入。</p>
 </html>
