@@ -1,18 +1,17 @@
 'use strict';
 
-/* ==================== Plug-in Cloud Adapter (Issue #21 — Separate Saves & Login Gate) ====================
- * Pure-static, removable cloud adapter shared by crazy-elevator/ and crazy-elevator-movers/.
- * - Single-Player mode (?mode=single or default): NEVER loads Firebase SDK, zero network calls,
- *   uses the original SAVE_KEY unchanged.
- * - Cloud mode (?mode=online):
- *   1. Uses a separate per-user storage key (`${SAVE_KEY}_cloud_${uid}`) and NEVER writes to SAVE_KEY.
- *   2. Blocks the game behind an opaque full-screen login screen until Google Sign-In completes
- *      (and returns to the login-only screen on sign-out).
- *   3. After sign-in, if Single-Player (local) progress is ahead of cloud progress, asks the player
- *      with a clear side-by-side comparison before copying Single-Player progress into the cloud save.
+/* ==================== Plug-in Cloud Adapter (Issue #29 — Unified Login-Decides-Save) ====================
+ * Pure-static, removable cloud adapter shared by the root lobby, crazy-elevator/, and crazy-elevator-movers/.
+ * - ?mode=single: strictly offline Single-Player, NEVER loads Firebase SDK, uses SAVE_KEY unchanged.
+ * - ?mode=online: requires Google Sign-In before play behind #cloudGateOverlay, uses `${SAVE_KEY}_cloud_${uid}`.
+ * - Direct link (no ?mode=): login state decides save location automatically — not logged in uses local
+ *   SAVE_KEY (with a top login button); already logged in uses cloud `${SAVE_KEY}_cloud_${uid}` and runs
+ *   the same side-by-side import prompt if local progress is ahead of cloud.
+ * - Lobby (`CloudSync.initLobby`): shares the exact same Firebase Auth session for the single top login control.
  */
 (function initCloudSync(global){
   const FIREBASE_CDN_VER = '10.14.1';
+  const CLOUD_HINT_KEY = 'liangliang_cloud_signed_in';
   const MAX_SAVE_JSON_BYTES = 400000;
   const MAX_DISPLAY_NAME_BYTES = 80;
   const MAX_CLOUD_ATTEMPTS = 250;
@@ -28,14 +27,34 @@
     firestoreDatabaseId: 'liangliang-games-db'
   };
 
-  function readRequestedMode(){
+  function readExplicitMode(){
     try{
       const params = new URLSearchParams(global.location ? global.location.search : '');
       const m = (params.get('mode') || '').toLowerCase();
-      return m === 'online' ? 'online' : 'single';
+      if(m === 'online') return 'online';
+      if(m === 'single') return 'single';
+      return 'auto';
     }catch(_){
-      return 'single';
+      return 'auto';
     }
+  }
+
+  function readCloudHint(){
+    try{ return global.localStorage && global.localStorage.getItem(CLOUD_HINT_KEY) === '1'; }catch(_){ return false; }
+  }
+
+  function writeCloudHint(signedIn){
+    try{
+      if(!global.localStorage) return;
+      if(signedIn) global.localStorage.setItem(CLOUD_HINT_KEY, '1');
+      else global.localStorage.removeItem(CLOUD_HINT_KEY);
+    }catch(_){}
+  }
+
+  function readInitialMode(expMode){
+    if(expMode === 'online') return 'online';
+    if(expMode === 'single') return 'single';
+    return readCloudHint() ? 'online' : 'single';
   }
 
   function utf8ByteLength(str){
@@ -128,14 +147,18 @@
   let onCloudReadyCb = null;
   let onSignedOutCb = null;
   let isDevModeCb = null;
-  let activeMode = readRequestedMode();
+  let explicitMode = readExplicitMode();
+  let activeMode = readInitialMode(explicitMode);
+  let lobbyMode = false;
+  let lobbyCb = null;
+  let authUnsub = null;
   let sdk = null;
   let sdkLoading = null;
   let sdkReady = false;
   let sdkFailed = false;
   let signingIn = false;
   let currentUser = null;
-  let gateUnlocked = false;
+  let gateUnlocked = activeMode !== 'online';
   let gateView = 'login'; // 'login' | 'loading' | 'import' | 'error'
   let importDecision = null; // { localSummary, cloudSummary, cloudRawJson }
   let barEl = null;
@@ -146,6 +169,23 @@
   let cloudSaveExists = null;
   let syncing = false;
   let queuedSync = null;
+
+  function notifyLobby(){
+    if(!lobbyMode || typeof lobbyCb !== 'function') return;
+    try{
+      lobbyCb({
+        sdkReady,
+        sdkFailed,
+        signingIn,
+        user: currentUser ? {
+          uid: currentUser.uid,
+          displayName: safeCloudDisplayName(currentUser.displayName || currentUser.email, '小勇者', 24)
+        } : null,
+        lastError,
+        popupFallbackUrl
+      });
+    }catch(_){}
+  }
 
   function logFirestoreError(error, operationType, path){
     const u = currentUser;
@@ -232,7 +272,9 @@
       '#cloudSyncBar .cbLeft{display:flex;align-items:center;gap:6px;min-width:0;flex:1 1 auto}',
       '#cloudSyncBar .cbRight{display:flex;align-items:center;gap:6px;flex-wrap:wrap}',
       '#cloudSyncBar button,#cloudSyncBar a.cbBtn{appearance:none;border:0;border-radius:8px;padding:5px 10px;font:700 12px/1.2 inherit;cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation}',
-      '#cloudSyncBar .cbSignOut{background:rgba(148,163,184,.22);color:#e2e8f0}',
+      '#cloudSyncBar .cbLogin{background:#0284c7;color:#fff}',
+      '#cloudSyncBar .cbLogin:disabled{opacity:.65;cursor:wait}',
+      '#cloudSyncBar .cbSignOut,#cloudSyncBar .cbMap{background:rgba(148,163,184,.22);color:#e2e8f0}',
       '#cloudSyncBar .cbErr{color:#fca5a5;font-size:11.5px;width:100%}',
       '#cloudSyncBar .cbOk{color:#86efac;font-size:11.5px}',
       /* Full-screen opaque login & import gate */
@@ -300,13 +342,17 @@
   }
 
   function renderUI(){
-    if(activeMode !== 'online') return;
+    if(lobbyMode){
+      notifyLobby();
+      return;
+    }
+    if(explicitMode === 'single') return;
     const appEl = global.document ? global.document.getElementById('app') : null;
     const gEl = ensureGate();
     const bEl = ensureBar();
     if(!gEl || !bEl) return;
 
-    if(!gateUnlocked){
+    if(activeMode === 'online' && !gateUnlocked){
       // Block game completely behind opaque gate; hide cloud bar
       bEl.classList.add('hidden');
       if(appEl) appEl.classList.remove('has-cloud-bar');
@@ -322,10 +368,10 @@
       if(gateView === 'login'){
         const h = global.document.createElement('h2');
         h.className = 'cgTitle';
-        h.textContent = '☁️ 雲端冒險模式';
+        h.textContent = '☁️ 登入雲端存檔';
         const sub = global.document.createElement('p');
         sub.className = 'cgSub';
-        sub.textContent = `${gameLabel} — 請先登入 Google 帳號，再開始雲端冒險！你的闖關進度會自動存到雲端，換手機或平板也能接著玩。`;
+        sub.textContent = `${gameLabel} — 登入 Google 帳號後，闖關紀錄會存在雲端，換手機或平板也能接著玩；未登入則存在這台裝置上。`;
 
         const actions = global.document.createElement('div');
         actions.className = 'cgActions';
@@ -336,7 +382,7 @@
         if(sdkFailed && !sdkReady){
           loginBtn.disabled = false;
           loginBtn.textContent = '🔄 重新連線雲端服務';
-          loginBtn.onclick = () => startOnlineSession();
+          loginBtn.onclick = () => startSession();
         } else {
           loginBtn.disabled = !sdkReady || signingIn;
           loginBtn.textContent = !sdkReady ? '⏳ 正在準備雲端登入…' : (signingIn ? '登入中…' : '🔐 使用 Google 帳號登入');
@@ -354,10 +400,19 @@
           actions.appendChild(openBtn);
         }
 
+        if(sdkFailed || explicitMode === 'auto'){
+          const localBtn = global.document.createElement('button');
+          localBtn.type = 'button';
+          localBtn.className = 'cgBtn cgSecondary';
+          localBtn.textContent = '📱 改用本機存檔遊玩';
+          localBtn.onclick = () => switchToLocalSave();
+          actions.appendChild(localBtn);
+        }
+
         const backLink = global.document.createElement('a');
         backLink.className = 'cgBtn cgSecondary';
         backLink.href = '../';
-        backLink.textContent = '← 回到遊戲大廳';
+        backLink.textContent = '← 回到冒險地圖';
         actions.appendChild(backLink);
 
         card.appendChild(h);
@@ -373,11 +428,13 @@
       } else if(gateView === 'loading'){
         const h = global.document.createElement('h2');
         h.className = 'cgTitle';
-        h.textContent = '☁️ 正在讀取雲端紀錄…';
+        h.textContent = currentUser ? '☁️ 正在讀取雲端紀錄…' : '☁️ 正在確認登入狀態…';
         const sub = global.document.createElement('p');
         sub.className = 'cgSub';
         const name = currentUser ? safeCloudDisplayName(currentUser.displayName || currentUser.email, '小勇者', 24) : '';
-        sub.textContent = `歡迎回來，${name}！正在確認你的雲端進度，請稍候一下。`;
+        sub.textContent = currentUser
+          ? `歡迎回來，${name}！正在確認你的雲端進度，請稍候一下。`
+          : '正在連線確認你的 Google 登入狀態，請稍候一下。';
         card.appendChild(h);
         card.appendChild(sub);
       } else if(gateView === 'error'){
@@ -482,7 +539,7 @@
       return;
     }
 
-    // Unlocked Cloud Mode: hide gate, show compact cloud bar above .topBar
+    // Unlocked game (signed-in Cloud save or direct-link Local save): hide gate, show compact top bar
     gEl.classList.add('hidden');
     bEl.classList.remove('hidden');
     if(appEl) appEl.classList.add('has-cloud-bar');
@@ -493,24 +550,51 @@
     const right = global.document.createElement('div');
     right.className = 'cbRight';
 
-    const name = safeCloudDisplayName(currentUser && (currentUser.displayName || currentUser.email), '小勇者', 24);
-    const nameSpan = global.document.createElement('span');
-    nameSpan.textContent = `☁️ ${name}`;
-    left.appendChild(nameSpan);
+    const mapLink = global.document.createElement('a');
+    mapLink.className = 'cbBtn cbMap';
+    mapLink.href = '../';
+    mapLink.textContent = '🗺️ 地圖';
 
-    if(statusMsg){
-      const stSpan = global.document.createElement('span');
-      stSpan.className = 'cbOk';
-      stSpan.textContent = statusMsg;
-      left.appendChild(stSpan);
+    if(activeMode === 'online' && currentUser){
+      const name = safeCloudDisplayName(currentUser.displayName || currentUser.email, '小勇者', 24);
+      const nameSpan = global.document.createElement('span');
+      nameSpan.textContent = `☁️ ${name}`;
+      left.appendChild(nameSpan);
+
+      if(statusMsg){
+        const stSpan = global.document.createElement('span');
+        stSpan.className = 'cbOk';
+        stSpan.textContent = statusMsg;
+        left.appendChild(stSpan);
+      }
+
+      right.appendChild(mapLink);
+      const outBtn = global.document.createElement('button');
+      outBtn.type = 'button';
+      outBtn.className = 'cbSignOut';
+      outBtn.textContent = '登出';
+      outBtn.onclick = () => signOutGoogle();
+      right.appendChild(outBtn);
+    } else {
+      const localSpan = global.document.createElement('span');
+      localSpan.textContent = '📱 本機存檔';
+      left.appendChild(localSpan);
+
+      const loginBtn = global.document.createElement('button');
+      loginBtn.type = 'button';
+      loginBtn.className = 'cbLogin';
+      if(sdkFailed && !sdkReady){
+        loginBtn.disabled = false;
+        loginBtn.textContent = '🔄 重試連線';
+        loginBtn.onclick = () => startSession();
+      } else {
+        loginBtn.disabled = !sdkReady || signingIn;
+        loginBtn.textContent = !sdkReady ? '⏳ 載入中…' : (signingIn ? '登入中…' : '🔐 Google 登入');
+        loginBtn.onclick = () => signInWithGoogle();
+      }
+      right.appendChild(loginBtn);
+      right.appendChild(mapLink);
     }
-
-    const outBtn = global.document.createElement('button');
-    outBtn.type = 'button';
-    outBtn.className = 'cbSignOut';
-    outBtn.textContent = '登出';
-    outBtn.onclick = () => signOutGoogle();
-    right.appendChild(outBtn);
 
     bEl.appendChild(left);
     bEl.appendChild(right);
@@ -712,18 +796,48 @@
     });
   }
 
+  function switchToLocalSave(){
+    writeCloudHint(false);
+    activeMode = 'single';
+    currentUser = null;
+    gateUnlocked = true;
+    cloudSaveExists = null;
+    importDecision = null;
+    queuedSync = null;
+    statusMsg = '';
+    lastError = '';
+    renderUI();
+    if(typeof onCloudReadyCb === 'function'){
+      try{ onCloudReadyCb(); }catch(_){}
+    }
+  }
+
   async function signOutGoogle(){
     if(!sdk) return;
     try{
       await sdk.authMod.signOut(sdk.auth);
+      writeCloudHint(false);
       currentUser = null;
-      gateUnlocked = false;
-      gateView = 'login';
       cloudSaveExists = null;
       importDecision = null;
       queuedSync = null;
       statusMsg = '';
       lastError = '';
+      if(lobbyMode){
+        renderUI();
+        return;
+      }
+      if(explicitMode === 'auto'){
+        activeMode = 'single';
+        gateUnlocked = true;
+        renderUI();
+        if(typeof onCloudReadyCb === 'function'){
+          try{ onCloudReadyCb(); }catch(_){}
+        }
+        return;
+      }
+      gateUnlocked = false;
+      gateView = 'login';
       if(typeof onSignedOutCb === 'function'){
         try{ onSignedOutCb(); }catch(_){}
       }
@@ -734,11 +848,17 @@
     }
   }
 
-  function startOnlineSession(){
-    gateUnlocked = false;
-    gateView = 'login';
+  function startSession(){
     sdkFailed = false;
     lastError = '';
+    if(!lobbyMode){
+      if(activeMode === 'online'){
+        gateUnlocked = false;
+        gateView = (explicitMode === 'auto' && readCloudHint()) ? 'loading' : 'login';
+      } else {
+        gateUnlocked = true;
+      }
+    }
     renderUI();
     if(global.self !== global.top && global.location){
       popupFallbackUrl = global.location.href;
@@ -747,47 +867,88 @@
     ensureFirebaseSdk().then(s => {
       sdkFailed = false;
       renderUI();
-      s.authMod.onAuthStateChanged(s.auth, user => {
+      if(authUnsub){
+        try{ authUnsub(); }catch(_){}
+        authUnsub = null;
+      }
+      authUnsub = s.authMod.onAuthStateChanged(s.auth, user => {
+        const prevMode = activeMode;
+        const wasUnlocked = gateUnlocked;
         currentUser = user || null;
         cloudSaveExists = null;
         importDecision = null;
         queuedSync = null;
+        writeCloudHint(!!currentUser);
+
+        if(lobbyMode){
+          lastError = '';
+          renderUI();
+          return;
+        }
+
         if(currentUser){
+          if(wasUnlocked && typeof onSignedOutCb === 'function'){
+            try{ onSignedOutCb(); }catch(_){}
+          }
+          activeMode = 'online';
           gateUnlocked = false;
           gateView = 'loading';
           lastError = '';
           renderUI();
           reconcileOnSignIn();
         } else {
-          const wasUnlocked = gateUnlocked;
-          gateUnlocked = false;
-          gateView = 'login';
           statusMsg = '';
-          if(wasUnlocked && typeof onSignedOutCb === 'function'){
-            try{ onSignedOutCb(); }catch(_){}
+          if(explicitMode === 'auto'){
+            const needBootLocal = prevMode === 'online';
+            activeMode = 'single';
+            gateUnlocked = true;
+            renderUI();
+            if(needBootLocal && typeof onCloudReadyCb === 'function'){
+              try{ onCloudReadyCb(); }catch(_){}
+            }
+          } else {
+            gateUnlocked = false;
+            gateView = 'login';
+            if(wasUnlocked && typeof onSignedOutCb === 'function'){
+              try{ onSignedOutCb(); }catch(_){}
+            }
+            renderUI();
           }
-          renderUI();
         }
       });
     }).catch(() => {
       sdkFailed = true;
-      lastError = '無法載入雲端服務，請稍後重試或回大廳玩單人版。';
+      if(!lobbyMode && activeMode === 'online'){
+        gateView = 'login';
+      }
+      lastError = '無法載入雲端服務，請稍後重試或改用本機存檔遊玩。';
       renderUI();
     });
   }
 
   const CloudSync = {
     init(opts){
+      lobbyMode = false;
+      lobbyCb = null;
       if(opts && opts.gameId) activeGameId = String(opts.gameId);
       if(opts && opts.saveKey) activeSaveKey = String(opts.saveKey);
       if(opts && typeof opts.onCloudReady === 'function') onCloudReadyCb = opts.onCloudReady;
       if(opts && typeof opts.onSignedOut === 'function') onSignedOutCb = opts.onSignedOut;
       if(opts && typeof opts.isDevMode === 'function') isDevModeCb = opts.isDevMode;
-      activeMode = readRequestedMode();
-      if(activeMode === 'online'){
-        startOnlineSession();
+      explicitMode = readExplicitMode();
+      activeMode = readInitialMode(explicitMode);
+      gateUnlocked = activeMode !== 'online';
+      if(explicitMode !== 'single'){
+        startSession();
       }
-      return { gameId: activeGameId, saveKey: activeSaveKey, mode: activeMode, enabled: activeMode === 'online' };
+      return { gameId: activeGameId, saveKey: activeSaveKey, mode: activeMode, explicitMode, enabled: explicitMode !== 'single' };
+    },
+
+    /** Lobby-only auth initializer for the root adventure world map entrance. */
+    initLobby(onStateChange){
+      lobbyMode = true;
+      lobbyCb = typeof onStateChange === 'function' ? onStateChange : null;
+      startSession();
     },
 
     getMode(){
@@ -815,12 +976,16 @@
     },
 
     signIn(){
-      if(activeMode !== 'online') return Promise.resolve();
+      if(!lobbyMode && explicitMode === 'single') return Promise.resolve();
       return signInWithGoogle();
     },
 
     signOut(){
       return signOutGoogle();
+    },
+
+    retrySdk(){
+      startSession();
     },
 
     /** Coarse checkpoint sync: writes only on room_clear / floor_clear / drill_complete / mock_complete. */
