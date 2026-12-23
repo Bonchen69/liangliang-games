@@ -14,6 +14,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .nameInput{width:100%;padding:12px 14px;margin:10px 0 6px;border-radius:12px;border:2px solid #facc15;background:#0f172a;color:#fef08a;font-size:18px;font-weight:900;text-align:center;outline:none;user-select:text;-webkit-user-select:text;box-shadow:inset 0 2px 6px rgba(0,0,0,.5)}
 .nameInput:focus{border-color:#fde047;box-shadow:0 0 0 3px rgba(250,204,21,.28),inset 0 2px 6px rgba(0,0,0,.5)}
 .nameInput::placeholder{color:#64748b;font-weight:700;font-size:15px}
+.nameError{margin:2px 0 6px;padding:7px 10px;border-radius:10px;background:rgba(127,29,29,.65);border:1px solid #f87171;color:#fecaca;font-size:13px;font-weight:800;line-height:1.45;text-align:center}
 .nameSkipBtn{width:100%;margin-top:7px;padding:9px;border-radius:11px;background:rgba(30,41,59,.85);border:1.5px solid #475569;color:#cbd5e1;font-size:13.5px;font-weight:800}
 .hidden{display:none!important}
 
@@ -622,6 +623,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
     <h2 id="nameModalTitle" style="margin:0 0 4px;font-size:21px;color:#fef08a">你叫什麼名字呢？</h2>
     <div id="nameModalSub" style="font-size:13px;color:#cbd5e1;line-height:1.45">輸入你的名字成為本次冒險的主角！<br><span style="color:#fde68a;font-size:12px">訂好後本次紀錄就綁定這個名字，無法再更改喔</span></div>
     <input type="text" id="playerNameInput" class="nameInput" maxlength="12" placeholder="輸入你的名字（例如：小明、Leo）" autocomplete="off">
+    <div id="nameErrorMsg" class="nameError hidden" role="alert"></div>
     <button class="primaryBtn goGreen" id="nameConfirmBtn">🚀 決定名字，開始冒險！</button>
     <button class="nameSkipBtn" id="nameSkipBtn">先用「小勇者」開始</button>
   </div>
@@ -640,7 +642,8 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 <script src="config.js?v=20261222-2"></script>
 <script src="questions.js?v=20261222-2"></script>
 <script src="render.js?v=20261223-2"></script>
-<script src="../shared/cloud.js?v=20261223-4"></script>
-<script src="engine.js?v=20261223-2"></script>
+<script src="../shared/name-filter.js?v=20261223-1"></script>
+<script src="../shared/cloud.js?v=20261223-5"></script>
+<script src="engine.js?v=20261223-5"></script>
 </body>
 </html>
