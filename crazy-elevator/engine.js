@@ -2415,8 +2415,14 @@ function renderListModal(){
           const k = activeSaveKey();
           if(!k) throw new Error('locked');
           localStorage.setItem(k, JSON.stringify(parsed));
-          S = loadState(); ROOM_TYPES = buildFloorRooms(S.floorIdx); updateUI(); renderListModal();
+          S = loadState(); ROOM_TYPES = buildFloorRooms(S.floorIdx);
+          if(!S.playerName) save();
+          updateUI(); renderListModal();
           alert('✅ 存檔匯入成功！');
+          if(!S.playerName){
+            document.getElementById('listOverlay').classList.add('hidden');
+            openNamePrompt(() => updateUI());
+          }
         }catch(_){ alert('❌ 存檔格式錯誤，匯入失敗。'); }
       };
     }, 40);

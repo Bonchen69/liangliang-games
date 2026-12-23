@@ -37,6 +37,9 @@
     'ㄍㄋㄋ', 'ㄊㄇㄉ', 'ㄎㄅ', 'ㄐㄅ', 'ㄘㄋㄇ', '幹ㄋ娘', '幹ㄋ老師', '幹您老師'
   ];
 
+  // Standalone single-character CJK profanity (exact match only so 幹部 / 能幹 / 樹幹 / 操作 remain allowed)
+  const CJK_EXACT_BLOCKED = new Set(['幹', '操', '肏', '屌', '屎']);
+
   // High-severity English profanity / slurs (safe for substring match in compact form without Scunthorpe false positives)
   const EN_COMPACT_BLOCKED = [
     'fuck', 'phuck', 'motherfucker', 'mofo',
@@ -56,9 +59,9 @@
     'shit', 'shyt', 'fuk', 'fck', 'fuq', 'fock', 'fuc', 'ass', 'arse', 'sex', 'cum', 'dick', 'cock', 'porn', 'rape', 'nazi', 'wtf', 'kys'
   ]);
 
-  // Short or substring-prone English vulgar/abusive words (whole-word token match only to protect names like Cassie/Hello/Peacock/Dickson/Yoshito/Fukuda)
+  // Short or substring-prone English vulgar/abusive words (whole-word token match only to protect names like Cassie/Hello/Peacock/Dickson/Yoshito/Fukuda/MiniGame)
   const EN_WORD_BLOCKED = new Set([
-    'shit', 'shyt', 'fuk', 'fck', 'fuq', 'fock', 'fuc',
+    'shit', 'shyt', 'fuk', 'fck', 'fuq', 'fock', 'fuc', 'niga',
     'ass', 'arse', 'sex', 'sexy', 'cum', 'jizz', 'tit', 'tits', 'boob', 'boobs',
     'dick', 'cock', 'fag', 'hoe', 'wtf', 'wth', 'lmfao', 'gtfo', 'kys',
     'damn', 'crap', 'piss', 'poop', 'turd', 'fart', 'butt', 'porn', 'nazi',
@@ -98,45 +101,44 @@
 
     // 1. CJK / Zhuyin check (strip spaces and punctuation)
     const cjkCompact = nfkc.replace(/[\s\-_.,!?;:'"`~@#$%^&*()+=\[\]{}\\|/<>！？，。、；：「」『』（）【】《》…—～·・]+/g, '');
+    if(CJK_EXACT_BLOCKED.has(cjkCompact)) return true;
     for(const term of CJK_BLOCKED){
       if(cjkCompact.includes(term)) return true;
     }
     // Check explicit "a片" / "ａ片"
     if(/(?:^|[^a-z])a片/.test(cjkCompact)) return true;
 
-    // 2. English whole-word token check (with leetspeak + repeat collapse)
+    // 2. English whole-word token check (only apply leetspeak to tokens with >=1 ASCII letter and length >= 3 so 5B, S8, 717, 455 stay allowed)
     const spaced = nfkc.replace(/[^a-z0-9@!$]+/g, ' ').trim();
     if(spaced){
       const tokens = spaced.split(/\s+/);
       for(const tok of tokens){
         if(!tok) continue;
-        const leet = mapLeet(tok);
-        const variants = [
-          tok,
-          leet,
-          collapseRepeats(tok, 2),
-          collapseRepeats(leet, 2),
-          collapseRepeats(tok, 1),
-          collapseRepeats(leet, 1)
-        ];
+        const variants = [tok, collapseRepeats(tok, 2), collapseRepeats(tok, 1)];
+        if(tok.length >= 3 && /[a-z]/.test(tok)){
+          const leet = mapLeet(tok);
+          variants.push(leet, collapseRepeats(leet, 2), collapseRepeats(leet, 1));
+        }
         for(const v of variants){
           if(EN_WORD_BLOCKED.has(v)) return true;
         }
       }
     }
 
-    // 3. High-severity English compact check (catches spaced/dotted/leetspeak bypasses like "f.u.c.k", "s h i t", "f.c.k")
-    const enCompact = mapLeet(nfkc).replace(/[^a-z]+/g, '');
-    if(enCompact){
-      const enCollapsed2 = collapseRepeats(enCompact, 2);
-      const enCollapsed1 = collapseRepeats(enCompact, 1);
-      if(EN_EXACT_COMPACT_BLOCKED.has(enCompact) || EN_EXACT_COMPACT_BLOCKED.has(enCollapsed2) || EN_EXACT_COMPACT_BLOCKED.has(enCollapsed1)){
-        return true;
-      }
-      for(const term of EN_COMPACT_BLOCKED){
-        if(enCompact.includes(term) || enCollapsed2.includes(term)) return true;
-        const term1 = collapseRepeats(term, 1);
-        if(term1.length >= 4 && enCollapsed1.includes(term1)) return true;
+    // 3. High-severity English compact check (only when input has ASCII letters, preventing pure-digit 455/717 collisions)
+    if(/[a-z]/.test(nfkc)){
+      const enCompact = mapLeet(nfkc).replace(/[^a-z]+/g, '');
+      if(enCompact){
+        const enCollapsed2 = collapseRepeats(enCompact, 2);
+        const enCollapsed1 = collapseRepeats(enCompact, 1);
+        if(EN_EXACT_COMPACT_BLOCKED.has(enCompact) || EN_EXACT_COMPACT_BLOCKED.has(enCollapsed2) || EN_EXACT_COMPACT_BLOCKED.has(enCollapsed1)){
+          return true;
+        }
+        for(const term of EN_COMPACT_BLOCKED){
+          if(enCompact.includes(term) || enCollapsed2.includes(term)) return true;
+          const term1 = collapseRepeats(term, 1);
+          if((term1.length >= 5 || (term1.length >= 4 && term1 === term)) && enCollapsed1.includes(term1)) return true;
+        }
       }
     }
 

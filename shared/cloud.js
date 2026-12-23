@@ -81,8 +81,11 @@
     const gearSum = (d.weaponLv || 1) + (d.armorLv || 1) + (d.shoeLv || 1) + (d.hpLv || 1);
     const coins = (typeof d.coins === 'number' && d.coins > 0) ? Math.floor(d.coins) : 0;
     const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || floorIdx > 0 || roomIdx > 0 || gearSum > 4 || coins > 0;
-    // Trim verbose attempts log for cloud payload while preserving all progress fields
+    // Trim verbose attempts log and sanitize inappropriate playerName for cloud payload
     const cloudObj = Object.assign({}, d);
+    if(typeof cloudObj.playerName === 'string' && cloudObj.playerName && global.NameFilter && typeof global.NameFilter.isInappropriate === 'function' && global.NameFilter.isInappropriate(cloudObj.playerName)){
+      cloudObj.playerName = '';
+    }
     if(Array.isArray(cloudObj.attempts) && cloudObj.attempts.length > MAX_CLOUD_ATTEMPTS){
       cloudObj.attempts = cloudObj.attempts.slice(-MAX_CLOUD_ATTEMPTS);
     }
