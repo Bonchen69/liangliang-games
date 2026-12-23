@@ -224,6 +224,9 @@ function recordAttempt(qid, ok, ms, qType, given, fIdx, cat, isMock){
 }
 function heroName(){
   const n = (S && typeof S.playerName === 'string') ? S.playerName.trim() : '';
+  if(n && window.NameFilter && typeof window.NameFilter.isInappropriate === 'function' && window.NameFilter.isInappropriate(n)){
+    return '小勇者';
+  }
   return n || '小勇者';
 }
 function subName(str){
@@ -278,6 +281,9 @@ function loadState(){
     s.ambushPending = !!s.ambushPending;
     s.muted = !!s.muted;
     s.playerName = (typeof s.playerName === 'string') ? s.playerName.trim().slice(0, 12) : '';
+    if(s.playerName && window.NameFilter && typeof window.NameFilter.isInappropriate === 'function' && window.NameFilter.isInappropriate(s.playerName)){
+      s.playerName = '';
+    }
     const curR = rooms[s.roomIdx];
     if(s.phase === 'battle' && (!s.enemyMaxHp || s.enemyMaxHp <= 0 || !s.enemyHp || s.enemyHp <= 0)){
       s.enemyMaxHp = curR.hp || 450; s.enemyHp = s.enemyMaxHp;
@@ -2409,8 +2415,14 @@ function renderListModal(){
           const k = activeSaveKey();
           if(!k) throw new Error('locked');
           localStorage.setItem(k, JSON.stringify(parsed));
-          S = loadState(); ROOM_TYPES = buildFloorRooms(S.floorIdx); updateUI(); renderListModal();
+          S = loadState(); ROOM_TYPES = buildFloorRooms(S.floorIdx);
+          if(!S.playerName) save();
+          updateUI(); renderListModal();
           alert('✅ 存檔匯入成功！');
+          if(!S.playerName){
+            document.getElementById('listOverlay').classList.add('hidden');
+            openNamePrompt(() => updateUI());
+          }
         }catch(_){ alert('❌ 存檔格式錯誤，匯入失敗。'); }
       };
     }, 40);
@@ -2561,14 +2573,25 @@ function renderShop(){
 function openNamePrompt(onDone){
   const ov = document.getElementById('nameOverlay');
   const inp = document.getElementById('playerNameInput');
+  const errEl = document.getElementById('nameErrorMsg');
   const okBtn = document.getElementById('nameConfirmBtn');
   const skipBtn = document.getElementById('nameSkipBtn');
   inp.value = '';
+  if(errEl){ errEl.textContent = ''; errEl.classList.add('hidden'); }
   ov.classList.remove('hidden');
   setTimeout(() => { try{ inp.focus(); }catch(_){} }, 60);
-  const finish = (val) => {
-    const clean = String(val || '').replace(/[<>]/g, '').trim().slice(0, 12);
-    S.playerName = clean || '小勇者';
+  const finish = (val, isDefault) => {
+    const res = (!isDefault && window.NameFilter && typeof window.NameFilter.validate === 'function')
+      ? window.NameFilter.validate(val, 12)
+      : { ok: true, clean: String(val || '').replace(/[<>]/g, '').trim().slice(0, 12), message: '' };
+    if(!res.ok){
+      if(errEl){ errEl.textContent = res.message; errEl.classList.remove('hidden'); }
+      try{ ensureAudio(); sfxWrong(); }catch(_){}
+      try{ inp.focus(); inp.select(); }catch(_){}
+      return;
+    }
+    if(errEl){ errEl.textContent = ''; errEl.classList.add('hidden'); }
+    S.playerName = res.clean || '小勇者';
     save();
     ov.classList.add('hidden');
     inp.blur();
@@ -2576,10 +2599,16 @@ function openNamePrompt(onDone){
     sfxChest();
     if(onDone) onDone();
   };
-  okBtn.onclick = () => finish(inp.value);
-  skipBtn.onclick = () => finish('小勇者');
+  inp.oninput = () => {
+    if(errEl && !errEl.classList.contains('hidden')){
+      errEl.textContent = '';
+      errEl.classList.add('hidden');
+    }
+  };
+  okBtn.onclick = () => finish(inp.value, false);
+  skipBtn.onclick = () => finish('小勇者', true);
   inp.onkeydown = (e) => {
-    if(e.key === 'Enter'){ e.preventDefault(); finish(inp.value); }
+    if(e.key === 'Enter'){ e.preventDefault(); finish(inp.value, false); }
   };
 }
 

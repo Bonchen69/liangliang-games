@@ -54,6 +54,16 @@
     return out;
   }
 
+  function safeCloudDisplayName(rawName, fallback, maxLen){
+    const fb = typeof fallback === 'string' ? fallback : '小勇者';
+    const lim = Number.isInteger(maxLen) && maxLen > 0 ? maxLen : 24;
+    if(global.NameFilter && typeof global.NameFilter.sanitize === 'function'){
+      return global.NameFilter.sanitize(rawName, fb, lim);
+    }
+    const clean = String(rawName || '').replace(/[<>]/g, '').trim().slice(0, lim);
+    return clean || fb;
+  }
+
   function floorLabel(idx){
     const n = Number.isInteger(idx) ? Math.max(0, Math.min(10, idx)) : 0;
     return `${11 - n}F`;
@@ -71,8 +81,11 @@
     const gearSum = (d.weaponLv || 1) + (d.armorLv || 1) + (d.shoeLv || 1) + (d.hpLv || 1);
     const coins = (typeof d.coins === 'number' && d.coins > 0) ? Math.floor(d.coins) : 0;
     const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || floorIdx > 0 || roomIdx > 0 || gearSum > 4 || coins > 0;
-    // Trim verbose attempts log for cloud payload while preserving all progress fields
+    // Trim verbose attempts log and sanitize inappropriate playerName for cloud payload
     const cloudObj = Object.assign({}, d);
+    if(typeof cloudObj.playerName === 'string' && cloudObj.playerName && global.NameFilter && typeof global.NameFilter.isInappropriate === 'function' && global.NameFilter.isInappropriate(cloudObj.playerName)){
+      cloudObj.playerName = '';
+    }
     if(Array.isArray(cloudObj.attempts) && cloudObj.attempts.length > MAX_CLOUD_ATTEMPTS){
       cloudObj.attempts = cloudObj.attempts.slice(-MAX_CLOUD_ATTEMPTS);
     }
@@ -363,7 +376,7 @@
         h.textContent = '☁️ 正在讀取雲端紀錄…';
         const sub = global.document.createElement('p');
         sub.className = 'cgSub';
-        const name = currentUser ? (currentUser.displayName || currentUser.email || '小勇者').slice(0, 24) : '';
+        const name = currentUser ? safeCloudDisplayName(currentUser.displayName || currentUser.email, '小勇者', 24) : '';
         sub.textContent = `歡迎回來，${name}！正在確認你的雲端進度，請稍候一下。`;
         card.appendChild(h);
         card.appendChild(sub);
@@ -480,7 +493,7 @@
     const right = global.document.createElement('div');
     right.className = 'cbRight';
 
-    const name = (currentUser && (currentUser.displayName || currentUser.email) || '玩家').slice(0, 24);
+    const name = safeCloudDisplayName(currentUser && (currentUser.displayName || currentUser.email), '小勇者', 24);
     const nameSpan = global.document.createElement('span');
     nameSpan.textContent = `☁️ ${name}`;
     left.appendChild(nameSpan);
@@ -528,7 +541,8 @@
     let currentPath = userPath;
     try{
       const nowTs = sdk.fsMod.serverTimestamp();
-      const displayName = trimUtf8(currentUser.displayName || '', MAX_DISPLAY_NAME_BYTES);
+      const safeName = safeCloudDisplayName(currentUser.displayName, '小勇者', 40);
+      const displayName = trimUtf8(safeName, MAX_DISPLAY_NAME_BYTES);
       await sdk.fsMod.setDoc(
         sdk.fsMod.doc(sdk.db, 'users', uid),
         { uid, displayName, updatedAt: nowTs },
@@ -797,7 +811,7 @@
     },
 
     getUser(){
-      return currentUser ? { uid: currentUser.uid, displayName: currentUser.displayName || '' } : null;
+      return currentUser ? { uid: currentUser.uid, displayName: safeCloudDisplayName(currentUser.displayName, '小勇者', 40) } : null;
     },
 
     signIn(){
