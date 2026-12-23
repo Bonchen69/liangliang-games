@@ -179,6 +179,11 @@ function clearAllTimers(){
   ['nameOverlay','ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
+  if(typeof storyState !== 'undefined' && storyState){
+    if(storyState.timer) clearInterval(storyState.timer);
+    storyState = null;
+  }
+  stopDialogSpeech();
 }
 
 function defaultState(){
@@ -224,9 +229,16 @@ function heroName(){
 function subName(str){
   return String(str || '').replace(/亮亮/g, heroName());
 }
+function activeSaveKey(){
+  return (window.CloudSync && typeof window.CloudSync.getStorageKey === 'function')
+    ? window.CloudSync.getStorageKey(SAVE_KEY)
+    : SAVE_KEY;
+}
 function loadState(){
   try{
-    const d = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null');
+    const k = activeSaveKey();
+    if(!k) return defaultState();
+    const d = JSON.parse(localStorage.getItem(k) || 'null');
     if(!d || typeof d !== 'object') return defaultState();
     const s = Object.assign(defaultState(), d);
     // Strict bounds validation to prevent white-screen on corrupted saves
@@ -276,7 +288,11 @@ function loadState(){
 let S = loadState();
 muted = !!S.muted;
 function save(){
-  try{ S.muted = muted; localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(_){}
+  try{
+    S.muted = muted;
+    const k = activeSaveKey();
+    if(k) localStorage.setItem(k, JSON.stringify(S));
+  }catch(_){}
   try{ if(window.CloudSync && typeof window.CloudSync.onSave === 'function') window.CloudSync.onSave(S); }catch(_){}
 }
 function notifyCloudCheckpoint(reason){
@@ -2390,7 +2406,9 @@ function renderListModal(){
         try{
           const parsed = JSON.parse(raw);
           if(!parsed || typeof parsed !== 'object') throw new Error('bad');
-          localStorage.setItem(SAVE_KEY, JSON.stringify(parsed));
+          const k = activeSaveKey();
+          if(!k) throw new Error('locked');
+          localStorage.setItem(k, JSON.stringify(parsed));
           S = loadState(); ROOM_TYPES = buildFloorRooms(S.floorIdx); updateUI(); renderListModal();
           alert('✅ 存檔匯入成功！');
         }catch(_){ alert('❌ 存檔格式錯誤，匯入失敗。'); }
@@ -2594,43 +2612,61 @@ document.getElementById('endBtn').onclick = () => {
 
 /* Restore contextual message & pending ambush cleanly on page reload */
 (function restoreOnLoad(){
-  const applyCloudSave = (cloudJson) => {
-    if(transitioning || enemyActing || S.phase === 'battle') return false;
-    const blockingOverlays = ['quizOverlay','mashOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','ambushOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','listOverlay','endOverlay'];
-    if(blockingOverlays.some(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); })) return false;
-    try{
-      if(typeof cloudJson === 'string') localStorage.setItem(SAVE_KEY, cloudJson);
-      clearAllTimers();
-      S = loadState();
-      muted = !!S.muted;
-      ROOM_TYPES = buildFloorRooms(S.floorIdx);
-      const nameOv = document.getElementById('nameOverlay');
-      if(S.playerName && nameOv) nameOv.classList.add('hidden');
-      const cfgNow = curCfg();
-      setStageMsg(`☁️ 已從雲端同步進度！目前位於 ${cfgNow.floor}F ${cfgNow.theme}（Unit ${curUnit().n}）！`);
-      updateUI();
-      return true;
-    }catch(_){ return false; }
+  function refreshStageMessage(){
+    const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
+    if(S.phase === 'battle') setStageMsg(`${cur.icon} 繼續迎戰 ${cur.name}！`);
+    else if(S.phase === 'supply') setStageMsg('🎁 安全補給房！答對 1 題開啟寶箱！');
+    else if(S.phase === 'cleared') setStageMsg('✅ 本房已清理！點擊下方前進下一房！');
+    else setStageMsg(`🚪 ${cfg.floor}F ${cfg.theme}（Unit ${curUnit().n}）· 點擊下方開始闖關！`);
+  }
+  function startPendingFlow(){
+    const cur = ROOM_TYPES[S.roomIdx];
+    const startPending = () => {
+      if(S.ambushPending && S.phase === 'battle') sched(() => showAmbushAlert(cur), 200);
+      // First-time story: prologue (and current floor's chapter for existing saves)
+      const pending = [];
+      if(!storySeen('intro')) pending.push('intro');
+      if(S.floorIdx > 0 && !storySeen('f' + S.floorIdx)) pending.push('f' + S.floorIdx);
+      if(pending.length) setTimeout(() => playStory(pending), 350);
+    };
+    if(!S.playerName){
+      openNamePrompt(startPending);
+    } else {
+      startPending();
+    }
+  }
+  const onCloudReady = () => {
+    clearAllTimers();
+    S = loadState();
+    muted = !!S.muted;
+    const mb = document.getElementById('muteBtn');
+    if(mb) mb.textContent = muted ? '🔇' : '🔊';
+    if(muted){ try{ stopBgm(); }catch(_){} }
+    ROOM_TYPES = buildFloorRooms(S.floorIdx);
+    refreshStageMessage();
+    updateUI();
+    startPendingFlow();
   };
-  try{ if(window.CloudSync && typeof window.CloudSync.init === 'function') window.CloudSync.init({ gameId:'flyers', saveKey:SAVE_KEY, onApplyCloudSave: applyCloudSave, isDevMode }); }catch(_){}
-  const cur = ROOM_TYPES[S.roomIdx], cfg = curCfg();
-  if(S.phase === 'battle') setStageMsg(`${cur.icon} 繼續迎戰 ${cur.name}！`);
-  else if(S.phase === 'supply') setStageMsg('🎁 安全補給房！答對 1 題開啟寶箱！');
-  else if(S.phase === 'cleared') setStageMsg('✅ 本房已清理！點擊下方前進下一房！');
-  else setStageMsg(`🚪 ${cfg.floor}F ${cfg.theme}（Unit ${curUnit().n}）· 點擊下方開始闖關！`);
+  const onSignedOut = () => {
+    clearAllTimers();
+    S = defaultState();
+    muted = !!S.muted;
+    const mb = document.getElementById('muteBtn');
+    if(mb) mb.textContent = muted ? '🔇' : '🔊';
+    ROOM_TYPES = buildFloorRooms(0);
+    refreshStageMessage();
+    updateUI();
+    try{ stopBgm(); }catch(_){}
+  };
+  try{
+    if(window.CloudSync && typeof window.CloudSync.init === 'function'){
+      window.CloudSync.init({ gameId:'flyers', saveKey:SAVE_KEY, onCloudReady, onSignedOut, isDevMode });
+    }
+  }catch(_){}
+  refreshStageMessage();
   updateUI();
-  const startPending = () => {
-    if(S.ambushPending && S.phase === 'battle') sched(() => showAmbushAlert(cur), 200);
-    // First-time story: prologue (and current floor's chapter for existing saves)
-    const pending = [];
-    if(!storySeen('intro')) pending.push('intro');
-    if(S.floorIdx > 0 && !storySeen('f' + S.floorIdx)) pending.push('f' + S.floorIdx);
-    if(pending.length) setTimeout(() => playStory(pending), 350);
-  };
-  if(!S.playerName){
-    openNamePrompt(startPending);
-  } else {
-    startPending();
+  if(!(window.CloudSync && typeof window.CloudSync.isCloudMode === 'function' && window.CloudSync.isCloudMode())){
+    startPendingFlow();
   }
 })();
 

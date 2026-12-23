@@ -139,6 +139,7 @@ function stopBgm(){
 }
 function startBgm(){
   if(muted || !audioCtx || document.hidden) return;
+  if(window.CloudSync && typeof window.CloudSync.isCloudMode === 'function' && window.CloudSync.isCloudMode() && !window.CloudSync.isOnline()) return;
   if(!bgmGain){
     bgmGain = audioCtx.createGain();
     bgmGain.gain.value = 0.13;
