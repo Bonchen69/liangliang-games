@@ -32,13 +32,13 @@
     '龜頭', '龟头', '陰莖', '阴茎', '陰道', '阴道', '陰蒂', '阴蒂', '奶子', '大奶', '巨乳', '爆乳',
     '做愛', '做爱', '打砲', '打炮', '約砲', '约炮', '幹砲', '干炮', '口交', '肛交', '性交', '強姦', '强奸', '輪姦', '轮奸',
     '自慰', '手淫', '打手槍', '打手枪', '尻槍', '尻枪', '射精', '高潮', '色情', '黃片', '黄片', '裸體', '裸体', '情色',
-    '屁眼', '吃屎', '拉屎', '狗屎', '大便', '臭屎',
+    '大便', '屎', '屁', '尿', '屌', '屄', '尻', '穴',
     // Zhuyin profanity shorthand
     'ㄍㄋㄋ', 'ㄊㄇㄉ', 'ㄎㄅ', 'ㄐㄅ', 'ㄘㄋㄇ', '幹ㄋ娘', '幹ㄋ老師', '幹您老師'
   ];
 
   // Standalone single-character CJK profanity (exact match only so 幹部 / 能幹 / 樹幹 / 操作 remain allowed)
-  const CJK_EXACT_BLOCKED = new Set(['幹', '操', '肏', '屌', '屎']);
+  const CJK_EXACT_BLOCKED = new Set(['幹', '操', '肏']);
 
   // High-severity English profanity / slurs (safe for substring match in compact form without Scunthorpe false positives)
   const EN_COMPACT_BLOCKED = [
