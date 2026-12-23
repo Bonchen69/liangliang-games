@@ -274,6 +274,7 @@
       '#cloudSyncBar button,#cloudSyncBar a.cbBtn{appearance:none;border:0;border-radius:8px;padding:5px 10px;font:700 12px/1.2 inherit;cursor:pointer;text-decoration:none;white-space:nowrap;touch-action:manipulation}',
       '#cloudSyncBar .cbLogin{background:#0284c7;color:#fff}',
       '#cloudSyncBar .cbLogin:disabled{opacity:.65;cursor:wait}',
+      '#cloudSyncBar .cbFallback{background:#16a34a;color:#fff}',
       '#cloudSyncBar .cbSignOut,#cloudSyncBar .cbMap{background:rgba(148,163,184,.22);color:#e2e8f0}',
       '#cloudSyncBar .cbErr{color:#fca5a5;font-size:11.5px;width:100%}',
       '#cloudSyncBar .cbOk{color:#86efac;font-size:11.5px}',
@@ -443,7 +444,7 @@
         h.textContent = '⚠️ 無法讀取雲端紀錄';
         const sub = global.document.createElement('p');
         sub.className = 'cgSub';
-        sub.textContent = lastError || '網路連線不穩定，請再試一次，或先回大廳玩單人版。';
+        sub.textContent = lastError || '網路連線不穩定，請再試一次，或先改用本機存檔遊玩。';
         const actions = global.document.createElement('div');
         actions.className = 'cgActions';
         const retryBtn = global.document.createElement('button');
@@ -452,6 +453,14 @@
         retryBtn.textContent = '🔄 重新讀取雲端進度';
         retryBtn.onclick = () => { gateView = 'loading'; lastError = ''; renderUI(); reconcileOnSignIn(); };
         actions.appendChild(retryBtn);
+        if(explicitMode === 'auto'){
+          const localBtn = global.document.createElement('button');
+          localBtn.type = 'button';
+          localBtn.className = 'cgBtn cgSecondary';
+          localBtn.textContent = '📱 改用本機存檔遊玩';
+          localBtn.onclick = () => switchToLocalSave();
+          actions.appendChild(localBtn);
+        }
         const outBtn = global.document.createElement('button');
         outBtn.type = 'button';
         outBtn.className = 'cgBtn cgSecondary';
@@ -461,7 +470,7 @@
         const backLink = global.document.createElement('a');
         backLink.className = 'cgBtn cgSecondary';
         backLink.href = '../';
-        backLink.textContent = '← 回到遊戲大廳';
+        backLink.textContent = '← 回到冒險地圖';
         actions.appendChild(backLink);
         card.appendChild(h);
         card.appendChild(sub);
@@ -470,28 +479,30 @@
         const hasCloud = !!(importDecision.cloudSummary && importDecision.cloudSummary.hasProgress);
         const h = global.document.createElement('h2');
         h.className = 'cgTitle';
-        h.textContent = '📦 要把單人版進度帶進雲端嗎？';
+        h.textContent = '📦 要把本機進度帶進雲端嗎？';
         const sub = global.document.createElement('p');
         sub.className = 'cgSub';
-        sub.textContent = '這台裝置的單人版進度比雲端更前面，你想把單人版紀錄複製到雲端嗎？';
+        sub.textContent = hasCloud
+          ? '這台裝置的本機存檔比雲端紀錄更前面，要複製到你的 Google 雲端帳號嗎？'
+          : '你的 Google 雲端目前還沒有紀錄，要把這台裝置的本機進度複製到雲端嗎？';
 
         const cmpGrid = global.document.createElement('div');
         cmpGrid.className = 'cgCompare';
 
         const localBox = global.document.createElement('div');
         localBox.className = 'cgBox';
-        localBox.innerHTML = `<div class="cgBoxHead">🎮 單人版進度</div>${formatSummaryHtml(importDecision.localSummary, '無紀錄')}`;
+        localBox.innerHTML = `<div class="cgBoxHead">📱 本機存檔進度</div>${formatSummaryHtml(importDecision.localSummary, '無紀錄')}`;
 
         const cloudBox = global.document.createElement('div');
         cloudBox.className = 'cgBox';
-        cloudBox.innerHTML = `<div class="cgBoxHead">☁️ 雲端版進度</div>${formatSummaryHtml(importDecision.cloudSummary, '目前還沒有紀錄<br>（不匯入會從 11F 全新開始）')}`;
+        cloudBox.innerHTML = `<div class="cgBoxHead">☁️ 雲端存檔進度</div>${formatSummaryHtml(importDecision.cloudSummary, '目前還沒有紀錄<br>（不匯入會從 11F 全新開始）')}`;
 
         cmpGrid.appendChild(localBox);
         cmpGrid.appendChild(cloudBox);
 
         const note = global.document.createElement('p');
         note.className = 'cgMuted';
-        note.textContent = '放心！不管選哪一個，單人版原本的紀錄都會完整保留，不會被刪掉喔。';
+        note.textContent = '放心！不管選哪一個，這台裝置原本的本機存檔都會完整保留，不會被刪掉喔。';
 
         const actions = global.document.createElement('div');
         actions.className = 'cgActions';
@@ -500,7 +511,7 @@
         yesBtn.type = 'button';
         yesBtn.className = 'cgBtn cgImport';
         yesBtn.disabled = syncing;
-        yesBtn.textContent = syncing ? '正在複製到雲端…' : '✅ 要！匯入單人進度到雲端';
+        yesBtn.textContent = syncing ? '正在複製到雲端…' : '✅ 要！匯入本機進度到雲端';
         yesBtn.onclick = () => resolveImportChoice(true);
         actions.appendChild(yesBtn);
 
@@ -593,6 +604,15 @@
         loginBtn.onclick = () => signInWithGoogle();
       }
       right.appendChild(loginBtn);
+      if(popupFallbackUrl){
+        const openBtn = global.document.createElement('a');
+        openBtn.className = 'cbBtn cbFallback';
+        openBtn.href = popupFallbackUrl;
+        openBtn.target = '_blank';
+        openBtn.rel = 'noopener noreferrer';
+        openBtn.textContent = '🌐 在瀏覽器開啟';
+        right.appendChild(openBtn);
+      }
       right.appendChild(mapLink);
     }
 
@@ -786,7 +806,7 @@
         popupFallbackUrl = global.location ? global.location.href : '';
         lastError = code === 'auth/unauthorized-domain'
           ? '此網域尚未完成授權（可能需等待約 60 秒後重新整理）。'
-          : '登入視窗被瀏覽器阻擋或關閉，請允許彈出視窗或點「在瀏覽器開啟登入」。';
+          : '登入視窗被瀏覽器阻擋或關閉，請允許彈出視窗或點「在瀏覽器開啟」。';
       } else {
         lastError = 'Google 登入失敗，請稍後再試。';
       }
@@ -812,36 +832,63 @@
     }
   }
 
+  function handleAuthStateChange(user){
+    const prevMode = activeMode;
+    const wasUnlocked = gateUnlocked;
+    currentUser = user || null;
+    cloudSaveExists = null;
+    importDecision = null;
+    queuedSync = null;
+    writeCloudHint(!!currentUser);
+
+    if(lobbyMode){
+      lastError = '';
+      renderUI();
+      return;
+    }
+
+    if(currentUser){
+      // Lock into Cloud Mode BEFORE onSignedOutCb() so getStorageKey() returns null and
+      // engine updateUI()->save() never overwrites local SAVE_KEY before reconcileOnSignIn().
+      activeMode = 'online';
+      gateUnlocked = false;
+      gateView = 'loading';
+      lastError = '';
+      if(wasUnlocked && typeof onSignedOutCb === 'function'){
+        try{ onSignedOutCb(); }catch(_){}
+      }
+      renderUI();
+      reconcileOnSignIn();
+    } else {
+      statusMsg = '';
+      if(explicitMode === 'auto'){
+        const needBootLocal = prevMode === 'online';
+        activeMode = 'single';
+        gateUnlocked = true;
+        renderUI();
+        if(needBootLocal && typeof onCloudReadyCb === 'function'){
+          try{ onCloudReadyCb(); }catch(_){}
+        }
+      } else {
+        gateUnlocked = false;
+        gateView = 'login';
+        if(wasUnlocked && typeof onSignedOutCb === 'function'){
+          try{ onSignedOutCb(); }catch(_){}
+        }
+        renderUI();
+      }
+    }
+  }
+
   async function signOutGoogle(){
     if(!sdk) return;
     try{
       await sdk.authMod.signOut(sdk.auth);
-      writeCloudHint(false);
-      currentUser = null;
-      cloudSaveExists = null;
-      importDecision = null;
-      queuedSync = null;
-      statusMsg = '';
-      lastError = '';
-      if(lobbyMode){
-        renderUI();
-        return;
+      // onAuthStateChanged is the single source of truth for post-sign-out transitions;
+      // only run manual cleanup if no listener is attached.
+      if(!authUnsub){
+        handleAuthStateChange(null);
       }
-      if(explicitMode === 'auto'){
-        activeMode = 'single';
-        gateUnlocked = true;
-        renderUI();
-        if(typeof onCloudReadyCb === 'function'){
-          try{ onCloudReadyCb(); }catch(_){}
-        }
-        return;
-      }
-      gateUnlocked = false;
-      gateView = 'login';
-      if(typeof onSignedOutCb === 'function'){
-        try{ onSignedOutCb(); }catch(_){}
-      }
-      renderUI();
     }catch(_){
       lastError = '登出失敗，請重新整理頁面。';
       renderUI();
@@ -871,51 +918,7 @@
         try{ authUnsub(); }catch(_){}
         authUnsub = null;
       }
-      authUnsub = s.authMod.onAuthStateChanged(s.auth, user => {
-        const prevMode = activeMode;
-        const wasUnlocked = gateUnlocked;
-        currentUser = user || null;
-        cloudSaveExists = null;
-        importDecision = null;
-        queuedSync = null;
-        writeCloudHint(!!currentUser);
-
-        if(lobbyMode){
-          lastError = '';
-          renderUI();
-          return;
-        }
-
-        if(currentUser){
-          if(wasUnlocked && typeof onSignedOutCb === 'function'){
-            try{ onSignedOutCb(); }catch(_){}
-          }
-          activeMode = 'online';
-          gateUnlocked = false;
-          gateView = 'loading';
-          lastError = '';
-          renderUI();
-          reconcileOnSignIn();
-        } else {
-          statusMsg = '';
-          if(explicitMode === 'auto'){
-            const needBootLocal = prevMode === 'online';
-            activeMode = 'single';
-            gateUnlocked = true;
-            renderUI();
-            if(needBootLocal && typeof onCloudReadyCb === 'function'){
-              try{ onCloudReadyCb(); }catch(_){}
-            }
-          } else {
-            gateUnlocked = false;
-            gateView = 'login';
-            if(wasUnlocked && typeof onSignedOutCb === 'function'){
-              try{ onSignedOutCb(); }catch(_){}
-            }
-            renderUI();
-          }
-        }
-      });
+      authUnsub = s.authMod.onAuthStateChanged(s.auth, handleAuthStateChange);
     }).catch(() => {
       sdkFailed = true;
       if(!lobbyMode && activeMode === 'online'){
@@ -1014,6 +1017,7 @@
     // Exposed for unit verification
     _summarizeStateObj: summarizeStateObj,
     _isLocalAheadOfCloud: isLocalAheadOfCloud,
+    _handleAuthStateChange: handleAuthStateChange,
     _trimUtf8: trimUtf8
   };
 
