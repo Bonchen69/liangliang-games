@@ -45,12 +45,6 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .gPill.coinBtn{cursor:pointer;border-color:#facc15;color:#fef08a;background:linear-gradient(180deg,#422006,#1c1917)}
 .gPill.coinBtn:active{transform:scale(.94)}
 .gPill.shieldPill{border-color:#38bdf8;color:#bae6fd;background:#0c4a6e}
-@media (max-width: 360px){
-  .gearPills{flex-wrap:wrap;overflow-x:visible;gap:2px}
-  .gPill{font-size:9px;padding:1.5px 4px}
-  .tBtn{min-width:30px;min-height:30px;font-size:13px}
-  .floorHex{min-width:44px;padding:3px 5px}
-}
 .topBtns{display:flex;gap:3px;flex:0 0 auto}
 .tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;min-width:34px;min-height:34px;padding:0 5px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 
@@ -80,7 +74,7 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .sf.done{background:#15803d;color:#dcfce7}
 
 .enemyHud{position:absolute;left:8px;right:44px;top:6px;z-index:4;pointer-events:none;display:flex;flex-direction:column;align-items:center}
-.enemyName{background:rgba(15,23,42,.88);border:1.5px solid #f87171;color:#fef2f2;padding:3px 10px;border-radius:99px;font-size:clamp(11px,3.1vw,13px);font-weight:900;box-shadow:0 3px 10px rgba(0,0,0,.5);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.enemyName{background:rgba(15,23,42,.88);border:1.5px solid #f87171;color:#fef2f2;padding:3px 8px;border-radius:14px;font-size:clamp(10.5px,2.8vw,12.5px);font-weight:900;line-height:1.25;text-align:center;box-shadow:0 3px 10px rgba(0,0,0,.5);max-width:100%;white-space:normal;word-break:keep-all}
 .enemyHpWrap{width:min(220px,62vw);height:11px;background:#1f2937;border:1.5px solid #991b1b;border-radius:99px;overflow:hidden;margin-top:4px;box-shadow:0 2px 6px rgba(0,0,0,.6)}
 .enemyHpWrap i{display:block;height:100%;background:linear-gradient(90deg,#ef4444,#f97316);transition:width .25s}
 
@@ -350,10 +344,19 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
 .topStats .statRow{color:#7c2d12}
 .barWrap{background:#fff1f2;border:2px solid #fda4af;height:12px}
 #topHpFill{background:linear-gradient(90deg,#fb7185,#f472b6,#fda4af)}
-.gPill{background:#ffffff;border:2px solid #93c5fd;border-radius:99px;padding:2px 7px;color:#1e3a8a;box-shadow:0 1.5px 0 rgba(59,130,246,.18)}
+.gearPills{flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.gearPills::-webkit-scrollbar{display:none}
+.gPill{background:#ffffff;border:1.5px solid #93c5fd;border-radius:99px;padding:1.5px 5px;font-size:9.5px;color:#1e3a8a;box-shadow:0 1.5px 0 rgba(59,130,246,.18)}
 .gPill.coinBtn{background:linear-gradient(180deg,#fef9c3,#fde047);border-color:#f59e0b;color:#78350f}
 .gPill.shieldPill{background:#e0f2fe;border-color:#38bdf8;color:#0369a1}
 .tBtn{background:#ffffff;border:2px solid #f9a8d4;color:#831843;border-radius:13px;box-shadow:0 2px 0 #f472b6}
+@media (max-width: 400px){
+  .topBar{gap:3px;padding-left:4px;padding-right:4px}
+  .floorHex{min-width:44px;padding:3px 4px}
+  .gPill{padding:1px 3.5px;font-size:9px}
+  .topBtns{gap:2px}
+  .tBtn{min-width:29px;min-height:30px;padding:0 3px;font-size:13px}
+}
 .tBtn:active{transform:translateY(2px)}
 
 /* 2. Cute Marshmallow Stepping-Stone Room Track */
@@ -558,7 +561,7 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
     <div class="topBtns">
       <button class="tBtn" id="listBtn" title="本層進度">📋</button>
       <button class="tBtn" id="muteBtn" title="音效">🔊</button>
-      <button class="tBtn hidden" id="devSkipBtn" title="測試用：直接過關" style="border-color:#f472b6;color:#fbcfe8">⏭</button>
+      <button class="tBtn hidden" id="devSkipBtn" title="測試用：直接過關" style="background:#fce7f3;border-color:#db2777;color:#9d174d">⏭</button>
       <button class="tBtn" id="resetBtn" title="重玩">🔄</button>
     </div>
   </div>
@@ -677,7 +680,7 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
     <div class="tag" style="background:#7f1d1d;border-color:#f87171;color:#fecaca">⚠️ 偷襲警報 ⚠️</div>
     <div id="ambushIcon" style="font-size:52px;line-height:1.1;margin:4px 0">👻</div>
     <h2 id="ambushTitle" style="margin:0 0 6px;color:#fca5a5">怪物躲在門後偷襲！</h2>
-    <p id="ambushBody" style="font-size:14.5px;line-height:1.55;color:#e2e8f0;margin:6px 0 10px"></p>
+    <p id="ambushBody" style="font-size:14.5px;line-height:1.55;color:#334155;margin:6px 0 10px"></p>
     <button class="primaryBtn goGreen" id="ambushDodgeBtn">⚡ 答題閃躲偷襲！（答對 0 傷害）</button>
     <button class="ambushSkipBtn" id="ambushOkBtn">🛡️ 不閃躲，直接承受攻擊</button>
   </div>
@@ -786,7 +789,7 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
     <div class="tag ult">🌈 歡迎來到彩虹糖果塔電梯</div>
     <div style="font-size:44px;line-height:1.15;margin:4px 0">🌈🧸✨</div>
     <h2 id="nameModalTitle" style="margin:0 0 4px;font-size:21px;color:#fef08a">你叫什麼名字呢？</h2>
-    <div id="nameModalSub" style="font-size:13px;color:#cbd5e1;line-height:1.45">輸入你的名字成為本次冒險的主角！<br><span style="color:#fde68a;font-size:12px">訂好後本次紀錄就綁定這個名字，無法再更改喔</span></div>
+    <div id="nameModalSub" style="font-size:13px;color:#334155;font-weight:600;line-height:1.45">輸入你的名字成為本次冒險的主角！<br><span style="color:#b45309;font-size:12px;font-weight:700">訂好後本次紀錄就綁定這個名字，無法再更改喔</span></div>
     <input type="text" id="playerNameInput" class="nameInput" maxlength="12" placeholder="輸入你的名字（例如：小明、Leo）" autocomplete="off">
     <button class="primaryBtn goGreen" id="nameConfirmBtn">🚀 決定名字，開始冒險！</button>
     <button class="nameSkipBtn" id="nameSkipBtn">先用「小勇者」開始</button>
@@ -805,8 +808,8 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
 
 <script src="config.js?v=20261222-2"></script>
 <script src="questions.js?v=20261222-2"></script>
-<script src="render.js?v=20261222-2"></script>
+<script src="render.js?v=20261222-6"></script>
 <script src="../shared/cloud.js?v=20261222-5"></script>
-<script src="engine.js?v=20261222-5"></script>
+<script src="engine.js?v=20261222-6"></script>
 </body>
 </html>
