@@ -81,39 +81,31 @@
     return { data: d, cloudJson, cloudBytes, masteredCount, badgeCount, maxFloorIdx, floorIdx, roomIdx, gearSum, coins, hasProgress };
   }
 
-  /** Compare two state summaries: >0 if a is higher progress than b, <0 if b is higher, 0 if equal. */
-  function compareProgress(a, b){
-    if(!a && !b) return 0;
-    if(a && !b) return 1;
-    if(!a && b) return -1;
-    const keys = ['masteredCount', 'badgeCount', 'maxFloorIdx', 'floorIdx', 'roomIdx', 'gearSum', 'coins'];
-    for(const k of keys){
-      const diff = (a[k] || 0) - (b[k] || 0);
-      if(diff !== 0) return diff;
-    }
-    return 0;
-  }
-
   /**
    * Returns true when local Single-Player progress is ahead of Cloud progress on any
-   * primary progress metric (floor, room, badges, mastered questions, or gear),
-   * or has more coins when Cloud is not ahead on any primary metric.
+   * primary progress metric (deepest reached floor, badges, mastered questions, room
+   * on the shared deepest floor, or gear), or has more coins when Cloud is not ahead
+   * on any primary metric.
    */
   function isLocalAheadOfCloud(local, cloud){
     if(!local || !local.hasProgress) return false;
     if(!cloud || !cloud.hasProgress) return true;
-    if(local.maxFloorIdx > cloud.maxFloorIdx) return true;
-    if(local.floorIdx > cloud.floorIdx) return true;
+    const localDeepest = Math.max(local.maxFloorIdx, local.floorIdx);
+    const cloudDeepest = Math.max(cloud.maxFloorIdx, cloud.floorIdx);
+    const sameDeepestFloor =
+      localDeepest === cloudDeepest &&
+      local.floorIdx === localDeepest &&
+      cloud.floorIdx === cloudDeepest;
+    if(localDeepest > cloudDeepest) return true;
     if(local.badgeCount > cloud.badgeCount) return true;
     if(local.masteredCount > cloud.masteredCount) return true;
-    if(local.floorIdx === cloud.floorIdx && local.roomIdx > cloud.roomIdx) return true;
+    if(sameDeepestFloor && local.roomIdx > cloud.roomIdx) return true;
     if(local.gearSum > cloud.gearSum) return true;
     const cloudAheadOnPrimary =
-      cloud.maxFloorIdx > local.maxFloorIdx ||
-      cloud.floorIdx > local.floorIdx ||
+      cloudDeepest > localDeepest ||
       cloud.badgeCount > local.badgeCount ||
       cloud.masteredCount > local.masteredCount ||
-      (cloud.floorIdx === local.floorIdx && cloud.roomIdx > local.roomIdx) ||
+      (sameDeepestFloor && cloud.roomIdx > local.roomIdx) ||
       cloud.gearSum > local.gearSum;
     return !cloudAheadOnPrimary && local.coins > cloud.coins;
   }
@@ -282,12 +274,16 @@
     if(!sum || !sum.hasProgress){
       return `<div>${emptyNote}</div>`;
     }
-    return [
+    const rows = [
       `<div>位置：<b>${floorLabel(sum.floorIdx)} 第 ${(sum.roomIdx || 0) + 1} 房</b>（最高 ${floorLabel(sum.maxFloorIdx)}）</div>`,
       `<div>已掌握：<b>${sum.masteredCount} 題</b></div>`,
-      `<div>頭目徽章：<b>${sum.badgeCount} 枚</b></div>`,
-      `<div>金幣：<b>💰 ${sum.coins}</b></div>`
-    ].join('');
+      `<div>頭目徽章：<b>${sum.badgeCount} 枚</b></div>`
+    ];
+    if((sum.gearSum || 4) > 4){
+      rows.push(`<div>裝備強化：<b>+${sum.gearSum - 4}</b></div>`);
+    }
+    rows.push(`<div>金幣：<b>💰 ${sum.coins}</b></div>`);
+    return rows.join('');
   }
 
   function renderUI(){
@@ -837,7 +833,6 @@
     },
 
     // Exposed for unit verification
-    _compareProgress: compareProgress,
     _summarizeStateObj: summarizeStateObj,
     _isLocalAheadOfCloud: isLocalAheadOfCloud,
     _trimUtf8: trimUtf8
