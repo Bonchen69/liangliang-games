@@ -102,6 +102,7 @@
   let sdk = null;
   let sdkLoading = null;
   let sdkReady = false;
+  let sdkFailed = false;
   let signingIn = false;
   let currentUser = null;
   let gateUnlocked = false;
@@ -298,9 +299,15 @@
         const loginBtn = global.document.createElement('button');
         loginBtn.type = 'button';
         loginBtn.className = 'cgBtn cgPrimary';
-        loginBtn.disabled = !sdkReady || signingIn;
-        loginBtn.textContent = !sdkReady ? '⏳ 正在準備雲端登入…' : (signingIn ? '登入中…' : '🔐 使用 Google 帳號登入');
-        loginBtn.onclick = () => signInWithGoogle();
+        if(sdkFailed && !sdkReady){
+          loginBtn.disabled = false;
+          loginBtn.textContent = '🔄 重新連線雲端服務';
+          loginBtn.onclick = () => startOnlineSession();
+        } else {
+          loginBtn.disabled = !sdkReady || signingIn;
+          loginBtn.textContent = !sdkReady ? '⏳ 正在準備雲端登入…' : (signingIn ? '登入中…' : '🔐 使用 Google 帳號登入');
+          loginBtn.onclick = () => signInWithGoogle();
+        }
         actions.appendChild(loginBtn);
 
         if(popupFallbackUrl){
@@ -696,12 +703,15 @@
   function startOnlineSession(){
     gateUnlocked = false;
     gateView = 'login';
+    sdkFailed = false;
+    lastError = '';
     renderUI();
     if(global.self !== global.top && global.location){
       popupFallbackUrl = global.location.href;
       renderUI();
     }
     ensureFirebaseSdk().then(s => {
+      sdkFailed = false;
       renderUI();
       s.authMod.onAuthStateChanged(s.auth, user => {
         currentUser = user || null;
@@ -726,6 +736,7 @@
         }
       });
     }).catch(() => {
+      sdkFailed = true;
       lastError = '無法載入雲端服務，請稍後重試或回大廳玩單人版。';
       renderUI();
     });

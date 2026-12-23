@@ -179,6 +179,11 @@ function clearAllTimers(){
   ['nameOverlay','ambushOverlay','supplyOverlay','upgradeOverlay','bossTransOverlay','floorSelectOverlay','shopOverlay','storyOverlay','chapOverlay','quizOverlay','mashOverlay','endOverlay','listOverlay'].forEach(id => {
     const el = document.getElementById(id); if(el) el.classList.add('hidden');
   });
+  if(typeof storyState !== 'undefined' && storyState){
+    if(storyState.timer) clearInterval(storyState.timer);
+    storyState = null;
+  }
+  stopDialogSpeech();
 }
 
 function defaultState(){
@@ -2634,19 +2639,24 @@ document.getElementById('endBtn').onclick = () => {
     clearAllTimers();
     S = loadState();
     muted = !!S.muted;
+    const mb = document.getElementById('muteBtn');
+    if(mb) mb.textContent = muted ? '🔇' : '🔊';
+    if(muted){ try{ stopBgm(); }catch(_){} }
     ROOM_TYPES = buildFloorRooms(S.floorIdx);
     refreshStageMessage();
     updateUI();
     startPendingFlow();
   };
   const onSignedOut = () => {
-    try{ stopBgm(); }catch(_){}
     clearAllTimers();
     S = defaultState();
     muted = !!S.muted;
+    const mb = document.getElementById('muteBtn');
+    if(mb) mb.textContent = muted ? '🔇' : '🔊';
     ROOM_TYPES = buildFloorRooms(0);
     refreshStageMessage();
     updateUI();
+    try{ stopBgm(); }catch(_){}
   };
   try{
     if(window.CloudSync && typeof window.CloudSync.init === 'function'){
