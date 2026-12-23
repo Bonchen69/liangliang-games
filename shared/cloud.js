@@ -67,9 +67,10 @@
     const badgeCount = Array.isArray(d.badges) ? Math.min(11, d.badges.length) : 0;
     const maxFloorIdx = Number.isInteger(d.maxFloorIdx) ? Math.max(0, Math.min(10, d.maxFloorIdx)) : 0;
     const floorIdx = Number.isInteger(d.floorIdx) ? Math.max(0, Math.min(10, d.floorIdx)) : 0;
+    const roomIdx = Number.isInteger(d.roomIdx) ? Math.max(0, Math.min(10, d.roomIdx)) : 0;
     const gearSum = (d.weaponLv || 1) + (d.armorLv || 1) + (d.shoeLv || 1) + (d.hpLv || 1);
     const coins = (typeof d.coins === 'number' && d.coins > 0) ? Math.floor(d.coins) : 0;
-    const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || coins > 0;
+    const hasProgress = masteredCount > 0 || badgeCount > 0 || maxFloorIdx > 0 || floorIdx > 0 || roomIdx > 0 || gearSum > 4 || coins > 0;
     // Trim verbose attempts log for cloud payload while preserving all progress fields
     const cloudObj = Object.assign({}, d);
     if(Array.isArray(cloudObj.attempts) && cloudObj.attempts.length > MAX_CLOUD_ATTEMPTS){
@@ -77,20 +78,36 @@
     }
     const cloudJson = JSON.stringify(cloudObj);
     const cloudBytes = utf8ByteLength(cloudJson);
-    return { data: d, cloudJson, cloudBytes, masteredCount, badgeCount, maxFloorIdx, floorIdx, gearSum, coins, hasProgress };
+    return { data: d, cloudJson, cloudBytes, masteredCount, badgeCount, maxFloorIdx, floorIdx, roomIdx, gearSum, coins, hasProgress };
   }
 
-  /** Compare two state summaries: >0 if a is higher progress than b, <0 if b is higher, 0 if equal. */
-  function compareProgress(a, b){
-    if(!a && !b) return 0;
-    if(a && !b) return 1;
-    if(!a && b) return -1;
-    const keys = ['masteredCount', 'badgeCount', 'maxFloorIdx', 'gearSum', 'coins'];
-    for(const k of keys){
-      const diff = (a[k] || 0) - (b[k] || 0);
-      if(diff !== 0) return diff;
-    }
-    return 0;
+  /**
+   * Returns true when local Single-Player progress is ahead of Cloud progress on any
+   * primary progress metric (deepest reached floor, badges, mastered questions, room
+   * on the shared deepest floor, or gear), or has more coins when Cloud is not ahead
+   * on any primary metric.
+   */
+  function isLocalAheadOfCloud(local, cloud){
+    if(!local || !local.hasProgress) return false;
+    if(!cloud || !cloud.hasProgress) return true;
+    const localDeepest = Math.max(local.maxFloorIdx, local.floorIdx);
+    const cloudDeepest = Math.max(cloud.maxFloorIdx, cloud.floorIdx);
+    const sameDeepestFloor =
+      localDeepest === cloudDeepest &&
+      local.floorIdx === localDeepest &&
+      cloud.floorIdx === cloudDeepest;
+    if(localDeepest > cloudDeepest) return true;
+    if(local.badgeCount > cloud.badgeCount) return true;
+    if(local.masteredCount > cloud.masteredCount) return true;
+    if(sameDeepestFloor && local.roomIdx > cloud.roomIdx) return true;
+    if(local.gearSum > cloud.gearSum) return true;
+    const cloudAheadOnPrimary =
+      cloudDeepest > localDeepest ||
+      cloud.badgeCount > local.badgeCount ||
+      cloud.masteredCount > local.masteredCount ||
+      (sameDeepestFloor && cloud.roomIdx > local.roomIdx) ||
+      cloud.gearSum > local.gearSum;
+    return !cloudAheadOnPrimary && local.coins > cloud.coins;
   }
 
   let activeGameId = null;
@@ -257,12 +274,16 @@
     if(!sum || !sum.hasProgress){
       return `<div>${emptyNote}</div>`;
     }
-    return [
-      `<div>樓層：<b>${floorLabel(sum.floorIdx)}</b>（最高 ${floorLabel(sum.maxFloorIdx)}）</div>`,
+    const rows = [
+      `<div>位置：<b>${floorLabel(sum.floorIdx)} 第 ${(sum.roomIdx || 0) + 1} 房</b>（最高 ${floorLabel(sum.maxFloorIdx)}）</div>`,
       `<div>已掌握：<b>${sum.masteredCount} 題</b></div>`,
-      `<div>頭目徽章：<b>${sum.badgeCount} 枚</b></div>`,
-      `<div>金幣：<b>💰 ${sum.coins}</b></div>`
-    ].join('');
+      `<div>頭目徽章：<b>${sum.badgeCount} 枚</b></div>`
+    ];
+    if((sum.gearSum || 4) > 4){
+      rows.push(`<div>裝備強化：<b>+${sum.gearSum - 4}</b></div>`);
+    }
+    rows.push(`<div>金幣：<b>💰 ${sum.coins}</b></div>`);
+    return rows.join('');
   }
 
   function renderUI(){
@@ -615,9 +636,8 @@
 
       // Compare Single-Player (local) progress vs Cloud progress (read-only on SAVE_KEY)
       const localSummary = readSinglePlayerSummary();
-      const cmp = compareProgress(localSummary, cloudSummary);
 
-      if(localSummary && localSummary.hasProgress && cmp > 0){
+      if(isLocalAheadOfCloud(localSummary, cloudSummary)){
         // Single-Player is ahead of Cloud: ask player before importing!
         importDecision = { localSummary, cloudSummary, cloudRawJson };
         gateView = 'import';
@@ -813,7 +833,8 @@
     },
 
     // Exposed for unit verification
-    _compareProgress: compareProgress,
+    _summarizeStateObj: summarizeStateObj,
+    _isLocalAheadOfCloud: isLocalAheadOfCloud,
     _trimUtf8: trimUtf8
   };
 
