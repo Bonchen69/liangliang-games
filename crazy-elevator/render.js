@@ -1149,8 +1149,9 @@ function drawStage(now){
       const tw = Math.min(maxW, ctx.measureText(floatDmg.txt).width);
       const fx = Math.max(tw / 2 + 12, Math.min(cvW - tw / 2 - 12, rawFx));
       ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
-      ctx.strokeText(floatDmg.txt, fx, fy - dt*42, maxW);
-      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42, maxW);
+      const floatY = Math.max(26, fy - dt*42);
+      ctx.strokeText(floatDmg.txt, fx, floatY, maxW);
+      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, floatY, maxW);
       ctx.restore();
     } else floatDmg = null;
   }

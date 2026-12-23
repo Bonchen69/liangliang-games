@@ -45,12 +45,6 @@ button{font-family:inherit;cursor:pointer;border:none;touch-action:manipulation}
 .gPill.coinBtn{cursor:pointer;border-color:#facc15;color:#fef08a;background:linear-gradient(180deg,#422006,#1c1917)}
 .gPill.coinBtn:active{transform:scale(.94)}
 .gPill.shieldPill{border-color:#38bdf8;color:#bae6fd;background:#0c4a6e}
-@media (max-width: 360px){
-  .gearPills{flex-wrap:wrap;overflow-x:visible;gap:2px}
-  .gPill{font-size:9px;padding:1.5px 4px}
-  .tBtn{min-width:30px;min-height:30px;font-size:13px}
-  .floorHex{min-width:44px;padding:3px 5px}
-}
 .topBtns{display:flex;gap:3px;flex:0 0 auto}
 .tBtn{background:#1e293b;border:1.5px solid #64748b;color:#f8fafc;border-radius:9px;min-width:34px;min-height:34px;padding:0 5px;font-size:14px;font-weight:800;display:inline-flex;align-items:center;justify-content:center}
 
@@ -350,7 +344,8 @@ html,body{background:linear-gradient(135deg,#e0f2fe 0%,#fce7f3 50%,#fef9c3 100%)
 .topStats .statRow{color:#7c2d12}
 .barWrap{background:#fff1f2;border:2px solid #fda4af;height:12px}
 #topHpFill{background:linear-gradient(90deg,#fb7185,#f472b6,#fda4af)}
-.gearPills{flex-wrap:nowrap;gap:2px}
+.gearPills{flex-wrap:nowrap;gap:2px;overflow-x:auto;scrollbar-width:none;max-width:100%}
+.gearPills::-webkit-scrollbar{display:none}
 .gPill{background:#ffffff;border:1.5px solid #93c5fd;border-radius:99px;padding:1.5px 5px;font-size:9.5px;color:#1e3a8a;box-shadow:0 1.5px 0 rgba(59,130,246,.18)}
 .gPill.coinBtn{background:linear-gradient(180deg,#fef9c3,#fde047);border-color:#f59e0b;color:#78350f}
 .gPill.shieldPill{background:#e0f2fe;border-color:#38bdf8;color:#0369a1}
