@@ -1117,22 +1117,6 @@ function drawStage(now){
     ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill(); ctx.globalAlpha = 1;
   });
 
-  if(floatDmg){
-    const dt = (now - floatDmg.t0)/1000;
-    if(dt < 1.15){
-      const rawFx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
-      const fy = (floatDmg.y !== undefined) ? floatDmg.y : (ey - 75);
-      ctx.save(); ctx.globalAlpha = 1 - dt/1.15;
-      ctx.font = '900 24px -apple-system,sans-serif'; ctx.textAlign='center';
-      const tw = ctx.measureText(floatDmg.txt).width;
-      const fx = Math.max(tw / 2 + 8, Math.min(cvW - tw / 2 - 8, rawFx));
-      ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
-      ctx.strokeText(floatDmg.txt, fx, fy - dt*42);
-      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42);
-      ctx.restore();
-    } else floatDmg = null;
-  }
-
   // Post-processing: Manga Impact Flash + RGB Chromatic Glitch Scanlines (Boss Terror!)
   if(invertFlashFx > 0.02){
     ctx.save();
@@ -1152,6 +1136,24 @@ function drawStage(now){
   }
 
   ctx.restore();
+
+  // Render floating damage text in unzoomed screen space so camera zoom/shake never clips edges
+  if(floatDmg){
+    const dt = (now - floatDmg.t0)/1000;
+    if(dt < 1.15){
+      const rawFx = (floatDmg.x !== undefined) ? floatDmg.x : ex;
+      const fy = (floatDmg.y !== undefined) ? floatDmg.y : (ey - 75);
+      ctx.save(); ctx.globalAlpha = 1 - dt/1.15;
+      ctx.font = '900 22px -apple-system,sans-serif'; ctx.textAlign='center';
+      const maxW = Math.max(80, cvW - 24);
+      const tw = Math.min(maxW, ctx.measureText(floatDmg.txt).width);
+      const fx = Math.max(tw / 2 + 12, Math.min(cvW - tw / 2 - 12, rawFx));
+      ctx.lineWidth = 5; ctx.strokeStyle = '#1c1917';
+      ctx.strokeText(floatDmg.txt, fx, fy - dt*42, maxW);
+      ctx.fillStyle = floatDmg.col; ctx.fillText(floatDmg.txt, fx, fy - dt*42, maxW);
+      ctx.restore();
+    } else floatDmg = null;
+  }
 
   if(invertFlashFx>0) invertFlashFx = Math.max(0, invertFlashFx - dt * 4.5);
   if(glitchFx>0) glitchFx = Math.max(0, glitchFx - dt * 1.4);

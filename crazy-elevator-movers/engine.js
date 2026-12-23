@@ -1345,7 +1345,7 @@ function showAmbushAlert(r){
   const rngTxt = rng.min === rng.max ? `-${rng.min}` : `-${rng.min}～-${rng.max}`;
   document.getElementById('ambushIcon').textContent = r.icon;
   document.getElementById('ambushTitle').textContent = r.kind==='boss' ? `👑 ${r.name} 先手偷襲！` : `⚡ ${r.name} 躲在門後偷襲！`;
-  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b>${blocked > 0 ? `（防具減傷約 <b>-${blocked}</b>）` : ''} ＝ 預計扣血 <b style="color:#f87171">${rngTxt} HP</b><br><span style="color:#4ade80;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
+  document.getElementById('ambushBody').innerHTML = `門一打開，<b>${r.name}</b> 就搶先發動突襲！<br>敵人攻擊 <b>${raw}</b>${blocked > 0 ? `（防具減傷約 <b>-${blocked}</b>）` : ''} ＝ 預計扣血 <b style="color:#dc2626">${rngTxt} HP</b><br><span style="color:#15803d;font-weight:800">成功答對 1 題即可閃躲（0 傷害）！</span>`;
   const ov = document.getElementById('ambushOverlay');
   ov.classList.remove('hidden');
   document.getElementById('ambushDodgeBtn').onclick = () => {
